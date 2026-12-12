@@ -41,6 +41,25 @@ class NotificationPreference(models.Model):
     email_assignment = models.BooleanField(default=True)
     email_payment = models.BooleanField(default=True)
     email_subscription = models.BooleanField(default=True)
-
+    whatsapp_live = models.BooleanField(default=False)
+    whatsapp_assignment = models.BooleanField(default=False)
+    whatsapp_subscription = models.BooleanField(default=False)
     def __str__(self):
         return f'{self.user} - preferences'
+class NotificationDelivery(models.Model):
+    class Channel(models.TextChoices):
+        WHATSAPP = 'whatsapp', 'WhatsApp'
+        EMAIL = 'email', 'Email'
+    notification = models.ForeignKey(
+        Notification,
+        on_delete=models.CASCADE,
+        related_name='deliveries',
+    )
+    channel = models.CharField(max_length=20, choices=Channel.choices)
+    ok = models.BooleanField(default=False)
+    error = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        ordering = ['-created_at', '-id']
+    def __str__(self):
+        return f'{self.notification_id} - {self.channel} - {"ok" if self.ok else "failed"}'

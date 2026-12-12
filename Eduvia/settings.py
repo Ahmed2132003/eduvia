@@ -223,3 +223,10 @@ CACHES = {
         'LOCATION': 'eduvia-default',
     }
 }
+
+
+# WhatsApp Cloud API (إشعارات واتساب)
+WHATSAPP_TOKEN = config('WHATSAPP_TOKEN', default='')
+WHATSAPP_PHONE_NUMBER_ID = config('WHATSAPP_PHONE_NUMBER_ID', default='')
+WHATSAPP_API_VERSION = config('WHATSAPP_API_VERSION', default='v20.0')
+WHATSAPP_ENABLED = config('WHATSAPP_ENABLED', default=False, cast=bool)

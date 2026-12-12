@@ -3,7 +3,10 @@ from decouple import config
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 
-from .models import Notification, NotificationPreference
+from django.conf import settings
+
+from . import whatsapp
+from .models import Notification, NotificationDelivery, NotificationPreference
 
 EMAIL_PREFERENCE_FIELDS = {
     Notification.Kind.LIVE: 'email_live',
@@ -11,8 +14,49 @@ EMAIL_PREFERENCE_FIELDS = {
     Notification.Kind.PAYMENT: 'email_payment',
     Notification.Kind.SUBSCRIPTION: 'email_subscription',
 }
+WHATSAPP_PREFERENCE_FIELDS = {
+    Notification.Kind.LIVE: 'whatsapp_live',
+    Notification.Kind.ASSIGNMENT: 'whatsapp_assignment',
+    Notification.Kind.SUBSCRIPTION: 'whatsapp_subscription',
+}
+WHATSAPP_TEMPLATES = {
+    Notification.Kind.LIVE: 'eduvia_live_reminder',
+    Notification.Kind.ASSIGNMENT: 'eduvia_assignment_reminder',
+    Notification.Kind.SUBSCRIPTION: 'eduvia_subscription_reminder',
+}
+def _get_phone(user):
+    return getattr(user, 'phone', '') or ''
+def _send_whatsapp(notification):
+    if not getattr(settings, 'WHATSAPP_ENABLED', False):
+        return False
+    field = WHATSAPP_PREFERENCE_FIELDS.get(notification.kind)
+    user = notification.user
+    phone = _get_phone(user)
+    if not field or not phone:
+        return False
+    # واتساب افتراضيًا مقفول: عدم وجود سجل تفضيلات معناه إن القناة مقفولة
+    preference = NotificationPreference.objects.filter(user=user).first()
+    if not preference or not getattr(preference, field):
+        return False
+    link = notification.url
+    site_url = config('SITE_URL', default='https://eduvia-learn.online')
+    if link.startswith('/'):
+        link = site_url.rstrip('/') + link
 
-
+    if not link:
+        link = site_url
+    ok, error = whatsapp.send_template(
+        phone,
+        WHATSAPP_TEMPLATES[notification.kind],
+        [' '.join(notification.title.split()), link],
+    )
+    NotificationDelivery.objects.create(
+        notification=notification,
+        channel=NotificationDelivery.Channel.WHATSAPP,
+        ok=ok,
+        error=error or '',
+    )
+    return ok
 @shared_task
 def send_notification_email(notification_id):
     notification = (
@@ -22,12 +66,12 @@ def send_notification_email(notification_id):
     )
     if notification is None:
         return False
-
     field = EMAIL_PREFERENCE_FIELDS.get(notification.kind)
     user = notification.user
+    if _send_whatsapp(notification):
+        return True
     if not field or not user.email:
         return False
-
     # عدم وجود سجل تفضيلات معناه إن كل الإيميلات متفعلة
     preference = NotificationPreference.objects.filter(user=user).first()
 
@@ -52,4 +96,9 @@ def send_notification_email(notification_id):
     )
     message.attach_alternative(html, 'text/html')
     message.send()
+    NotificationDelivery.objects.create(
+        notification=notification,
+        channel=NotificationDelivery.Channel.EMAIL,
+        ok=True,
+    )
     return True

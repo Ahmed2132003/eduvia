@@ -351,3 +351,155 @@ class E16BEventNotificationTests(TestCase):
             self.assertTrue(self._fulfill_group_payment())
         self.assertFalse(Notification.objects.exists())
 
+
+import io
+import json
+import urllib.error
+from unittest.mock import MagicMock, patch
+
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.test import TestCase, override_settings
+
+from notifications import whatsapp
+from notifications.models import Notification, NotificationDelivery, NotificationPreference
+from notifications.tasks import send_notification_email
+
+WHATSAPP_SETTINGS = {
+    'WHATSAPP_ENABLED': True,
+    'WHATSAPP_TOKEN': 'test-token',
+    'WHATSAPP_PHONE_NUMBER_ID': '123456',
+    'WHATSAPP_API_VERSION': 'v20.0',
+}
+
+
+@override_settings(**WHATSAPP_SETTINGS)
+class WhatsAppSendTemplateTests(TestCase):
+    def _ok_response(self):
+        context = MagicMock()
+        context.__enter__.return_value.status = 200
+        return context
+
+    @patch('notifications.whatsapp.urllib.request.urlopen')
+    def test_success_normalizes_phone_and_builds_payload(self, mock_urlopen):
+        mock_urlopen.return_value = self._ok_response()
+        ok, error = whatsapp.send_template('0101-234-5678', 'eduvia_live_reminder', ['Title', 'https://x.test'])
+
+        self.assertTrue(ok)
+        self.assertEqual(error, '')
+        request = mock_urlopen.call_args[0][0]
+        self.assertIn('graph.facebook.com/v20.0/123456/messages', request.full_url)
+        payload = json.loads(request.data.decode('utf-8'))
+        self.assertEqual(payload['to'], '201012345678')
+        self.assertEqual(payload['template']['name'], 'eduvia_live_reminder')
+        self.assertEqual(payload['template']['components'][0]['parameters'][0]['text'], 'Title')
+
+    @patch('notifications.whatsapp.urllib.request.urlopen')
+    def test_invalid_phone_rejected_before_call(self, mock_urlopen):
+        for bad in ('', '123', '0123', 'abcdef', '01312345678'):
+            ok, error = whatsapp.send_template(bad, 't', [])
+            self.assertFalse(ok)
+            self.assertEqual(error, 'invalid phone number')
+        mock_urlopen.assert_not_called()
+
+    @patch('notifications.whatsapp.urllib.request.urlopen')
+    def test_http_error_returns_failure(self, mock_urlopen):
+        mock_urlopen.side_effect = urllib.error.HTTPError(
+            'http://x.test', 400, 'Bad Request', {}, io.BytesIO(b'{"error": "bad template"}')
+        )
+        ok, error = whatsapp.send_template('01012345678', 't', [])
+        self.assertFalse(ok)
+        self.assertIn('HTTP 400', error)
+
+    @patch('notifications.whatsapp.urllib.request.urlopen')
+    def test_network_error_returns_failure(self, mock_urlopen):
+        mock_urlopen.side_effect = urllib.error.URLError('timeout')
+        ok, error = whatsapp.send_template('01012345678', 't', [])
+        self.assertFalse(ok)
+        self.assertIn('timeout', error)
+
+
+    @override_settings(WHATSAPP_TOKEN='')
+    @patch('notifications.whatsapp.urllib.request.urlopen')
+    def test_missing_credentials(self, mock_urlopen):
+        ok, error = whatsapp.send_template('01012345678', 't', [])
+        self.assertFalse(ok)
+        mock_urlopen.assert_not_called()
+
+
+@override_settings(**WHATSAPP_SETTINGS)
+class WhatsAppNotificationTaskTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username='wa_student',
+            email='wa_student@example.com',
+            password='pass12345',
+        )
+        self.notification = Notification.objects.create(
+            user=self.user,
+            kind=Notification.Kind.LIVE,
+            title='Live session starts soon',
+            body='Join in 15 minutes',
+            url='/live/1/',
+        )
+
+    def _enable_whatsapp(self):
+        NotificationPreference.objects.update_or_create(
+            user=self.user, defaults={'whatsapp_live': True}
+        )
+
+    @patch('notifications.tasks._get_phone', return_value='01012345678')
+    @patch('notifications.whatsapp.send_template', return_value=(True, ''))
+
+    def test_whatsapp_success_skips_email(self, mock_send, _mock_phone):
+        self._enable_whatsapp()
+        self.assertTrue(send_notification_email(self.notification.pk))
+        mock_send.assert_called_once()
+        self.assertEqual(len(mail.outbox), 0)
+        delivery = NotificationDelivery.objects.get(notification=self.notification)
+        self.assertEqual(delivery.channel, NotificationDelivery.Channel.WHATSAPP)
+        self.assertTrue(delivery.ok)
+
+    @patch('notifications.tasks._get_phone', return_value='01012345678')
+    @patch('notifications.whatsapp.send_template', return_value=(False, 'HTTP 400: bad'))
+    def test_whatsapp_failure_falls_back_to_email(self, mock_send, _mock_phone):
+        self._enable_whatsapp()
+        self.assertTrue(send_notification_email(self.notification.pk))
+        mock_send.assert_called_once()
+        self.assertEqual(len(mail.outbox), 1)
+        whatsapp_delivery = NotificationDelivery.objects.get(
+            notification=self.notification, channel=NotificationDelivery.Channel.WHATSAPP
+        )
+        self.assertFalse(whatsapp_delivery.ok)
+        self.assertEqual(whatsapp_delivery.error, 'HTTP 400: bad')
+        self.assertTrue(
+            NotificationDelivery.objects.filter(
+                notification=self.notification, channel=NotificationDelivery.Channel.EMAIL, ok=True
+            ).exists()
+        )
+
+    @patch('notifications.tasks._get_phone', return_value='01012345678')
+    @patch('notifications.whatsapp.send_template', return_value=(True, ''))
+    def test_channel_closed_uses_email(self, mock_send, _mock_phone):
+        NotificationPreference.objects.create(user=self.user, whatsapp_live=False)
+        self.assertTrue(send_notification_email(self.notification.pk))
+
+        mock_send.assert_not_called()
+        self.assertEqual(len(mail.outbox), 1)
+
+    @override_settings(WHATSAPP_ENABLED=False)
+    @patch('notifications.tasks._get_phone', return_value='01012345678')
+    @patch('notifications.whatsapp.send_template', return_value=(True, ''))
+    def test_disabled_globally_uses_email(self, mock_send, _mock_phone):
+        self._enable_whatsapp()
+        self.assertTrue(send_notification_email(self.notification.pk))
+        mock_send.assert_not_called()
+        self.assertEqual(len(mail.outbox), 1)
+
+    @patch('notifications.tasks._get_phone', return_value='')
+    @patch('notifications.whatsapp.send_template', return_value=(True, ''))
+    def test_no_phone_uses_email(self, mock_send, _mock_phone):
+        self._enable_whatsapp()
+        self.assertTrue(send_notification_email(self.notification.pk))
+        mock_send.assert_not_called()
+        self.assertEqual(len(mail.outbox), 1)
