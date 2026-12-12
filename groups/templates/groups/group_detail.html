@@ -9,6 +9,14 @@
 .gd *, .gd *::before, .gd *::after { box-sizing: border-box; }
 /* Tab links jump to in-page anchors; keep the target clear of the shared sticky header. */
 .gd [id] { scroll-margin-top: 5.5rem; }
+/* Desktop: let the tab strip use the page width instead of the 780px reading column,
+   so all eight tabs are visible with nothing scrolled. Content stays at 780. */
+@media (min-width: 1101px) {
+  .gd .group-tabs {
+    width: min(960px, calc(100vw - 4rem));
+    margin-inline: calc((100% - min(960px, calc(100vw - 4rem))) / 2);
+  }
+}
 /* The shared tabs partial is a single nowrap row. Below the width where it fits,
    let it wrap inside this page so it never scrolls sideways; desktop keeps one row. */
 @media (max-width: 1100px) {
