@@ -25,7 +25,7 @@ const translations = {
   }
 };
 
-let currentLang = localStorage.getItem('language') || 'en';
+let currentLang = document.documentElement.lang.startsWith('en') ? 'en' : 'ar';
 
 /* ── Theme ────────────────────────────────────────────────────────── */
 function applyTheme(theme) {
@@ -43,7 +43,7 @@ function toggleDarkMode() {
 /* ── Language ─────────────────────────────────────────────────────── */
 function applyLang(lang) {
   currentLang = lang;
-  const root = document.getElementById('html-root');
+  const root = document.getElementById('html-root') || document.documentElement;
   root.setAttribute('lang', lang);
   root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
 
@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
   applyTheme(savedTheme);
 
   // Lang
-  const savedLang = localStorage.getItem('language') || 'en';
+  const savedLang = document.documentElement.lang.startsWith('en') ? 'en' : 'ar';
   applyLang(savedLang);
 
   // Auto-focus

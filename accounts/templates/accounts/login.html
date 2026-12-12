@@ -1,12 +1,10 @@
-<!DOCTYPE html>
+{% extends "base.html" %}
 {% load static %}
-<html lang="en" dir="ltr" id="html-root" data-theme="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+{% block title %}Login - Eduvia{% endblock %}
+
+{% block extra_css %}
     <!-- 🔍 SEO -->
-    <title data-translate="title">Login - Eduvia</title>
     <meta name="description" content="Login to Eduvia to access interactive AI-integrated courses in programming, mathematics, and English.">
     <meta name="keywords" content="Eduvia, login, online courses, education platform, interactive learning">
     <meta name="author" content="Eduvia Team">
@@ -62,28 +60,16 @@
         ]
     }
     </script>
-</head>
-<body>
+{% endblock %}
 
+{% block content %}
 <!-- Animated background -->
 <div class="auth-bg" aria-hidden="true">
     <div class="auth-bg-orb auth-bg-orb-1"></div>
     <div class="auth-bg-orb auth-bg-orb-2"></div>
     <div class="auth-bg-orb auth-bg-orb-3"></div>
 </div>
-
-<!-- Theme / Language toggles -->
-<div class="toggle-container" role="toolbar" aria-label="Settings">
-    <button class="ctrl-btn" onclick="toggleDarkMode()" title="Toggle theme" aria-label="Toggle theme">
-        <i class="fas fa-moon" id="theme-icon"></i>
-    </button>
-    <button class="ctrl-btn" onclick="toggleLanguage()" title="Toggle language" aria-label="Toggle language">
-        <i class="fas fa-globe"></i>
-    </button>
-</div>
-
-{% block content %}
-<main class="auth-wrapper" role="main">
+<div class="auth-wrapper" role="main">
     <div class="auth-card">
 
         <!-- Logo -->
@@ -165,9 +151,10 @@
         </div>
 
     </div>
-</main>
+</div>
 {% endblock %}
 
+{% block extra_js %}
 <script src="{% static 'accounts/login.js' %}"></script>
-</body>
+{% endblock %}
 </html>
