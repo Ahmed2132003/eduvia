@@ -7,9 +7,14 @@
 <style>
 /* Group detail: every selector scoped under .gd */
 .gd *, .gd *::before, .gd *::after { box-sizing: border-box; }
-/* The shared tabs partial is a single nowrap row; let it wrap inside this page so it never scrolls sideways. */
-.gd .group-tabs, .gd .group-tabs-inner { flex-wrap: wrap; max-width: 100%; }
-.gd .group-tab { white-space: normal; }
+/* Tab links jump to in-page anchors; keep the target clear of the shared sticky header. */
+.gd [id] { scroll-margin-top: 5.5rem; }
+/* The shared tabs partial is a single nowrap row. Below the width where it fits,
+   let it wrap inside this page so it never scrolls sideways; desktop keeps one row. */
+@media (max-width: 1100px) {
+  .gd .group-tabs, .gd .group-tabs-inner { flex-wrap: wrap; max-width: 100%; }
+  .gd .group-tab { white-space: normal; }
+}
 .gd {
   --bg-base: #080b14; --bg-panel: #0d1120; --bg-card: #131929; --bg-card-2: #1a2236;
   --bg-hover: #1e2840; --border: rgba(120,130,180,.12); --border-glow: rgba(139,92,246,.25);
