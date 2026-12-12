@@ -136,3 +136,14 @@ def enroll_url(course):
         'course_id': course.id,
         'course_slug': course.get_slug()
     })
+
+@register.filter
+def video_minutes_mmss(minutes):
+    """Render the stored number of minutes as elapsed minutes and seconds."""
+    try:
+        total_seconds = round(float(minutes) * 60)
+    except (TypeError, ValueError, OverflowError):
+        return ''
+    sign = '-' if total_seconds < 0 else ''
+    whole, seconds = divmod(abs(total_seconds), 60)
+    return f'{sign}{whole}:{seconds:02d}'
