@@ -63,7 +63,7 @@
 <style>
 /* الصفحة بترث base.html: login.css بيعمل flex على body وده بيكسر الهيدر، فبنوسّط الكارت جوه main بدلها */
 body{display:block;align-items:normal;justify-content:normal}
-.site-main{min-block-size:calc(100vh - 62px);display:flex;align-items:center;justify-content:center;padding-block:32px}
+.site-main>.container{min-block-size:calc(100vh - 62px);display:flex;align-items:center;justify-content:center;padding-block:32px}
 </style>
 {% endblock %}
 
@@ -146,7 +146,7 @@ body{display:block;align-items:normal;justify-content:normal}
 
         <!-- Forgot password -->
         <div class="auth-footer">
-            <a href="{% url 'accounts:password_reset' %}" class="auth-link">Forgot your password?</a>
+            <a href="{% url 'accounts:password_reset' %}" class="auth-link" data-translate="forgot-link">Forgot your password?</a>
         </div>
 
         <!-- Footer -->

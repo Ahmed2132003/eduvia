@@ -11,7 +11,8 @@ const translations = {
     "label-password":  "Password",
     "button-login":    "Sign In",
     "footer-text":     "Don't have an account?",
-    "footer-link":     "Create one"
+    "footer-link":     "Create one",
+    "forgot-link":     "Forgot your password?"
   },
   ar: {
     "title":           "تسجيل الدخول - إدوفيا",
@@ -21,7 +22,8 @@ const translations = {
     "label-password":  "كلمة المرور",
     "button-login":    "تسجيل الدخول",
     "footer-text":     "ليس لديك حساب؟",
-    "footer-link":     "أنشئ حساباً"
+    "footer-link":     "أنشئ حساباً",
+    "forgot-link":     "نسيت كلمة المرور؟"
   }
 };
 
