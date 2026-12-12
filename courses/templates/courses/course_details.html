@@ -1,28 +1,23 @@
-{% load static %}
-{% load i18n %}
-{% load course_tags %}
-<!DOCTYPE html>
-<html lang="en" dir="ltr" id="html-root" data-theme="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ course.title }} - Eduvia</title>
+{% extends "base.html" %}
+{% load static i18n course_tags %}
+
+{% block title %}{{ course.title }} - Eduvia{% endblock %}
+
+{% block extra_css %}
     <meta name="description" content="Explore {{ course.title }} on Eduvia.">
     <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
 <style>
 /* ═══════════════════════════════════════════════════════════════
    DESIGN SYSTEM — "Obsidian Academy" (matches lesson_view.html)
    ═══════════════════════════════════════════════════════════════ */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg-base:     #080b14;
-  --bg-panel:    #0d1120;
-  --bg-card:     #131929;
+  --bg-base:     var(--academy-bg);
+  --bg-panel:    var(--academy-panel);
+  --bg-card:     var(--academy-card);
   --bg-card-2:   #1a2236;
   --bg-hover:    #1e2840;
   --border:      rgba(120,130,180,.12);
@@ -88,7 +83,7 @@ body {
   overflow-x: hidden;
   transition: background .35s, color .35s;
 }
-[lang="ar"] body, [lang="ar"] * { font-family: var(--font-arabic), sans-serif !important; }
+[lang="ar"] .course-detail { font-family: var(--font-arabic), sans-serif; }
 [lang="ar"] { direction: rtl; }
 
 ::-webkit-scrollbar { width: 5px; }
@@ -97,39 +92,6 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
 /* ═══ TOPBAR ═══════════════════════════════════════════════════ */
-.topbar {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 600;
-  height: var(--topbar-h);
-  background: rgba(8,11,20,.88);
-  backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center;
-  padding: 0 28px; gap: 8px;
-}
-[data-theme="light"] .topbar { background: rgba(255,255,255,.88); }
-
-.topbar-logo {
-  font-family: var(--font-display);
-  font-size: 22px; font-weight: 800;
-  background: linear-gradient(135deg, var(--violet-400), var(--gold-400));
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  letter-spacing: -0.5px; flex-shrink: 0; text-decoration: none;
-}
-.topbar-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
-
-.nav-links {
-  display: flex; align-items: center; gap: 2px; flex: 1;
-}
-.nav-link {
-  padding: 7px 12px; border-radius: var(--radius-sm);
-  font-size: 13px; font-weight: 500; color: var(--text-muted);
-  text-decoration: none; transition: var(--trans); white-space: nowrap;
-}
-.nav-link:hover { color: var(--text-h); background: var(--bg-card); }
-.nav-link.active { color: var(--accent); }
-
-.topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-
 .coins-chip {
   display: flex; align-items: center; gap: 6px;
   background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.2);
@@ -158,29 +120,9 @@ body {
 .tb-btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
 
 /* Hamburger */
-.hamburger {
-  display: none; background: var(--bg-card); border: 1px solid var(--border);
-  color: var(--text-p); width: 36px; height: 36px; border-radius: var(--radius-sm);
-  font-size: 16px; cursor: pointer; align-items: center; justify-content: center;
-  transition: var(--trans); margin-left: auto;
-}
-.hamburger:hover { border-color: var(--accent); color: var(--accent); }
-
-/* Mobile nav */
-@media (max-width: 900px) {
-  .nav-links { display: none; position: fixed; top: var(--topbar-h); left: 0; right: 0;
-    flex-direction: column; align-items: stretch; background: var(--bg-panel);
-    border-bottom: 1px solid var(--border); padding: 12px 16px; gap: 4px; z-index: 500; }
-  .nav-links.open { display: flex; }
-  .nav-link { padding: 10px 14px; }
-  .topbar-sep { display: none; }
-  .hamburger { display: flex; }
-  .topbar-right .nav-link { display: none; }
-}
-
 /* ═══ HERO ══════════════════════════════════════════════════════ */
 .hero {
-  margin-top: var(--topbar-h);
+  margin-top: 0;
   padding: 80px 28px 60px;
   background: linear-gradient(160deg, #080b14 0%, #0f0a1e 50%, #080d1a 100%);
   position: relative; overflow: hidden; text-align: center;
@@ -357,7 +299,7 @@ body {
 .curr-section-title i.toggle { color: var(--accent); transition: transform .2s; font-size: 11px; }
 .curr-section-title.collapsed i.toggle { transform: rotate(-90deg); }
 .curr-section-meta {
-  margin-left: auto; font-size: 11px; color: var(--text-muted); font-weight: 400;
+  margin-inline-start: auto; font-size: 11px; color: var(--text-muted); font-weight: 400;
 }
 
 /* Lessons */
@@ -379,7 +321,7 @@ body {
 .lesson-icon-text    { color: var(--violet-400); }
 .lesson-icon-article { color: var(--gold-400); }
 
-.lesson-dur { margin-left: auto; font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+.lesson-dur { margin-inline-start: auto; font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
 .lock-sm { color: var(--text-muted); font-size: 12px; }
 
 .badge-preview-sm {
@@ -484,23 +426,6 @@ body {
   height: 1px; background: var(--border); margin: 24px 0;
 }
 
-/* ═══ FOOTER ════════════════════════════════════════════════════ */
-.footer {
-  border-top: 1px solid var(--border);
-  background: var(--bg-panel);
-  padding: 24px 28px;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 12px;
-}
-.footer-logo {
-  font-family: var(--font-display);
-  font-size: 16px; font-weight: 800;
-  background: linear-gradient(135deg, var(--violet-400), var(--gold-400));
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  display: inline-block; margin-bottom: 6px;
-}
-
 /* ═══ TOAST ══════════════════════════════════════════════════════ */
 .toast-wrap {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
@@ -513,66 +438,44 @@ body {
 }
 @keyframes toastIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
 .toast-info { background:rgba(139,92,246,.12); color:var(--violet-400); border:1px solid rgba(139,92,246,.25); }
+.course-detail h1, .course-detail h3, .course-detail p { margin-block-start: 0; }
+.course-detail ul { padding-inline-start: 0; list-style: none; }
+.course-detail .hero { background: var(--academy-hero); }
+.course-detail .detail-strip { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 0 16px 12px; }
+.course-detail .search-form { display: flex; flex-wrap: wrap; gap: 8px; max-inline-size: 100%; }
+.course-detail .search-form input { flex: 1 1 12rem; min-inline-size: 0; }
+.course-detail .enroll-btn { display: flex; flex-wrap: wrap; gap: 8px; }
+.course-detail .price-tag { margin-inline: 0; }
+.shared-site-footer { background: var(--academy-panel); color: var(--academy-secondary); }
+.shared-site-footer .footer-links a, .shared-site-footer .footer-socials a { color: var(--academy-text); }
 </style>
-</head>
-<body>
+{% endblock %}
 
-<!-- ═══ TOPBAR ════════════════════════════════════════════════════ -->
-<header class="topbar">
-    <a href="/" class="topbar-logo">Eduvia</a>
-    <div class="topbar-sep"></div>
-
-    <nav class="nav-links" id="nav-links">
-        <a href="/" class="nav-link">Home</a>
-        <a href="/courses/" class="nav-link active">Courses</a>
-        <a href="/chatbot/" class="nav-link">Chatbot</a>
-        <a href="/competitions/" class="nav-link">Competitions</a>
-        <a href="/performance/dashboard/" class="nav-link">Performance</a>
-        <a href="/about/" class="nav-link">About Us</a>
-        <a href="/contact_us/" class="nav-link">Contact Us</a>
-        {% if user.is_authenticated %}
-            {% if user.is_superuser or user.courses_profile and user.courses_profile.role == 'instructor' %}
-                <a href="{% url 'courses:instructor_dashboard' %}" class="nav-link">Dashboard</a>
-            {% endif %}
-            <a href="/accounts/profile/" class="nav-link">Profile</a>
-            <a href="/accounts/logout/" class="nav-link">Logout</a>
-        {% else %}
-            <a href="/accounts/register/" class="nav-link">Login</a>
-        {% endif %}
-    </nav>
-
-    <div class="topbar-right">
-        {% if user.is_authenticated and user.courses_profile %}
-        <div class="coins-chip">
-            <i class="fas fa-coins"></i> {{ user.courses_profile.coins }}
-        </div>
-        {% endif %}
-        <button class="ctrl-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">
-            <i class="fas fa-moon" id="theme-icon"></i>
-        </button>
-        <button class="ctrl-btn" onclick="toggleLang()" title="Toggle language">
-            <i class="fas fa-globe"></i>
-        </button>
-    </div>
-    <button class="hamburger" onclick="toggleMenu()" title="Menu">
-        <i class="fas fa-bars"></i>
+{% block content %}
+<div class="course-detail">
+<div class="detail-strip">
+    {% if user.is_authenticated and user.courses_profile %}
+    <div class="coins-chip"><i class="fas fa-coins" aria-hidden="true"></i> {{ user.courses_profile.coins }}</div>
+    {% endif %}
+    <button type="button" class="ctrl-btn" id="theme-btn" onclick="toggleTheme()" title="{% trans 'Toggle theme' %}" aria-label="{% trans 'Toggle theme' %}">
+        <i class="fas fa-moon" id="theme-icon" aria-hidden="true"></i>
     </button>
-</header>
+</div>
 
 <!-- ═══ HERO ══════════════════════════════════════════════════════ -->
 <section class="hero">
-    <div class="hero-eyebrow"><i class="fas fa-graduation-cap"></i> Course Details</div>
+    <div class="hero-eyebrow"><i class="fas fa-graduation-cap"></i> {% trans "Course Details" %}</div>
     <h1>{{ course.title }}</h1>
-    <p>Embark on your learning journey with <strong>{{ course.title }}</strong> on Eduvia.</p>
+    <p>{% blocktrans with title=course.title %}Embark on your learning journey with <strong>{{ title }}</strong> on Eduvia.{% endblocktrans %}</p>
 
     <form method="get" action="{% url 'courses:search_courses' %}" class="search-form">
-        <input type="text" name="q" placeholder="Search for a course…">
-        <button type="submit"><i class="fas fa-search"></i> Search</button>
+        <input type="text" name="q" placeholder="{% trans 'Search for a course…' %}" aria-label="{% trans 'Search for a course…' %}">
+        <button type="submit"><i class="fas fa-search"></i> {% trans "Search" %}</button>
     </form>
 </section>
 
 <!-- ═══ CONTENT ════════════════════════════════════════════════════ -->
-<main class="content-wrap">
+<div class="content-wrap">
     <div class="course-card">
 
         <!-- Header -->
@@ -589,9 +492,9 @@ body {
 
             <a href="/api/marketplace/checkout/?course_id={{ course.id }}" class="enroll-btn">
                 <i class="fas fa-lock-open"></i>
-                Buy this Course
+                {% trans "Buy this Course" %}
                 {% if course.price %}
-                <span class="price-tag">{{ course.price }} EGP</span>
+                <span class="price-tag"><bdi>{{ course.price }} {% trans "EGP" %}</bdi></span>
                 {% endif %}
             </a>
 
@@ -599,10 +502,10 @@ body {
             {% if sections %}
             <div class="curriculum-block">
                 <div class="curriculum-block-header">
-                    <h3><i class="fas fa-list-ul"></i> Course Curriculum</h3>
+                    <h3><i class="fas fa-list-ul"></i> {% trans "Course Curriculum" %}</h3>
                     <div class="curr-stats">
-                        <span><i class="fas fa-layer-group"></i> {{ sections|length }} sections</span>
-                        <span><i class="fas fa-play-circle"></i> {{ course.get_total_lessons_count }} lessons</span>
+                        <span><i class="fas fa-layer-group"></i> {% blocktrans count n=sections|length %}{{ n }} section{% plural %}{{ n }} sections{% endblocktrans %}</span>
+                        <span><i class="fas fa-play-circle"></i> {% blocktrans count n=course.get_total_lessons_count %}{{ n }} lesson{% plural %}{{ n }} lessons{% endblocktrans %}</span>
                     </div>
                 </div>
 
@@ -611,7 +514,7 @@ body {
                     <div class="curr-section-title" onclick="toggleCurrSection(this)">
                         <i class="fas fa-chevron-down toggle"></i>
                         <span>{{ forloop.counter }}. {{ section.title }}</span>
-                        <span class="curr-section-meta">{{ section.lessons.count }} lesson{{ section.lessons.count|pluralize }}</span>
+                        <span class="curr-section-meta">{% blocktrans count n=section.lessons.count %}{{ n }} lesson{% plural %}{{ n }} lessons{% endblocktrans %}</span>
                     </div>
                     <ul class="curr-lessons">
                         {% for lesson in section.lessons.all %}
@@ -620,7 +523,7 @@ body {
                                 <a href="{% url 'courses:lesson_view' course_id=course.id course_slug=slugified_course_title lesson_id=lesson.id %}">
                                     <i class="fas {{ lesson.get_icon }} lesson-icon-{{ lesson.lesson_type }}"></i>
                                     {{ lesson.title }}
-                                    <span class="badge-preview-sm"><i class="fas fa-eye"></i> Free</span>
+                                    <span class="badge-preview-sm"><i class="fas fa-eye"></i> {% trans "Free" %}</span>
                                 </a>
                             {% else %}
                                 <span style="display:flex;align-items:center;gap:8px;flex:1;">
@@ -640,7 +543,7 @@ body {
 
                 <div class="curriculum-cta">
                     <a href="/api/marketplace/checkout/?course_id={{ course.id }}">
-                        <i class="fas fa-lock-open"></i> {% if course.price > 0 %}Enroll for {{ course.price }} EGP{% else %}Enroll to unlock all {{ course.get_total_lessons_count }} lessons{% endif %}
+                        <i class="fas fa-lock-open"></i> {% if course.price > 0 %}{% blocktrans with price=course.price %}Enroll for {{ price }} EGP{% endblocktrans %}{% else %}{% blocktrans with n=course.get_total_lessons_count %}Enroll to unlock all {{ n }} lessons{% endblocktrans %}{% endif %}
                     </a>
                 </div>
             </div>
@@ -654,9 +557,9 @@ body {
             <div class="progress-block">
                 <div class="progress-block-header">
                     <div class="progress-block-title">
-                        <i class="fas fa-chart-line"></i> Course Progress
+                        <i class="fas fa-chart-line"></i> {% trans "Course Progress" %}
                     </div>
-                    <div class="progress-fraction">{{ completed_lessons_count }} / {{ total_lessons_count }} lessons</div>
+                    <div class="progress-fraction"><bdi dir="ltr">{{ completed_lessons_count }} / {{ total_lessons_count }}</bdi> {% trans "Lessons completed" %}</div>
                 </div>
                 <div class="progress-bar-outer">
                     <div class="progress-bar-inner"
@@ -667,8 +570,8 @@ body {
 
             {% if can_download_certificate %}            
             <div class="actions-row">
-                <a href="{% url 'courses:download_certificate' course.id slugified_course_title %}" class="certificate-btn">␊
-                    <i class="fas fa-certificate"></i> Download Certificate                    
+                <a href="{% url 'courses:download_certificate' course.id slugified_course_title %}" class="certificate-btn">
+                    <i class="fas fa-certificate"></i> {% trans "Download Certificate" %}
                 </a>
             </div>
             {% endif %}
@@ -678,10 +581,10 @@ body {
             {% if sections %}
             <div class="curriculum-block">
                 <div class="curriculum-block-header">
-                    <h3><i class="fas fa-list-ul"></i> Course Curriculum</h3>
+                    <h3><i class="fas fa-list-ul"></i> {% trans "Course Curriculum" %}</h3>
                     <div class="curr-stats">
-                        <span><i class="fas fa-layer-group"></i> {{ sections|length }} sections</span>
-                        <span><i class="fas fa-play-circle"></i> {{ course.get_total_lessons_count }} lessons</span>
+                        <span><i class="fas fa-layer-group"></i> {% blocktrans count n=sections|length %}{{ n }} section{% plural %}{{ n }} sections{% endblocktrans %}</span>
+                        <span><i class="fas fa-play-circle"></i> {% blocktrans count n=course.get_total_lessons_count %}{{ n }} lesson{% plural %}{{ n }} lessons{% endblocktrans %}</span>
                     </div>
                 </div>
 
@@ -690,7 +593,7 @@ body {
                     <div class="curr-section-title" onclick="toggleCurrSection(this)">
                         <i class="fas fa-chevron-down toggle"></i>
                         <span>{{ forloop.counter }}. {{ section.title }}</span>
-                        <span class="curr-section-meta">{{ section.lessons.count }} lesson{{ section.lessons.count|pluralize }}</span>
+                        <span class="curr-section-meta">{% blocktrans count n=section.lessons.count %}{{ n }} lesson{% plural %}{{ n }} lessons{% endblocktrans %}</span>
                     </div>
                     <ul class="curr-lessons">
                         {% for lesson in section.lessons.all %}
@@ -699,7 +602,7 @@ body {
                                 <i class="fas {{ lesson.get_icon }} lesson-icon-{{ lesson.lesson_type }}"></i>
                                 {{ forloop.parentloop.counter }}.{{ forloop.counter }} {{ lesson.title }}
                                 {% if lesson.is_preview %}
-                                    <span class="badge-preview-sm"><i class="fas fa-eye"></i> Preview</span>
+                                    <span class="badge-preview-sm"><i class="fas fa-eye"></i> {% trans "Preview" %}</span>
                                 {% endif %}
                             </a>
                             {% if lesson.lesson_type == 'video' and lesson.video_duration %}
@@ -713,7 +616,7 @@ body {
 
                 <div class="curriculum-cta">
                     <a href="{% url 'courses:course_curriculum' course_id=course.id course_slug=slugified_course_title %}">
-                        <i class="fas fa-expand-arrows-alt"></i> View Full Curriculum Page
+                        <i class="fas fa-expand-arrows-alt"></i> {% trans "View Full Curriculum Page" %}
                     </a>
                 </div>
             </div>
@@ -723,21 +626,16 @@ body {
             {% endif %}
             <div class="section-divider"></div>
             <a href="{% url 'courses:courses' %}" class="back-btn">
-                <i class="fas fa-arrow-left"></i> Back to Courses
+                <i class="fas fa-arrow-left"></i> {% trans "Back to Courses" %}
             </a>
         </div>
     </div>
-</main>
-
-<!-- ═══ FOOTER ═════════════════════════════════════════════════════ -->
-<footer class="footer">
-    <div class="footer-logo">Eduvia</div>
-    <p>© 2025 Eduvia and creativitycode. All rights reserved.</p>
-</footer>
-
+</div>
 <div class="toast-wrap" id="toast-wrap"></div>
+</div>
+{% endblock %}
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_js %}
 <script>
 /* ── Theme ─────────────────────────────────────────────────────── */
 function applyTheme(theme) {
@@ -751,20 +649,6 @@ function toggleTheme() {
     applyTheme(current === 'dark' ? 'light' : 'dark');
 }
 
-/* ── Language ──────────────────────────────────────────────────── */
-function toggleLang() {
-    const html = document.getElementById('html-root');
-    const lang = html.getAttribute('lang') === 'en' ? 'ar' : 'en';
-    html.setAttribute('lang', lang);
-    html.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-    localStorage.setItem('language', lang);
-}
-
-/* ── Mobile menu ───────────────────────────────────────────────── */
-function toggleMenu() {
-    document.getElementById('nav-links').classList.toggle('open');
-}
-
 /* ── Curriculum accordion ──────────────────────────────────────── */
 function toggleCurrSection(el) {
     const ul = el.nextElementSibling;
@@ -775,11 +659,6 @@ function toggleCurrSection(el) {
 /* ── Init ──────────────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {    
     applyTheme(localStorage.getItem('theme') || 'dark');
-    const lang = localStorage.getItem('language') || 'en';
-    const html = document.getElementById('html-root');
-    html.setAttribute('lang', lang);
-    html.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
 });
 </script>
-</body>
-</html>
+{% endblock %}

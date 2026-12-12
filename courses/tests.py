@@ -40,3 +40,21 @@ class CourseCatalogLayoutTests(TestCase):
         no_results = self.client.get(search, {'q': 'never matches anything'})
         self.assertContains(no_results, 'data-translate="no-results"')
         self.assertNotContains(no_results, reverse('courses:course_details', args=[course.pk, course.slug]))
+
+    def test_details_owner_uses_shared_shell_and_visitor_redirect_is_unchanged(self):
+        from django.contrib.auth import get_user_model
+        owner = get_user_model().objects.create_user(username='details-owner', role='instructor')
+        course = Course.objects.create(title='Seeded course', description='Demo', instructor=owner.username)
+        url = reverse('courses:course_details', args=[course.pk, course.slug])
+        from django.contrib.auth.views import redirect_to_login
+        self.assertRedirects(self.client.get(url), redirect_to_login(url).url, fetch_redirect_response=False)
+        self.client.force_login(owner)
+        self.client.cookies['django_language'] = 'ar'
+        response = self.client.get(url)
+        self.assertTemplateUsed(response, 'base.html')
+        self.assertContains(response, 'التقدم في الكورس')
+        self.assertContains(response, '<html lang="ar" dir="rtl">')
+        self.assertContains(response, '<main', count=1)
+        self.assertContains(response, '<footer', count=1)
+        self.assertNotContains(response, 'bootstrap@')
+        self.assertNotContains(response, f'checkout/?course_id={course.id}')
