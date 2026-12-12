@@ -162,7 +162,7 @@
 .video-empty-state i { font-size: 36px; opacity: .6; }
 .video-empty-state[hidden] { display:none; }
 .video-empty-state p { color:var(--text-h); }
-.video-help { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px 12px; padding:8px 0; color:var(--text-p); font-size:12px; }
+.video-help { display:flex; justify-content:flex-start; align-items:center; flex-wrap:wrap; gap:6px 12px; padding:8px 0; color:var(--text-p); font-size:12px; }
 .video-help a { color:var(--violet-400); text-decoration:underline; }
 
 /* ── Progress strip ── */
@@ -184,7 +184,7 @@
 .lesson-body { flex: 1; background: var(--bg-panel); }
 .lesson-body-inner { max-width: 880px; margin: 0 auto; padding: 32px 28px 100px; }
 .lesson-player-column { margin-block-end:24px; }
-.lesson-player-column .vid-strip { margin-block-start:8px; }
+.lesson-player-column .vid-strip { position:absolute; inset-inline:0; inset-block-end:0; z-index:1; pointer-events:none; }
 
 /* ── Title ── */
 .lesson-title-block { margin-bottom: 22px; }
@@ -1008,10 +1008,12 @@ html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { tran
         <i class="fas fa-video-slash" aria-hidden="true"></i>
         <p>{% trans "Video not available for this lesson." %}</p>
       </div>
-    </div>
+      {% if lesson.video_url %}
     <div class="vid-strip">
       <div class="vid-strip-fill" id="vid-fill" style="width:{{ lesson_progress.progress_percentage|default:0|unlocalize }}%"></div>
       <div class="vid-strip-dot" id="vid-dot" style="left:{{ lesson_progress.progress_percentage|default:0|unlocalize }}%"></div>
+    </div>
+      {% endif %}
     </div>
     {% if lesson.video_url %}
     <div class="video-help">
@@ -2211,6 +2213,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const showUnavailable = () => {
       nativeVideo.style.display = 'none';
       document.getElementById('video-unavailable').hidden = false;
+      document.querySelector('.lesson-player-column .vid-strip').hidden = true;
     };
     nativeVideo.addEventListener('error', showUnavailable);
     nativeVideo.querySelector('source')?.addEventListener('error', showUnavailable);
