@@ -258,6 +258,32 @@ class AccountLayoutTests(TestCase):
                         self.assertContains(response, 'autocomplete="one-time-code"')
                         self.assertContains(response, reverse('accounts:resend_code'))
 
+    def test_profile_and_edit_use_shared_layout_and_keep_actions(self):
+        owner = User.objects.create_user(username='layout-owner')
+        visitor = User.objects.create_user(username='layout-visitor')
+        self.client.force_login(owner)
+        for language, direction in (('ar', 'rtl'), ('en', 'ltr')):
+            self.client.cookies['django_language'] = language
+            for view in ('profile', 'edit_profile'):
+                with self.subTest(language=language, view=view):
+                    response = self.client.get(reverse(f'accounts:{view}'))
+                    self.assertEqual(response.status_code, 200)
+                    self.assertTemplateUsed(response, 'base.html')
+                    self.assertContains(response, f'<html lang="{language}" dir="{direction}">')
+                    for tag in (b'<header', b'<main', b'<footer'):
+                        self.assertEqual(response.content.count(tag), 1)
+                    self.assertContains(response, reverse('accounts:user_messages'))
+                    if view == 'profile':
+                        self.assertContains(response, reverse('accounts:edit_profile'))
+                    else:
+                        self.assertContains(response, 'name="full_name"')
+                        self.assertContains(response, 'name="csrfmiddlewaretoken"')
+                        self.assertContains(response, reverse('accounts:profile'))
+        response = self.client.get(reverse('accounts:profile_view', args=[visitor.username]))
+        self.assertContains(response, reverse('accounts:start_chat', args=[visitor.pk]))
+        self.assertNotContains(response, reverse('accounts:edit_profile'))
+        self.assertContains(response, 'enctype="multipart/form-data"')
+
     def test_registration_errors_survive_shared_layout(self):
         response = self.client.post(reverse('accounts:register'), {
             'username': 'layout-check', 'email': 'layout@example.com', 'role': 'student',
