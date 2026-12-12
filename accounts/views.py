@@ -4,10 +4,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.http import require_POST
+from django.db import IntegrityError, transaction
+from django.core.cache import cache
 from django.conf import settings
-
 from accounts.models import User, Profile
 from .forms import RegistrationForm, ProfileForm, MessageForm
+
 from courses.models import UserProfile
 from .models import UserChat, UserMessage
 from skills_market.models import ServiceOrder
@@ -30,26 +33,38 @@ def register_view(request):
         form = RegistrationForm(request.POST)
         if form.is_valid():
             verification_code = ''.join(random.choices(string.digits, k=6))
-            request.session['temp_user_data'] = {
-                'username': form.cleaned_data['username'],
-                'email': form.cleaned_data['email'],
-                'role': form.cleaned_data['role'],
-                'password': form.cleaned_data['password1'],
-                'verification_code': verification_code,
-                'code_timestamp': time.time(),
-            }
-            send_mail(
-                'Verify Your Eduvia Account',
-                f'Your verification code is: {verification_code}. It will expire in 1 minute.',
-                settings.EMAIL_HOST_USER,
-                [form.cleaned_data['email']],
-                fail_silently=False,
-            )
-            messages.success(
-                request,
-                'A verification code has been sent to your email. Please enter it within 1 minute.'
-            )
-            return redirect('accounts:verify_code_form')
+            try:
+                # لو إرسال الإيميل فشل، المستخدم ميتحفظش
+                with transaction.atomic():
+                    user = User.objects.create_user(
+                        username=form.cleaned_data['username'],
+                        email=form.cleaned_data['email'],
+                        password=form.cleaned_data['password1'],
+                        role=form.cleaned_data['role'],
+                        is_active=False,
+                    )
+                    send_mail(
+                        'Verify Your Eduvia Account',
+                        f'Your verification code is: {verification_code}. It will expire in 10 minutes.',
+                        settings.EMAIL_HOST_USER,
+                        [user.email],
+                        fail_silently=False,
+                    )
+            except IntegrityError:
+                messages.error(request, 'An account with these details already exists.')
+            else:
+                request.session['temp_user_data'] = {
+                    'user_id': user.pk,
+                    'verification_code': verification_code,
+                    'code_timestamp': time.time(),
+                }
+                cache.set(f'resend_code:{user.pk}', 1, 60)
+                messages.success(
+
+                    request,
+                    'A verification code has been sent to your email. Please enter it within 10 minutes.'
+                )
+                return redirect('accounts:verify_code_form')
         else:
             messages.error(request, 'Please correct the errors below.')
     else:
@@ -67,40 +82,65 @@ def verify_code_form_view(request):
 @csrf_protect
 def verify_code_view(request):
     if request.method == 'POST':
-        if 'temp_user_data' not in request.session:
+        temp_data = request.session.get('temp_user_data')
+        if not temp_data or 'user_id' not in temp_data:
+            request.session.pop('temp_user_data', None)
             messages.error(request, 'No registration data found.')
             return redirect('accounts:register')
 
         entered_code = request.POST.get('verification_code')
-        temp_data = request.session['temp_user_data']
+        code_expired = time.time() - temp_data['code_timestamp'] > 600
+        user = User.objects.filter(pk=temp_data['user_id'], is_active=False).first()
 
-        if time.time() - temp_data['code_timestamp'] > 60:
-            del request.session['temp_user_data']
-            messages.error(request, 'Verification code has expired.')
-            return redirect('accounts:register')
+        if user is None or code_expired or entered_code != temp_data['verification_code']:
 
-        if entered_code == temp_data['verification_code']:
-            try:
-                user = User.objects.create_user(
-                    username=temp_data['username'],
-                    email=temp_data['email'],
-                    password=temp_data['password'],
-                    role=temp_data['role'],
-                )
-                Profile.objects.get_or_create(user=user)
-                UserProfile.objects.get_or_create(user=user)
-                login(request, user)
-                del request.session['temp_user_data']
-                messages.success(request, 'Registration successful! Your profile has been created.')
-                return redirect('home')
-            except Exception as e:
-                messages.error(request, f'Error: {str(e)}')
-                return redirect('accounts:verify_code_form')
-        else:
-            messages.error(request, 'Invalid verification code.')
+            messages.error(request, 'Invalid or expired verification code.')
             return redirect('accounts:verify_code_form')
 
+        user.is_active = True
+        user.save(update_fields=['is_active'])
+        Profile.objects.get_or_create(user=user)
+        UserProfile.objects.get_or_create(user=user)
+        del request.session['temp_user_data']
+        login(request, user)
+        messages.success(request, 'Registration successful! Your profile has been created.')
+        return redirect('home')
     return redirect('accounts:register')
+
+
+@csrf_protect
+@require_POST
+def resend_code(request):
+    temp_data = request.session.get('temp_user_data')
+    user = None
+    if temp_data and 'user_id' in temp_data:
+        user = User.objects.filter(pk=temp_data['user_id'], is_active=False).first()
+    if user is None:
+        request.session.pop('temp_user_data', None)
+        messages.error(request, 'No registration data found.')
+        return redirect('accounts:register')
+
+    # cache.add بترجع False لو المفتاح لسه موجود (مرة كل 60 ثانية)
+    if not cache.add(f'resend_code:{user.pk}', 1, 60):
+        messages.error(request, 'Please wait 60 seconds before requesting a new code.')
+        return redirect('accounts:verify_code_form')
+
+    verification_code = ''.join(random.choices(string.digits, k=6))
+
+    send_mail(
+        'Verify Your Eduvia Account',
+        f'Your verification code is: {verification_code}. It will expire in 10 minutes.',
+        settings.EMAIL_HOST_USER,
+        [user.email],
+        fail_silently=False,
+    )
+    request.session['temp_user_data'] = {
+        'user_id': user.pk,
+        'verification_code': verification_code,
+        'code_timestamp': time.time(),
+    }
+    messages.success(request, 'A new verification code has been sent to your email.')
+    return redirect('accounts:verify_code_form')
 
 
 def login_view(request):

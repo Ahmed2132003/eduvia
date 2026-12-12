@@ -95,6 +95,14 @@
             </button>
         </form>
 
+        <form method="post" action="{% url 'accounts:resend_code' %}" class="verify-form">
+            {% csrf_token %}
+            <button type="submit" class="verify-btn">
+                <i class="fas fa-redo"></i>
+                <span>Resend Code</span>
+            </button>
+        </form>
+
         <!-- Footer -->
         <div class="verify-footer">
             <p>

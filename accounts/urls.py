@@ -19,6 +19,7 @@ urlpatterns = [
     path('messages/', views.user_messages, name='user_messages'),
     path('verify/', views.verify_code_view, name='verify_code'),
     path('verify-form/', views.verify_code_form_view, name='verify_code_form'),
+    path('resend-code/', views.resend_code, name='resend_code'),
     path(
         'password-reset/',
         auth_views.PasswordResetView.as_view(

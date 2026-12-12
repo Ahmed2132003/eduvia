@@ -286,3 +286,108 @@ class PasswordResetFlowTests(TestCase):
         self.assertTrue(
             self.client.login(username='resetuser', password=new_password)
         )
+
+
+# ─────────────────────────────────────────────
+# E08: تأمين كود التفعيل
+# ─────────────────────────────────────────────
+from django.contrib.auth import get_user_model
+from django.contrib.messages import get_messages
+from django.core import mail
+from django.core.cache import cache
+from django.test import TestCase
+from django.urls import reverse
+
+
+class VerificationCodeTests(TestCase):
+    password = 'Str0ng-Passw0rd!2026'
+
+    def setUp(self):
+        cache.clear()
+        response = self.client.post(reverse('accounts:register'), {
+            'username': 'e08user',
+            'email': 'e08user@example.com',
+            'role': 'student',
+            'password1': self.password,
+            'password2': self.password,
+        })
+        self.assertRedirects(
+            response, reverse('accounts:verify_code_form'), fetch_redirect_response=False
+        )
+        self.user = get_user_model().objects.get(username='e08user')
+
+    def _session_data(self):
+        return self.client.session['temp_user_data']
+
+    def _age_code(self, seconds):
+
+        session = self.client.session
+        data = session['temp_user_data']
+        data['code_timestamp'] -= seconds
+        session['temp_user_data'] = data
+        session.save()
+
+    def _verify(self, code):
+        return self.client.post(reverse('accounts:verify_code'), {'verification_code': code})
+
+    def _messages(self, response):
+        return [str(message) for message in get_messages(response.wsgi_request)]
+
+    def test_register_creates_inactive_user_with_hashed_password(self):
+        self.assertFalse(self.user.is_active)
+        self.assertNotEqual(self.user.password, self.password)
+        self.assertTrue(self.user.check_password(self.password))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('10 minutes', mail.outbox[0].body)
+
+    def test_no_password_in_session(self):
+        self.assertEqual(
+            set(self._session_data()), {'user_id', 'verification_code', 'code_timestamp'}
+        )
+        self.assertNotIn(self.password, str(dict(self.client.session)))
+
+    def test_correct_code_activates_and_logs_in(self):
+        self._verify(self._session_data()['verification_code'])
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.is_active)
+        self.assertEqual(self.client.session['_auth_user_id'], str(self.user.pk))
+        self.assertNotIn('temp_user_data', self.client.session)
+
+
+    def test_expired_code_is_rejected(self):
+        self._age_code(601)
+        response = self._verify(self._session_data()['verification_code'])
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertIn('Invalid or expired verification code.', self._messages(response))
+
+    def test_wrong_code_gets_same_message(self):
+        code = self._session_data()['verification_code']
+        response = self._verify('000000' if code != '000000' else '111111')
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+        self.assertIn('Invalid or expired verification code.', self._messages(response))
+
+    def test_resend_before_60_seconds_is_rejected(self):
+        old_data = self._session_data()
+        response = self.client.post(reverse('accounts:resend_code'))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(self._session_data(), old_data)
+        self.assertIn(
+            'Please wait 60 seconds before requesting a new code.', self._messages(response)
+        )
+
+    def test_resend_after_window_sends_new_code(self):
+        self._age_code(120)
+        old_timestamp = self._session_data()['code_timestamp']
+        cache.delete(f'resend_code:{self.user.pk}')  # محاكاة مرور 60 ثانية
+        self.client.post(reverse('accounts:resend_code'))
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertGreater(self._session_data()['code_timestamp'], old_timestamp)
+        self.assertIn(self._session_data()['verification_code'], mail.outbox[1].body)
+
+
+    def test_resend_requires_post(self):
+        response = self.client.get(reverse('accounts:resend_code'))
+        self.assertEqual(response.status_code, 405)
