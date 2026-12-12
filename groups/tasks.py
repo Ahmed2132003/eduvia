@@ -215,6 +215,7 @@ def send_subscription_expiry_reminders():
         end_date__lte=three_days_from_now,
         reminder_3days_sent=False,
     )
+    from notifications.services import notify_subscription_expiry
 
     sent_3days = 0
     for subscription in soon_expiring_3days:
@@ -222,6 +223,7 @@ def send_subscription_expiry_reminders():
             _send_expiry_reminder_email(subscription, urgent=False)
             subscription.reminder_3days_sent = True
             subscription.save(update_fields=['reminder_3days_sent'])
+            notify_subscription_expiry(subscription, urgent=False)
             sent_3days += 1
         except Exception:
             logger.exception(
@@ -245,6 +247,8 @@ def send_subscription_expiry_reminders():
     for subscription in soon_expiring_1day:
         try:
             _send_expiry_reminder_email(subscription, urgent=True)
+            notify_subscription_expiry(subscription, urgent=True)
+
             subscription.reminder_1day_sent = True
             subscription.save(update_fields=['reminder_1day_sent'])
             sent_1day += 1

@@ -194,3 +194,160 @@ class NotificationEmailTests(TestCase):
         preference = NotificationPreference.objects.get(user=self.user)
         self.assertTrue(preference.email_payment)
         self.assertFalse(preference.email_live)
+
+
+# ===========================================================================
+# E16B: ربط الأحداث بالإشعارات
+# ===========================================================================
+from types import SimpleNamespace
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from groups.models import (
+    CurriculumCategory,
+    GroupAssignment,
+    GroupLiveSession,
+    GroupMembership,
+    TeacherGroup,
+)
+from notifications.models import Notification
+from notifications.services import notify_subscription_expiry
+from payments.views import fulfill_payment
+
+
+def _e16b_make_group(instructor):
+    category = CurriculumCategory.objects.create(
+        country='EG', stage='secondary', grade='grade-3'
+    )
+    return TeacherGroup.objects.create(teacher=instructor, category=category)
+
+
+class E16BEventNotificationTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.instructor = user_model.objects.create_user(
+            username='e16b_instructor', password='pass12345', email='e16b_i@example.com',
+            role='instructor',
+        )
+        self.student = user_model.objects.create_user(
+            username='e16b_student', password='pass12345', email='e16b_s@example.com'
+        )
+        self.group = _e16b_make_group(self.instructor)
+
+        GroupMembership.objects.create(group=self.group, student=self.student)
+        self.client.force_login(self.instructor)
+
+    def _post_scheduled_live(self):
+        when = (timezone.now() + timezone.timedelta(days=1)).strftime('%Y-%m-%dT%H:%M')
+        return self.client.post(
+            reverse('groups:create_live_session', kwargs={'group_id': self.group.id}),
+            {
+                'title': 'E16B live',
+                'description': 'd',
+                'mode': GroupLiveSession.MODE_CHOICES[0][0],
+                'start_choice': 'schedule',
+                'scheduled_at': when,
+            },
+        )
+
+    def _post_now_live(self):
+        with mock.patch('groups.views.create_room', return_value='room-e16b'):
+            return self.client.post(
+                reverse('groups:create_live_session', kwargs={'group_id': self.group.id}),
+                {
+                    'title': 'E16B live now',
+                    'description': 'd',
+                    'mode': GroupLiveSession.MODE_CHOICES[0][0],
+                    'start_choice': 'now',
+                },
+            )
+
+    def _post_assignment(self):
+        due = (timezone.now() + timezone.timedelta(days=3)).strftime('%Y-%m-%dT%H:%M')
+        return self.client.post(
+            reverse('groups:create_group_assignment', kwargs={'group_id': self.group.id}),
+
+            {'title': 'E16B hw', 'description': 'd', 'due_date': due, 'max_grade': '10'},
+        )
+
+    def test_scheduled_live_notifies_members_with_live_kind(self):
+        response = self._post_scheduled_live()
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            Notification.objects.filter(user=self.student, kind=Notification.Kind.LIVE).count(), 1
+        )
+        self.assertFalse(Notification.objects.filter(user=self.instructor).exists())
+
+    def test_instant_live_notifies_members_with_live_kind(self):
+        response = self._post_now_live()
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            Notification.objects.filter(user=self.student, kind=Notification.Kind.LIVE).count(), 1
+        )
+
+    def test_assignment_notifies_members_with_assignment_kind(self):
+        response = self._post_assignment()
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            Notification.objects.filter(
+                user=self.student, kind=Notification.Kind.ASSIGNMENT
+            ).count(),
+            1,
+        )
+
+    def test_subscription_reminder_notifies_instructor_with_subscription_kind(self):
+        subscription = SimpleNamespace(
+            pk=1, group=SimpleNamespace(instructor=self.instructor), student=self.student
+        )
+        notify_subscription_expiry(subscription, urgent=False)
+        notify_subscription_expiry(subscription, urgent=True)
+        self.assertEqual(
+            Notification.objects.filter(
+                user=self.instructor, kind=Notification.Kind.SUBSCRIPTION
+            ).count(),
+            2,
+        )
+
+    def test_subscription_notify_failure_is_swallowed(self):
+        subscription = SimpleNamespace(
+            pk=1, group=SimpleNamespace(instructor=self.instructor), student=self.student
+        )
+        with mock.patch('notifications.services.notify', side_effect=RuntimeError('boom')):
+            result = notify_subscription_expiry(subscription, urgent=False)
+        self.assertIsNone(result)
+        self.assertFalse(Notification.objects.exists())
+
+
+    def _fulfill_group_payment(self, status='pending'):
+        payment = mock.Mock()
+        payment.status = status
+        payment.purpose = 'group_subscription'
+        payment.user = self.student
+        with mock.patch('payments.views.PaymentEvent') as events, mock.patch(
+            'payments.views._fulfill_group_subscription', return_value=True
+        ), mock.patch('payments.views.ensure_invoice'):
+            events.objects.filter.return_value.exists.return_value = False
+            return fulfill_payment(payment)
+
+    def test_payment_success_notifies_owner_with_payment_kind(self):
+        self.assertTrue(self._fulfill_group_payment())
+        self.assertEqual(
+            Notification.objects.filter(user=self.student, kind=Notification.Kind.PAYMENT).count(),
+            1,
+        )
+
+    def test_payment_already_paid_does_not_notify_twice(self):
+        from payments.models import Payment
+
+        self.assertTrue(self._fulfill_group_payment(status=Payment.Status.PAID))
+        self.assertFalse(Notification.objects.filter(kind=Notification.Kind.PAYMENT).exists())
+
+    def test_payment_notify_failure_does_not_break_fulfillment(self):
+        with mock.patch('notifications.services.notify', side_effect=RuntimeError('boom')):
+            self.assertTrue(self._fulfill_group_payment())
+        self.assertFalse(Notification.objects.exists())
+

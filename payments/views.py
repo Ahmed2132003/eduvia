@@ -151,10 +151,22 @@ def fulfill_payment(payment):
     if (payment.status == Payment.Status.REFUNDED
             or PaymentEvent.objects.filter(payment=payment, event_type='admin_refund').exists()):
         return True
+    from notifications.models import Notification
+    from notifications.services import safe_notify
+
+    already_paid = payment.status == Payment.Status.PAID
     if payment.purpose == Payment.Purpose.GROUP_SUBSCRIPTION:
         fulfilled = _fulfill_group_subscription(payment)
         if fulfilled:
             ensure_invoice(payment)
+            if not already_paid:
+                safe_notify(
+                    payment.user,
+                    Notification.Kind.PAYMENT,
+                    'تم الدفع بنجاح',
+                    'تم تأكيد دفع اشتراكك في الجروب.',
+                    '',
+                )
         return fulfilled
     course = Course.objects.filter(id=payment.object_id).first()
     if course is None:
@@ -179,6 +191,14 @@ def fulfill_payment(payment):
         enrollment.save()
     _credit_instructor(payment, course, transaction_id)
     ensure_invoice(payment)
+    if not already_paid:
+        safe_notify(
+            payment.user,
+            Notification.Kind.PAYMENT,
+            'تم الدفع بنجاح',
+            f'تم تأكيد دفعك وتفعيل اشتراكك في كورس "{course.title}".',
+            '',
+        )
     return True
 
 

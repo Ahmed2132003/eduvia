@@ -754,6 +754,18 @@ def create_live_session(request, group_id):
                 status='scheduled',
                 scheduled_at=parsed_scheduled_at,
             )
+            from django.urls import reverse
+            from notifications.models import Notification
+            from notifications.services import safe_notify_group
+
+            safe_notify_group(
+                group,
+                Notification.Kind.LIVE,
+                f'لايف جديد مجدول: {title}',
+                f'تم جدولة لايف "{title}" يوم '
+                f'{timezone.localtime(parsed_scheduled_at).strftime("%Y-%m-%d %H:%M")}.',
+                reverse('groups:group_detail', kwargs={'group_id': group.id}),
+            )
             messages.success(request, 'تم جدولة اللايف بنجاح. هيظهر في قايمة الجلسات القادمة.')
             return redirect('groups:group_detail', group_id=group.id)
 
@@ -777,7 +789,17 @@ def create_live_session(request, group_id):
         session.status = 'live'
         session.started_at = timezone.now()
         session.save(update_fields=['room_identifier', 'status', 'started_at'])
+        from django.urls import reverse
+        from notifications.models import Notification
+        from notifications.services import safe_notify_group
 
+        safe_notify_group(
+            group,
+            Notification.Kind.LIVE,
+            f'لايف شغال دلوقتي: {title}',
+            f'المدرس بدأ لايف "{title}" دلوقتي.',
+            reverse('groups:group_detail', kwargs={'group_id': group.id}),
+        )
         return redirect('groups:live_broadcast', group_id=group.id, session_id=session.id)
 
     return render(request, 'groups/create_live_session.html', {
