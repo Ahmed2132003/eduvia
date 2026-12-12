@@ -92,13 +92,6 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
 /* ═══ TOPBAR ═══════════════════════════════════════════════════ */
-.coins-chip {
-  display: flex; align-items: center; gap: 6px;
-  background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.2);
-  border-radius: 99px; padding: 5px 12px;
-  font-size: 12px; font-weight: 700; color: var(--gold-400);
-}
-
 .ctrl-btn {
   width: 36px; height: 36px; border-radius: 50%;
   border: 1px solid var(--border); background: var(--bg-card);
@@ -454,9 +447,6 @@ body {
 {% block content %}
 <div class="course-detail">
 <div class="detail-strip">
-    {% if user.is_authenticated and user.courses_profile %}
-    <div class="coins-chip"><i class="fas fa-coins" aria-hidden="true"></i> {{ user.courses_profile.coins }}</div>
-    {% endif %}
     <button type="button" class="ctrl-btn" id="theme-btn" onclick="toggleTheme()" title="{% trans 'Toggle theme' %}" aria-label="{% trans 'Toggle theme' %}">
         <i class="fas fa-moon" id="theme-icon" aria-hidden="true"></i>
     </button>
