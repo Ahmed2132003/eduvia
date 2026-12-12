@@ -171,3 +171,166 @@ class PaymentModelTests(TestCase):
         self.assertEqual(payment.status, Payment.Status.PENDING)
         self.assertEqual(payment.provider, 'paymob')
         self.assertEqual(payment.raw_response, {})
+
+
+import hashlib
+import hmac
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.test import RequestFactory, TestCase, override_settings
+from django.urls import reverse
+
+from courses.models import Course
+from courses.views import enroll_course
+from marketplace.models import Enrollment
+from payments import paymob
+from payments.models import Payment
+
+User = get_user_model()
+SECRET = 'test-secret'
+
+
+def _make_course(instructor, price):
+    return Course.objects.create(title='Test Course', price=price, instructor=instructor)
+
+
+def _callback_params(order_id, amount_cents, success='true', secret=SECRET):
+    params = {
+        'amount_cents': str(amount_cents),
+        'created_at': '2026-12-12T10:00:00.000000',
+        'currency': 'EGP',
+        'error_occured': 'false',
+        'has_parent_transaction': 'false',
+        'id': '987654',
+        'integration_id': '111',
+        'is_3d_secure': 'true',
+
+        'is_auth': 'false',
+        'is_capture': 'false',
+        'is_refunded': 'false',
+        'is_standalone_payment': 'true',
+        'is_voided': 'false',
+        'order': str(order_id),
+        'owner': '222',
+        'pending': 'false',
+        'source_data.pan': '2346',
+        'source_data.sub_type': 'MasterCard',
+        'source_data.type': 'card',
+        'success': success,
+    }
+    message = ''.join(
+        params['order' if f == 'order.id' else f] for f in paymob.HMAC_FIELDS
+    )
+    params['hmac'] = hmac.new(
+        secret.encode(), message.encode(), hashlib.sha512
+    ).hexdigest()
+    return params
+
+
+@override_settings(PAYMOB_HMAC_SECRET=SECRET)
+class CoursePaymentCallbackTests(TestCase):
+    def setUp(self):
+        self.instructor = User.objects.create_user(
+            username='instructor1', email='i@example.com', password='pass12345'
+        )
+        self.student = User.objects.create_user(
+            username='student1', email='s@example.com', password='pass12345'
+        )
+        self.course = _make_course(self.instructor, 150)
+
+        self.payment = Payment.objects.create(
+            user=self.student,
+            amount=self.course.price,
+            purpose=Payment.Purpose.COURSE,
+            object_id=str(self.course.id),
+            paymob_order_id='555',
+        )
+        self.url = reverse('payments:course_payment_callback')
+        self.cents = paymob.amount_to_cents(self.course.price)
+
+    @patch('payments.views._credit_instructor')
+    def test_successful_payment_creates_single_enrollment(self, credit_mock):
+        params = _callback_params('555', self.cents)
+        self.client.get(self.url, params)
+        self.client.get(self.url, params)  # callback متكرر
+
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.status, Payment.Status.PAID)
+        self.assertEqual(
+            Enrollment.objects.filter(student=self.student, course=self.course).count(), 1
+        )
+        enrollment = Enrollment.objects.get(student=self.student, course=self.course)
+        self.assertEqual(enrollment.source, Enrollment.Source.PAYMOB)
+        self.assertEqual(enrollment.payment_reference, '987654')
+        credit_mock.assert_called_once()
+
+    @patch('payments.views._credit_instructor')
+    def test_invalid_hmac_changes_nothing(self, credit_mock):
+        params = _callback_params('555', self.cents, secret='wrong-secret')
+        response = self.client.get(self.url, params)
+
+        self.assertEqual(response.status_code, 403)
+
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.status, Payment.Status.PENDING)
+        self.assertFalse(Enrollment.objects.exists())
+        credit_mock.assert_not_called()
+
+    @patch('payments.views._credit_instructor')
+    def test_failed_payment_marks_failed_without_enrollment(self, credit_mock):
+        params = _callback_params('555', self.cents, success='false')
+        self.client.get(self.url, params)
+
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.status, Payment.Status.FAILED)
+        self.assertFalse(Enrollment.objects.exists())
+        credit_mock.assert_not_called()
+
+
+class EnrollCourseRoutingTests(TestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+        self.instructor = User.objects.create_user(
+            username='instructor2', email='i2@example.com', password='pass12345'
+        )
+        self.student = User.objects.create_user(
+            username='student2', email='s2@example.com', password='pass12345'
+        )
+
+    def _enroll(self, course):
+        request = self.factory.get('/enroll/')
+        request.user = self.student
+        return enroll_course(request, course.id, 'test-course')
+
+    def test_free_course_does_not_go_through_payments(self):
+
+        course = _make_course(self.instructor, 0)
+        response = self._enroll(course)
+        self.assertNotIn('/payments/', response.url)
+        self.assertNotEqual(
+            response.url, reverse('payments:start_course_payment', args=[course.id])
+        )
+
+    def test_paid_course_redirects_to_payments(self):
+        course = _make_course(self.instructor, 150)
+        response = self._enroll(course)
+        self.assertEqual(
+            response.url, reverse('payments:start_course_payment', args=[course.id])
+        )
+
+    @patch('payments.views.paymob.create_payment_key', return_value='tok123')
+    @patch('payments.views.paymob.create_order', return_value=777)
+    def test_start_course_payment_creates_pending_payment(self, order_mock, key_mock):
+        course = _make_course(self.instructor, 150)
+        self.client.force_login(self.student)
+        response = self.client.get(
+            reverse('payments:start_course_payment', args=[course.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'payment_token=tok123')
+        payment = Payment.objects.get(user=self.student)
+        self.assertEqual(payment.status, Payment.Status.PENDING)
+        self.assertEqual(payment.paymob_order_id, '777')
+        self.assertEqual(payment.object_id, str(course.id))

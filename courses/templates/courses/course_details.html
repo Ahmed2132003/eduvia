@@ -640,7 +640,7 @@ body {
 
                 <div class="curriculum-cta">
                     <a href="/api/marketplace/checkout/?course_id={{ course.id }}">
-                        <i class="fas fa-lock-open"></i> Enroll to unlock all {{ course.get_total_lessons_count }} lessons
+                        <i class="fas fa-lock-open"></i> {% if course.price > 0 %}Enroll for {{ course.price }} EGP{% else %}Enroll to unlock all {{ course.get_total_lessons_count }} lessons{% endif %}
                     </a>
                 </div>
             </div>

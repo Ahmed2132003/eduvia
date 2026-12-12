@@ -1,1 +1,10 @@
-urlpatterns = []
+from django.urls import path
+
+from . import views
+
+app_name = 'payments'
+
+urlpatterns = [
+    path('course/<int:course_id>/start/', views.start_course_payment, name='start_course_payment'),
+    path('course/callback/', views.course_payment_callback, name='course_payment_callback'),
+]
