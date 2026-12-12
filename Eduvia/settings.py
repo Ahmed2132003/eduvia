@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'marketplace.apps.MarketplaceConfig',      # ✅ جديد
     'groups',
     'payments',
+    'notifications.apps.NotificationsConfig',
 ]
 
 ASGI_APPLICATION = 'Eduvia.asgi.application'
@@ -105,6 +106,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'core.context_processors.unread_notifications',
             ],
         },
     },

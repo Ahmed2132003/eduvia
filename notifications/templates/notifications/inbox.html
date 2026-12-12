@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Notifications | Eduvia</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #0f0e17; color: #ecebf5; font-family: system-ui, "Segoe UI", sans-serif; line-height: 1.5; }
+        main { max-width: 720px; margin: 0 auto; padding: 24px 16px; }
+        header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        h1 { margin: 0; font-size: 1.6rem; }
+        .actions { display: flex; align-items: center; gap: 12px; }
+        button { background: transparent; color: #ecebf5; border: 1px solid #7c5cff; border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; }
+        button:hover, button:focus-visible { background: #7c5cff; }
+        ul { list-style: none; margin: 20px 0; padding: 0; }
+        li { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #2a2840; }
+        li.unread { background: #191728; border-inline-start: 3px solid #f0b429; }
+        li a { color: #ecebf5; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+        li a:hover, li a:focus-visible { text-decoration: underline; }
+        li p { margin: 4px 0; color: #b9b6d3; overflow-wrap: anywhere; }
+        small { color: #8f8cab; }
+        nav { display: flex; gap: 16px; }
+        nav a { color: #a894ff; }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <h1>Notifications</h1>
+        <div class="actions">
+            {% include "notifications/_bell.html" %}
+
+            {% if unread_notifications_count %}
+            <form method="post" action="{% url 'notifications:mark_all_read' %}">
+                {% csrf_token %}
+                <button type="submit">Mark all as read</button>
+            </form>
+            {% endif %}
+        </div>
+    </header>
+
+    {% for message in messages %}
+        <p role="status">{{ message }}</p>
+    {% endfor %}
+
+    <ul>
+        {% for notification in page_obj %}
+        <li {% if not notification.is_read %}class="unread"{% endif %}>
+            <div>
+                <a href="{% url 'notifications:open' notification.pk %}" dir="auto">{{ notification.title }}</a>
+                {% if notification.body %}<p dir="auto">{{ notification.body|linebreaksbr }}</p>{% endif %}
+                <small>{{ notification.get_kind_display }}, {{ notification.created_at|timesince }} ago</small>
+            </div>
+            {% if not notification.is_read %}
+            <form method="post" action="{% url 'notifications:mark_read' notification.pk %}">
+                {% csrf_token %}
+                <button type="submit">Mark as read</button>
+            </form>
+            {% endif %}
+        </li>
+        {% empty %}
+        <li>You have no notifications yet. Course, live session and payment updates will show up here.</li>
+        {% endfor %}
+    </ul>
+
+
+    {% if page_obj.has_other_pages %}
+    <nav aria-label="Pages">
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Newer</a>{% endif %}
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Older</a>{% endif %}
+    </nav>
+    {% endif %}
+</main>
+</body>
+</html>
