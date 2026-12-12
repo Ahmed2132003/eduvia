@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import logging
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
@@ -10,6 +11,11 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.utils.html import format_html
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.text import slugify
+from django.views.decorators.csrf import csrf_exempt
 from django.utils.text import slugify
 from django.utils.html import format_html
 from django.views.decorators.csrf import csrf_exempt
@@ -93,8 +99,54 @@ def _credit_instructor(payment, course, transaction_id):
     )
 
 
+def _fulfill_group_subscription(payment):
+    # تفعيل اشتراك الجروب بعد الدفع الإلكتروني (لازم جوه transaction.atomic)
+    from groups.models import GroupSubscription, PaymentProof
+
+    subscription = (
+        GroupSubscription.objects.select_for_update()
+        .select_related('group', 'plan')
+        .filter(id=payment.object_id)
+        .first()
+    )
+    if subscription is None:
+        return False
+    transaction_id = payment.paymob_transaction_id
+    now = timezone.now()
+    duration_days = getattr(subscription.plan, 'duration_days', None) or 30
+    payment.status = Payment.Status.PAID
+    payment.save()
+    subscription.status = 'active'
+    subscription.start_date = now
+    subscription.end_date = now + timedelta(days=duration_days)
+    subscription.amount_paid = payment.amount
+    subscription.reminder_3days_sent = False
+    subscription.reminder_1day_sent = False
+    subscription.save()
+    # إيصال تلقائي بدون صورة عشان يفضل فيه أثر في سجل الاشتراك
+    proof_fields = {f.name for f in PaymentProof._meta.get_fields()}
+    proof_kwargs = {
+        'subscription': subscription,
+        'receipt_image': '',
+        'transaction_reference': str(transaction_id or '')[:100],
+    }
+    note_field = next(
+
+        (n for n in ('notes', 'note', 'admin_notes', 'admin_note') if n in proof_fields),
+        None,
+    )
+    if note_field:
+        proof_kwargs[note_field] = 'دفع إلكتروني'
+    else:
+        proof_kwargs['transaction_reference'] = f'دفع إلكتروني {transaction_id or ""}'.strip()[:100]
+    PaymentProof.objects.create(**proof_kwargs)
+    return True
+
+
 def fulfill_payment(payment):
     # التنفيذ المشترك بين الـ callback والـ webhook، لازم يتنادى جوه transaction.atomic
+    if payment.purpose == Payment.Purpose.GROUP_SUBSCRIPTION:
+        return _fulfill_group_subscription(payment)
     course = Course.objects.filter(id=payment.object_id).first()
     if course is None:
         return False
@@ -185,6 +237,92 @@ def start_course_payment(request, course_id):
     ))
 
 
+def _group_subscription_amount(subscription):
+    # السعر الشهري للخطة، أو الفرق فقط لو ترقية من خطة أقل وفيه اشتراك فعّال
+    price = subscription.plan.monthly_price
+    current = getattr(subscription.group, 'current_plan', None)
+    if (
+        current is not None
+        and current.pk != subscription.plan_id
+        and current.monthly_price < price
+        and subscription.group.subscriptions.filter(
+            status='active', end_date__gt=timezone.now()
+        ).exists()
+    ):
+        return price - current.monthly_price
+    return price
+
+
+@login_required
+def start_group_payment(request, subscription_id):
+    from groups.models import GroupSubscription
+
+    subscription = get_object_or_404(
+        GroupSubscription.objects.select_related('group', 'plan'),
+        id=subscription_id,
+    )
+    if subscription.group.teacher_id != request.user.id:
+        return HttpResponseForbidden()
+    referer = request.META.get('HTTP_REFERER', '')
+
+    back_url = (
+        referer
+        if referer and url_has_allowed_host_and_scheme(referer, allowed_hosts={request.get_host()})
+        else '/'
+    )
+    if subscription.status != 'pending_payment':
+        messages.info(request, 'This subscription is not awaiting payment.')
+        return redirect(back_url)
+    amount = _group_subscription_amount(subscription)
+    if not amount or amount <= 0:
+        return redirect(back_url)
+    payment = Payment.objects.create(
+        user=request.user,
+        amount=amount,
+        purpose=Payment.Purpose.GROUP_SUBSCRIPTION,
+        object_id=str(subscription.id),
+    )
+    amount_cents = paymob.amount_to_cents(amount)
+    title = f'Group subscription - {subscription.plan}'
+    items = [{
+        'name': title[:50],
+        'amount_cents': amount_cents,
+        'description': title[:100],
+        'quantity': 1,
+    }]
+    billing_data = {
+        'first_name': request.user.first_name,
+        'last_name': request.user.last_name,
+        'email': request.user.email,
+        'phone_number': getattr(request.user, 'phone_number', ''),
+    }
+    try:
+
+        order_id = paymob.create_order(amount_cents, items, payment.id)
+        payment.paymob_order_id = str(order_id)
+        payment.save(update_fields=['paymob_order_id', 'updated_at'])
+        token = paymob.create_payment_key(order_id, amount_cents, billing_data)
+    except paymob.PaymobError as exc:
+        payment.status = Payment.Status.FAILED
+        payment.save(update_fields=['status', 'updated_at'])
+        messages.error(request, str(exc))
+        return redirect(back_url)
+    iframe_url = (
+        f'{settings.PAYMOB_API_BASE_URL}/acceptance/iframes/'
+        f'{settings.PAYMOB_IFRAME_ID}?payment_token={token}'
+    )
+    return HttpResponse(format_html(
+        '<!DOCTYPE html><html><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<title>Pay for {}</title></head>'
+        '<body style="margin:0">'
+        '<iframe src="{}" style="width:100%;height:100vh;border:0"></iframe>'
+        '</body></html>',
+        title,
+        iframe_url,
+    ))
+
+
 @csrf_exempt
 def course_payment_callback(request):
     if request.method not in ('GET', 'POST'):
@@ -206,13 +344,18 @@ def course_payment_callback(request):
     with transaction.atomic():
         payment = (
             Payment.objects.select_for_update()
-            .filter(paymob_order_id=order_id, purpose=Payment.Purpose.COURSE)
+            .filter(
+                paymob_order_id=order_id,
+                purpose__in=[Payment.Purpose.COURSE, Payment.Purpose.GROUP_SUBSCRIPTION],
+            )
             .first()
         )
         if payment is None:
             return HttpResponseBadRequest()
 
-        course = Course.objects.filter(id=payment.object_id).first()
+        course = None
+        if payment.purpose == Payment.Purpose.COURSE:
+            course = Course.objects.filter(id=payment.object_id).first()
 
         # callback متكرر على دفعة اتدفعت قبل كده: مفيش أي تغيير
         if payment.status == Payment.Status.PAID:
@@ -242,7 +385,10 @@ def _process_paymob_event(event, obj):
     with transaction.atomic():
         payment = (
             Payment.objects.select_for_update()
-            .filter(paymob_order_id=order_id, purpose=Payment.Purpose.COURSE)
+            .filter(
+                paymob_order_id=order_id,
+                purpose__in=[Payment.Purpose.COURSE, Payment.Purpose.GROUP_SUBSCRIPTION],
+            )
             .first()
         )
         if payment is None:
