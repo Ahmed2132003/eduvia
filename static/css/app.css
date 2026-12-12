@@ -137,6 +137,29 @@ a:hover {
     margin: 0;
 }
 
+/* Shared content palette. Site chrome keeps its own contrast tokens. */
+:root {
+    --academy-bg: #080b14;
+    --academy-panel: #0d1120;
+    --academy-card: #131929;
+    --academy-line: #27314a;
+    --academy-text: #f1f5ff;
+    --academy-secondary: #a5b2cd;
+    --academy-accent: #8b5cf6;
+    --academy-action: #6d28d9;
+    --academy-action-hover: #5b21b6;
+    --academy-hero: radial-gradient(ellipse at top, #201a3d, var(--academy-panel) 70%);
+}
+[data-theme="light"] {
+    --academy-bg: #f4f6fc;
+    --academy-panel: #eef2fc;
+    --academy-card: #fff;
+    --academy-line: #d5def1;
+    --academy-text: #0f172a;
+    --academy-secondary: #475569;
+    --academy-hero: radial-gradient(ellipse at top, #e9e1ff, var(--academy-panel) 70%);
+}
+
 /* Shared footer must not depend on styles from a child template. */
 .shared-site-footer {
     border-block-start: 1px solid var(--border);
