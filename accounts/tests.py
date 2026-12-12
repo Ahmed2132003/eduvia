@@ -424,7 +424,7 @@ class LoginLockoutTests(TestCase):
 
         response = self._login(self.password)
 
-        self.assertContains(response, 'حاول تاني بعد 15 دقيقة')
+        self.assertContains(response, 'Too many failed attempts')
 
         self.assertNotIn('_auth_user_id', self.client.session)
 
