@@ -289,15 +289,16 @@ const I18N = {
     footer_copy:'هذه المنصة من إنتاج',footer_and:'والمهندس',
   }
 };
-let currentLang = localStorage.getItem('lang') || 'en';
+if (!document.documentElement.id) document.documentElement.id = 'html-root';
+document.querySelectorAll('.site-header [data-i18n]').forEach(el => el.removeAttribute('data-i18n'));
+
+let currentLang = document.documentElement.lang.startsWith('en') ? 'en' : 'ar';
 function applyLang(lang) {
   currentLang = lang;
   const root = document.getElementById('html-root') || document.documentElement;
   root.setAttribute('lang', lang);
   root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
   document.querySelectorAll('[data-i18n]').forEach(el => {
-    // نافيجيشن و فوتر base.html بيتترجموا من السيرفر — منلمسهمش
-    if (el.closest('.site-header') || el.closest('footer')) return;
     const key = el.getAttribute('data-i18n');
     if (I18N[lang]?.[key]) el.textContent = I18N[lang][key];
   });
@@ -315,7 +316,7 @@ function toggleTheme() { applyTheme(document.documentElement.getAttribute('data-
 function toggleMobileNav() { const nav = document.getElementById('mobile-nav'); if (nav) nav.classList.toggle('open'); }
 document.addEventListener('DOMContentLoaded', () => {
   applyTheme(localStorage.getItem('theme') || 'dark');
-  applyLang(localStorage.getItem('lang') || 'en');
+  applyLang(document.documentElement.lang.startsWith('en') ? 'en' : 'ar');
 });
 </script>
 {% endblock %}

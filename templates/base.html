@@ -32,7 +32,11 @@
             <nav class="site-nav" aria-label="{% trans 'التنقل الرئيسي' %}">
                 <a href="{{ home_url|default:'/' }}" data-i18n="nav_home">{% trans 'الرئيسية' %}</a>
                 <a href="{{ courses_url|default:'/courses/' }}" data-i18n="nav_courses">{% trans 'الكورسات' %}</a>
-                <a href="{{ groups_url|default:'/groups/' }}" data-i18n="nav_groups">{% trans 'الجروبات' %}</a>
+                {% if user.is_authenticated and user.role == 'student' %}
+                    <a href="{% url 'groups:my_learning_groups' %}" data-i18n="nav_my_groups">{% trans 'مجموعاتي' %}</a>
+                {% else %}
+                    <a href="{{ groups_url|default:'/groups/' }}" data-i18n="nav_groups">{% trans 'الجروبات' %}</a>
+                {% endif %}
                 <a href="{{ chatbot_url|default:'/chatbot/' }}" data-i18n="nav_chatbot">{% trans 'المساعد' %}</a>
                 <a href="{{ competitions_url|default:'/competitions/' }}" data-i18n="nav_competitions">{% trans 'المسابقات' %}</a>
                 <a href="{{ performance_url|default:'/performance/dashboard/' }}" data-i18n="nav_performance">{% trans 'الأداء' %}</a>
