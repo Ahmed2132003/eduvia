@@ -6,7 +6,8 @@ from django.http import JsonResponse
 from courses.models import Course
 from .models import BotChat, BotMessage
 from django.utils import timezone
-import requests
+from django.conf import settings
+from . import services
 import os
 
 from access_control import can_access_chatbot, ACCESS_DENIED_MESSAGE
@@ -74,7 +75,7 @@ def chatbot_page(request, chat_id=None, course_id=None):
         chat__user=request.user,
         sent_at__date=today
     ).count()
-    daily_limit = 20
+    daily_limit = settings.CHATBOT_DAILY_LIMIT
 
     if request.method == 'POST':
         if daily_message_count >= daily_limit:
@@ -93,31 +94,17 @@ def chatbot_page(request, chat_id=None, course_id=None):
             )
             request.session[session_key] = current_chat.id
 
-        # إرسال الرسالة إلى Gemini API
-        api_key = os.getenv('GEMINI_API_KEY')
-        headers = {
-            'Authorization': f'Bearer {api_key}',
-            'Content-Type': 'application/json'
-        }
-        data = {'prompt': user_message}
-
+        error_data = {}
         try:
-            response = requests.post(
-                'https://api.gemini.com/v1/completions',
-                headers=headers,
-                json=data,
-                timeout=15
+            bot_response = services.answer(
+                user_message,
+                services.chat_history(current_chat),
+                request.user,
+                course=course,
             )
-            if response.status_code == 200:
-                bot_response = (
-                    response.json()
-                    .get('choices', [{}])[0]
-                    .get('text', 'عذراً، لم أتمكن من معالجة طلبك.')
-                )
-            else:
-                bot_response = 'عذراً، فشل الاتصال بخدمة الشات بوت.'
-        except requests.RequestException:
-            bot_response = 'عذراً، حدث خطأ في الاتصال. حاول مجدداً.'
+        except services.ChatbotError as exc:
+            bot_response = exc.message
+            error_data = {'error': exc.message, 'code': exc.code}
 
         BotMessage.objects.create(
             chat=current_chat,
@@ -126,6 +113,7 @@ def chatbot_page(request, chat_id=None, course_id=None):
         )
 
         return JsonResponse({
+            **error_data,
             'response': bot_response,
             'chat_id': current_chat.id,
             'chat_title': current_chat.title

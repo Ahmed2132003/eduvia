@@ -154,6 +154,9 @@ SECURE_HSTS_PRELOAD = False
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 GEMINI_API_KEY = config('GEMINI_API_KEY', default=None)
+GEMINI_MODEL = config('GEMINI_MODEL', default='gemini-1.5-flash')
+CHATBOT_DAILY_LIMIT = config('CHATBOT_DAILY_LIMIT', default=20, cast=int)
+CHATBOT_CONTEXT_MAX_CHARS = config('CHATBOT_CONTEXT_MAX_CHARS', default=8000, cast=int)
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
