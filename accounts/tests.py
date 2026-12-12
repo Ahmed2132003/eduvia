@@ -295,6 +295,49 @@ class AccountLayoutTests(TestCase):
         self.assertFalse(User.objects.filter(username='layout-check').exists())
 
 
+class AdditionalAccountLayoutTests(TestCase):
+    def test_chat_and_inbox_render_with_shared_layout(self):
+        from accounts.models import UserChat
+        me = User.objects.create_user(username='layout-chat-me')
+        peer = User.objects.create_user(username='layout-chat-peer')
+        chat = UserChat.objects.create(user1=me, user2=peer)
+        self.client.force_login(me)
+        urls = (reverse('accounts:user_messages'), reverse('accounts:user_chat', args=[chat.pk]))
+        for language, direction in (('ar', 'rtl'), ('en', 'ltr')):
+            self.client.cookies['django_language'] = language
+            for url in urls:
+                with self.subTest(url=url, language=language):
+                    response = self.client.get(url)
+                    self.assertTemplateUsed(response, 'base.html')
+                    self.assertContains(response, f'<html lang="{language}" dir="{direction}">')
+                    self.assertContains(response, peer.username)
+                    self.assertContains(response, '<main', count=1)
+                    self.assertContains(response, '<footer', count=1)
+                    if url == urls[1]:
+                        self.assertContains(response, 'data-translate-aria="chat-send"')
+                        self.assertContains(response, 'enctype="multipart/form-data"')
+
+    def test_reset_pages_and_preview_keep_shared_layout(self):
+        from django.template.loader import render_to_string
+        self.client.cookies['django_language'] = 'ar'
+        for view, title in (
+            ('password_reset', 'نسيت كلمة المرور؟'),
+            ('password_reset_done', 'تحقق من بريدك الإلكتروني'),
+            ('password_reset_complete', 'تم تغيير كلمة المرور'),
+        ):
+            with self.subTest(view=view):
+                response = self.client.get(reverse(f'accounts:{view}'))
+                self.assertTemplateUsed(response, 'base.html')
+                self.assertContains(response, '<html lang="ar" dir="rtl">')
+                self.assertContains(response, title)
+                self.assertContains(response, '<main', count=1)
+                self.assertContains(response, '<footer', count=1)
+        html = render_to_string('accounts/preview.html')
+        self.assertEqual(html.count('<main'), 1)
+        self.assertIn('id="page-login"', html)
+        self.assertIn('id="page-register"', html)
+
+
 class PasswordResetFlowTests(TestCase):
     """اختبارات دورة استرجاع كلمة المرور."""
 

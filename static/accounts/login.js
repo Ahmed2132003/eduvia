@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Lang
   const savedLang = document.documentElement.lang.startsWith('en') ? 'en' : 'ar';
-  applyLang(savedLang);
+  if (!document.querySelector('[data-reset-page]')) applyLang(savedLang);
 
   // Auto-focus
   const usernameInput = document.getElementById('username');

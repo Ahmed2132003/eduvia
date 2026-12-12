@@ -1,11 +1,9 @@
-<!DOCTYPE html>
+{% extends "base.html" %}
 {% load static %}
-<html lang="en" dir="ltr" id="html-root" data-theme="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title data-translate="messages-title">My Messages - Eduvia</title>
+{% block title %}My Messages - Eduvia{% endblock %}
+
+{% block extra_css %}
     <meta name="description" content="View and manage your direct and service chats on Eduvia.">
     <meta name="keywords" content="Eduvia, messages, chats, direct chats, service chats, education platform">
     <meta name="author" content="Eduvia Team">
@@ -26,30 +24,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'accounts/user_messages.css' %}">
-</head>
-<body>
+{% endblock %}
 
-<!-- Header -->
-<header class="header">
-    <div class="logo">Eduvia</div>
-    <button class="hamburger" onclick="toggleMenu()" aria-label="Toggle menu">
-        <i class="fas fa-bars"></i>
-    </button>
-    <nav class="menu" id="main-menu">
-        <a href="/" data-translate="nav-home">Home</a>
-        <a href="/courses/" data-translate="nav-courses">Courses</a>
-        <a href="/chatbot/" data-translate="nav-chatbot">Chatbot</a>
-        <a href="/competitions/" data-translate="nav-competitions">Competitions</a>
-        <a href="/performance/dashboard/" data-translate="nav-performance">Performance</a>
-        <a href="/about/" data-translate="nav-about">About Us</a>
-        <a href="/contact_us/" data-translate="nav-contact">Contact Us</a>
-        {% if user.is_authenticated %}
-            {% if user.is_superuser or user.courses_profile and user.courses_profile.role == 'instructor' %}
-                <a href="{% url 'courses:instructor_dashboard' %}" data-translate="nav-dashboard">Dashboard</a>
-            {% endif %}
-            <a href="/accounts/profile/" data-translate="nav-profile">Profile</a>
-            <a href="/accounts/logout/" data-translate="nav-logout">Logout</a>
-            {% if user.courses_profile %}
+{% block content %}
+<div id="e20d-messages">
+<div class="page-actions" style="display:flex;align-items:center;justify-content:flex-end;gap:.75rem;flex-wrap:wrap">
+  {% if user.courses_profile %}
                 <span class="coins-display">
                     <i class="fas fa-coins coins-icon"></i>
                     <span data-translate="nav-coins">Coins:</span> {{ user.courses_profile.coins }}
@@ -60,20 +40,13 @@
                     <span data-translate="nav-coins">Coins:</span> 0
                 </span>
             {% endif %}
-        {% else %}
-            <a href="/accounts/register/" data-translate="nav-login">Login</a>
-        {% endif %}
-        <div class="dark-mode-toggle" onclick="toggleDarkMode()" title="Toggle theme">
-            <i class="fas fa-moon"></i>
-        </div>
-        <div class="language-toggle" onclick="toggleLanguage()" title="Toggle language">
-            <i class="fas fa-globe"></i>
-        </div>
-    </nav>
-</header>
+  <button type="button" class="dark-mode-toggle" onclick="toggleDarkMode()" aria-label="Toggle theme" data-translate-aria="theme-toggle">
+    <i class="fas fa-moon" aria-hidden="true"></i>
+  </button>
+</div>
 
 <!-- Messages Page -->
-<main class="messages-page">
+<div class="messages-page">
 
     <!-- Page Title -->
     <div class="page-title-block">
@@ -203,16 +176,16 @@
         {% endif %}
     </div>
 
-</main>
+</div>
 
-<!-- Footer -->
-<footer class="footer">
-    <p data-translate="footer-text">© 2025 Eduvia. All rights reserved.</p>
-</footer>
+</div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
 const translations = {
     en: {
+        "theme-toggle": "Toggle theme",
         "messages-title":    "My Messages",
         "messages-subtitle": "All your conversations in one place.",
         "messages-direct":   "Direct Chats",
@@ -229,6 +202,7 @@ const translations = {
         "footer-text": "© 2025 Eduvia. All rights reserved."
     },
     ar: {
+        "theme-toggle": "تبديل المظهر",
         "messages-title":    "رسائلي",
         "messages-subtitle": "كل محادثاتك في مكان واحد.",
         "messages-direct":   "محادثات مباشرة",
@@ -257,37 +231,26 @@ function toggleDarkMode() {
     applyTheme(current === 'dark' ? 'light' : 'dark');
 }
 
+const pageRoot = document.getElementById('e20d-messages');
+const pageLang = document.documentElement.lang.startsWith('ar') ? 'ar' : 'en';
 function applyLang(lang) {
-    const root = document.getElementById('html-root');
-    root.setAttribute('lang', lang);
-    root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-    document.querySelectorAll('[data-translate]').forEach(el => {
-        const key = el.getAttribute('data-translate');
-        if (translations[lang] && translations[lang][key]) el.textContent = translations[lang][key];
+    const t = translations[lang];
+    pageRoot.querySelectorAll('[data-translate]').forEach(el => {
+        const v = t[el.dataset.translate];
+        if (!v) return;
+        if (el.matches('input, textarea')) el.placeholder = v;
+        else el.textContent = v;
     });
-    document.title = translations[lang]["messages-title"] + ' - Eduvia';
-    localStorage.setItem('language', lang);
+    pageRoot.querySelectorAll('[data-translate-aria]').forEach(el => {
+        const v = t[el.dataset.translateAria];
+        if (v) el.setAttribute('aria-label', v);
+    });
+    document.title = t['messages-title'] + ' - Eduvia';
 }
-function toggleLanguage() {
-    const current = document.getElementById('html-root').getAttribute('lang');
-    applyLang(current === 'en' ? 'ar' : 'en');
-}
-
-function toggleMenu() {
-    document.getElementById('main-menu').classList.toggle('active');
-}
-document.addEventListener('click', e => {
-    const menu = document.getElementById('main-menu');
-    const hamburger = document.querySelector('.hamburger');
-    if (menu && hamburger && !menu.contains(e.target) && !hamburger.contains(e.target)) {
-        menu.classList.remove('active');
-    }
-});
 
 document.addEventListener('DOMContentLoaded', () => {
     applyTheme(localStorage.getItem('theme') || 'dark');
-    applyLang(localStorage.getItem('language') || 'en');
+    applyLang(pageLang);
 });
 </script>
-</body>
-</html>
+{% endblock %}
