@@ -1,31 +1,10 @@
+{% extends "base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en" dir="ltr" id="html-root" data-theme="dark">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="page_title">Eduvia Platform — Learn Without Limits</title>
-<meta name="description" content="Discover Eduvia's online learning platform with expert-led courses, collaborative projects, and performance analytics.">
-<meta name="keywords" content="online learning, Eduvia, courses, skills market, collaboration rooms, performance analytics">
-<meta name="author" content="Eduvia">
-<meta name="robots" content="index, follow">
-<link rel="canonical" href="https://eduvia-ai.fly.dev/">
-<meta property="og:title" content="Eduvia Platform - Eduvia">
-<meta property="og:description" content="Join Eduvia to access expert-led courses, collaborate on projects, and track your learning progress.">
-<meta property="og:image" content="https://i.postimg.cc/nrpx0N2K/eduvia-home-1.jpg">
-<meta property="og:url" content="https://eduvia-ai.fly.dev/">
-<meta property="og:type" content="website">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Eduvia Platform - Eduvia">
-<meta name="twitter:image" content="https://i.postimg.cc/nrpx0N2K/eduvia-home-1.jpg">
-<link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+{% load i18n %}
 
-<script type="application/ld+json">
-{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://eduvia-ai.fly.dev/#organization","name":"Eduvia","url":"https://eduvia-ai.fly.dev","logo":{"@type":"ImageObject","url":"https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png"},"sameAs":["https://www.facebook.com/share/18iRSctdxN/","https://x.com/Eduvia7","https://www.linkedin.com/in/eduvia-creativitycode-964ba7366/"]},{"@type":"WebPage","@id":"https://eduvia-ai.fly.dev/#webpage","url":"https://eduvia-ai.fly.dev/","name":"Eduvia Platform - Eduvia","description":"Discover Eduvia's online learning platform.","inLanguage":"en"}]}
-</script>
+{% block title %}Eduvia - Learn programming, math and English{% endblock %}
 
+{% block extra_css %}
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
@@ -379,57 +358,9 @@ footer{background:var(--bg-panel);border-top:1px solid var(--border);padding:40p
 @media(max-width:960px){.topbar-nav{display:none}.ham-btn{display:flex}.topbar{padding:0 16px;gap:10px}.hero-stats .stat-sep{display:none}.hero-stats{gap:20px}}
 @media(max-width:640px){.cards-grid{grid-template-columns:1fr}.hero-h1{letter-spacing:-.5px}.hero-stats{flex-wrap:wrap;gap:16px}.stat-sep{display:none!important}.hero{min-height:70vh}}
 </style>
-</head>
-<body>
+{% endblock %}
 
-<!-- ── TOPBAR ── -->
-<header class="topbar">
-  <a href="/" class="topbar-logo">Eduvia</a>
-
-  <nav class="topbar-nav">
-    <a href="/" class="active" data-i18n="nav_home">Home</a>
-    <a href="/courses/" data-i18n="nav_courses">Courses</a>
-    <a href="/chatbot/" data-i18n="nav_chatbot">Chatbot</a>
-    <a href="/competitions/" data-i18n="nav_competitions">Competitions</a>
-    <a href="/performance/dashboard/" data-i18n="nav_performance">Performance</a>
-    <a href="/about/" data-i18n="nav_about">About Us</a>
-    <a href="/contact_us/" data-i18n="nav_contact">Contact</a>
-    {% if user.is_authenticated %}
-      {% if user.is_superuser or user.courses_profile and user.courses_profile.role == 'instructor' %}
-        <a href="{% url 'courses:instructor_dashboard' %}" data-i18n="nav_dashboard">Dashboard</a>
-      {% endif %}
-      {% if user.role == 'instructor' %}
-        <a href="{% url 'groups:teacher_dashboard' %}" data-i18n="nav_groups_dashboard">Groups Dashboard</a>
-      {% elif user.role == 'student' %}
-        <a href="{% url 'groups:my_learning_groups' %}" data-i18n="nav_my_groups">My Groups</a>
-      {% endif %}
-      <a href="/accounts/profile/" data-i18n="nav_profile">Profile</a>
-      <a href="/accounts/logout/" data-i18n="nav_logout">Logout</a>
-    {% else %}
-      <a href="/accounts/register/" data-i18n="nav_login">Login</a>
-    {% endif %}
-  </nav>
-
-  <div class="topbar-spacer"></div>
-
-  <div class="topbar-actions">
-    {% if user.is_authenticated and user.courses_profile %}
-    <div class="coins-chip">
-      <i class="fas fa-coins"></i>
-      <span>{{ user.courses_profile.coins }}</span>
-    </div>
-    {% endif %}
-    <button class="ctrl-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">
-      <i class="fas fa-moon" id="theme-icon"></i>
-    </button>
-    <button class="ctrl-btn" onclick="toggleLang()" title="Toggle language">
-      <i class="fas fa-globe"></i>
-    </button>
-    <button class="ham-btn" id="ham-btn" onclick="toggleMobileNav()">
-      <i class="fas fa-bars"></i>
-    </button>
-  </div>
-</header>
+{% block content %}
 
 <!-- Mobile nav -->
 <div class="mobile-nav" id="mobile-nav">
@@ -673,37 +604,9 @@ footer{background:var(--bg-panel);border-top:1px solid var(--border);padding:40p
 </main>
 
 <!-- ── FOOTER ── -->
-<footer>
-  <div class="footer-inner">
-    <div class="footer-logo">Eduvia</div>
-    <div class="footer-links">
-      <a href="/" data-i18n="nav_home">Home</a>
-      <a href="/courses/" data-i18n="nav_courses">Courses</a>
-      <a href="/about/" data-i18n="nav_about">About Us</a>
-      <a href="/contact_us/" data-i18n="nav_contact">Contact Us</a>
-    </div>
-    <div class="footer-socials">
-      <a href="https://www.facebook.com/share/18iRSctdxN/" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-facebook-f"></i></a>
-      <a href="https://www.instagram.com/eduv.ia/" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-instagram"></i></a>
-      <a href="https://wa.me/201029102507" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-whatsapp"></i></a>
-      <a href="https://x.com/Eduvia7" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-x-twitter"></i></a>
-      <a href="https://www.linkedin.com/in/eduvia-creativitycode-964ba7366/" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-linkedin-in"></i></a>
-      <a href="https://www.youtube.com/@Eduvia-ai-creativitycode" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-youtube"></i></a>
-      <a href="https://www.tiktok.com/@eduvia7" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-tiktok"></i></a>
-    </div>
-    <div class="footer-divider"></div>
-    <p class="footer-copy">
-      <span data-i18n="footer_copy">This platform was produced by</span>
-      <strong> Creativity Code </strong>
-      <span data-i18n="footer_and">and Engineer</span>
-      <strong> Ahmed Ibrahim</strong>
-      &nbsp;·&nbsp; © 2025 Eduvia
-    </p>
-  </div>
-</footer>
+{% endblock %}
 
-<div class="toast-wrap" id="toast-wrap"></div>
-
+{% block extra_js %}
 <script>
 const I18N = {
   en:{
@@ -809,5 +712,4 @@ document.addEventListener('DOMContentLoaded', () => {
   applyLang(localStorage.getItem('lang') || 'en');
 });
 </script>
-</body>
-</html>
+{% endblock %}
