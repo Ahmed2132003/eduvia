@@ -4,6 +4,7 @@
 {% block title %}رفع درس جديد - {{ group.category }} - Eduvia{% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/groups/group-tabs.css' %}">
 <style>
 /* scoped under .grp */
 .grp *, .grp *::before, .grp *::after { box-sizing: border-box; }
@@ -82,12 +83,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
   background: linear-gradient(135deg, var(--violet-500), var(--violet-600)); transition: var(--trans);
 }
 .grp .submit-btn:hover { filter: brightness(1.08); }
-.grp .group-tabs {
-  display: flex; gap: 4px; overflow-x: auto; margin-bottom: 22px; padding-bottom: 2px;
-  border-bottom: 1px solid var(--border);
-}
-.grp .group-tabs::-webkit-scrollbar { height: 4px; }
-.grp .group-tabs::-webkit-scrollbar-thumb { background: var(--bg-card-2); border-radius: 99px; }
+
 .grp .group-tab {
   display: inline-flex; align-items: center; gap: 7px; padding: 10px 14px;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0; font-size: 12.5px; font-weight: 700;
@@ -97,14 +93,9 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 .grp .group-tab:hover { color: var(--text-h); background: var(--bg-hover); }
 .grp .group-tab.active { color: var(--violet-400); border-bottom-color: var(--violet-500); background: var(--violet-glow); }
 
-/* Shared tab strip: one treatment across every host — wrap on real overflow,
    no breakpoint, 12px font and 7px horizontal padding. */
-.grp .group-tabs { flex-wrap: wrap; overflow-x: visible; }
-.grp .group-tabs a.group-tab { white-space: normal; flex-shrink: 0; font-size: 12px; padding: 9px 7px; gap: 5px; }
 
-/* The strip sits on the page axis above the content block, below the
    back link and heading, so it reads the same on every host. */
-.grp .tabs-band { max-width: 1000px; margin: 0 auto; padding: 32px 24px 0; }
 </style>
 {% endblock %}
 
@@ -121,12 +112,6 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 </div>
 
 <div class="content-wrap">
-
-
-
-
-
-
 
     {% if messages %}
     <ul class="messages">

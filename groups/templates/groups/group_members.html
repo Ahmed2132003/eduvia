@@ -4,6 +4,7 @@
 {% block title %}أعضاء الجروب - {{ group.category }} - Eduvia{% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/groups/group-tabs.css' %}">
 <style>
 /* scoped under .grp */
 .grp *, .grp *::before, .grp *::after { box-sizing: border-box; }
@@ -30,7 +31,6 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 /* The tab strip sits on the page axis, not inside the 780px reading column,
    so it stays one row where the page has room for one and reads the same as on
    the other converted group pages. */
-.grp .tabs-band { max-width: 1000px; margin: 0 auto; padding: 32px 24px 0; }
 .grp .breadcrumb-link {
   display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
   color: var(--text-p); text-decoration: none; margin-bottom: 20px; transition: var(--trans);
@@ -38,12 +38,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 .grp .breadcrumb-link:hover { color: var(--text-h); }
 .grp .page-title { font-family: var(--font-display); font-weight: 800; font-size: 22px; color: var(--text-h); margin-bottom: 4px; }
 .grp .page-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 22px; }
-.grp .group-tabs {
-  display: flex; gap: 4px; overflow-x: auto; margin-bottom: 22px; padding-bottom: 2px;
-  border-bottom: 1px solid var(--border);
-}
-.grp .group-tabs::-webkit-scrollbar { height: 5px; }
-.grp .group-tabs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
 .grp .group-tab {
   display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; flex-shrink: 0;
   border-radius: 99px; font-size: 12.5px; font-weight: 700; white-space: nowrap;
@@ -56,11 +51,8 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
   color: #fff; border-color: transparent;
 }
 
-/* The shared tabs partial is one nowrap row that scrolls sideways inside its
    own container; wrap it on real overflow instead of at a breakpoint, with the
    same 12px / 7px tab metrics the rest of the family uses. */
-.grp .group-tabs { flex-wrap: wrap; overflow-x: visible; }
-.grp .group-tabs a.group-tab { white-space: normal; flex-shrink: 0; font-size: 12px; padding: 9px 7px; gap: 5px; }
 @keyframes fadeUp{ from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 .grp .member-row {
   display: flex; align-items: center; gap: 14px; background: var(--bg-card);
