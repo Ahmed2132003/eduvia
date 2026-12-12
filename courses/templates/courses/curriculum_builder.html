@@ -784,7 +784,42 @@ body:has(.cb) { background: #080b14; color: #94a3c4; }
 
 {% block extra_js %}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script id="cb-i18n" type="application/json">
+{
+  "addSectionTitle": "{% trans 'Add New Section'|escapejs %}",
+  "addSectionBtn": "{% trans 'Add Section'|escapejs %}",
+  "sectionTitleRequired": "{% trans 'Section title required.'|escapejs %}",
+  "sectionAdded": "{% trans 'Section added!'|escapejs %}",
+  "titleRequired": "{% trans 'Title required.'|escapejs %}",
+  "sectionUpdated": "{% trans 'Section updated!'|escapejs %}",
+  "confirmDeleteSection": "{% trans 'Delete this section and ALL its lessons?'|escapejs %}",
+  "sectionDeleted": "{% trans 'Section deleted.'|escapejs %}",
+  "addLessonTitle": "{% trans 'Add Lesson'|escapejs %}",
+  "addLessonBtn": "{% trans 'Add Lesson'|escapejs %}",
+  "editLessonTitle": "{% trans 'Edit Lesson'|escapejs %}",
+  "saveChanges": "{% trans 'Save Changes'|escapejs %}",
+  "lessonTitleRequired": "{% trans 'Lesson title required.'|escapejs %}",
+  "videoUrlRequired": "{% trans 'Video URL required.'|escapejs %}",
+  "contentRequired": "{% trans 'Content required.'|escapejs %}",
+  "lessonAdded": "{% trans 'Lesson added!'|escapejs %}",
+  "lessonUpdated": "{% trans 'Lesson updated!'|escapejs %}",
+  "confirmDeleteLesson": "{% trans 'Delete this lesson?'|escapejs %}",
+  "lessonDeleted": "{% trans 'Lesson deleted.'|escapejs %}",
+  "taskLoadFailed": "{% trans 'Could not load task.'|escapejs %}",
+  "taskTitleRequired": "{% trans 'Task title required.'|escapejs %}",
+  "addOneQuestion": "{% trans 'Add at least one question.'|escapejs %}",
+  "externalUrlRequired": "{% trans 'External URL required.'|escapejs %}",
+  "confirmDeleteTask": "{% trans 'Delete this task?'|escapejs %}",
+  "taskDeleted": "{% trans 'Task deleted.'|escapejs %}",
+  "reorderFailed": "{% trans 'Reorder failed.'|escapejs %}",
+  "noQuestions": "{% trans 'No questions yet. Click "Add Question" to start.'|escapejs %}",
+  "addTaskTitle": "{% trans 'Add Task'|escapejs %}",
+  "addTaskBtn": "{% trans 'Add Task'|escapejs %}",
+  "editTaskTitle": "{% trans 'Edit Task'|escapejs %}"
+}
+</script>
 <script>
+const T = JSON.parse(document.getElementById('cb-i18n').textContent);
 const COURSE_ID = {{ course.id }};
 const CSRF      = '{{ csrf_token }}';
 
@@ -858,17 +893,17 @@ function toggleSection(header) {
 
 /* ── Section CRUD ── */
 function openAddSection() {
-  document.getElementById('section-modal-title').textContent='Add New Section';
+  document.getElementById('section-modal-title').textContent=T.addSectionTitle;
   document.getElementById('section-title-input').value='';
   const btn=document.getElementById('section-modal-save');
-  btn.innerHTML='<i class="fas fa-plus"></i> Add Section';
+  btn.innerHTML='<i class="fas fa-plus"></i> '+T.addSectionBtn;
   btn.onclick=saveNewSection;
   openModal('section-modal');
   setTimeout(()=>document.getElementById('section-title-input').focus(),80);
 }
 async function saveNewSection() {
   const title=document.getElementById('section-title-input').value.trim();
-  if(!title){toast('Section title required.','error');return;}
+  if(!title){toast(T.sectionTitleRequired,'error');return;}
   const btn=document.getElementById('section-modal-save');
   setLoading(btn,true);
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/create/`,{title});
@@ -876,7 +911,7 @@ async function saveNewSection() {
   if(!res.ok){toast(res.error||'Failed.','error');return;}
   closeModal('section-modal');
   renderNewSection(res.section);
-  toast('Section added!');
+  toast(T.sectionAdded);
 }
 function openEditSection(id,title) {
   const form=document.getElementById(`edit-section-${id}`);
@@ -888,20 +923,20 @@ function cancelEditSection(id){document.getElementById(`edit-section-${id}`)?.cl
 async function saveSection(id) {
   const inp=document.getElementById(`edit-section-input-${id}`);
   const title=inp?inp.value.trim():'';
-  if(!title){toast('Title required.','error');return;}
+  if(!title){toast(T.titleRequired,'error');return;}
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${id}/update/`,{title});
   if(!res.ok){toast(res.error||'Failed.','error');return;}
   document.querySelector(`[data-section-id="${id}"] .section-title-text`).textContent=title;
   cancelEditSection(id);
-  toast('Section updated!');
+  toast(T.sectionUpdated);
 }
 async function deleteSection(id) {
-  if(!confirm('Delete this section and ALL its lessons?'))return;
+  if(!confirm(T.confirmDeleteSection))return;
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${id}/delete/`);
   if(!res.ok){toast(res.error||'Failed.','error');return;}
   const card=document.querySelector(`[data-section-id="${id}"]`);
   if(card){card.style.opacity='0';card.style.transition='opacity .3s';setTimeout(()=>card.remove(),300);}
-  toast('Section deleted.','warning');
+  toast(T.sectionDeleted,'warning');
 }
 
 /* ── Legacy videos ── */
@@ -940,9 +975,9 @@ function onExistingVideoSelected() {
 /* ── Lesson CRUD ── */
 async function openAddLesson(sectionId,type='video') {
   lessonModalMode='add'; lessonSectionId=sectionId; lessonEditId=null;
-  document.getElementById('lesson-modal-title').textContent='Add Lesson';
+  document.getElementById('lesson-modal-title').textContent=T.addLessonTitle;
   const btn=document.getElementById('lesson-modal-save');
-  btn.innerHTML='<i class="fas fa-plus"></i> Add Lesson'; btn.onclick=saveLesson;
+  btn.innerHTML='<i class="fas fa-plus"></i> '+T.addLessonBtn; btn.onclick=saveLesson;
   clearLessonForm(); switchType(type);
   const picker=document.getElementById('existing-video-picker');
   if(type==='video'){picker.style.display='';const vids=await fetchLegacyVideos();populateVideoDropdown(vids);}
@@ -952,9 +987,9 @@ async function openAddLesson(sectionId,type='video') {
 }
 function openEditLesson(sId,lId,title,type,videoUrl,duration,isPreview,desc,content) {
   lessonModalMode='edit'; lessonSectionId=sId; lessonEditId=lId;
-  document.getElementById('lesson-modal-title').textContent='Edit Lesson';
+  document.getElementById('lesson-modal-title').textContent=T.editLessonTitle;
   const btn=document.getElementById('lesson-modal-save');
-  btn.innerHTML='<i class="fas fa-save"></i> Save Changes'; btn.onclick=saveLesson;
+  btn.innerHTML='<i class="fas fa-save"></i> '+T.saveChanges; btn.onclick=saveLesson;
   document.getElementById('lesson-title-input').value=title;
   document.getElementById('lesson-video-url').value=videoUrl;
   document.getElementById('lesson-duration').value=duration||'';
@@ -995,9 +1030,9 @@ async function saveLesson() {
   const description=document.getElementById('lesson-description').value.trim();
   const content=document.getElementById('lesson-content-editor').innerHTML.trim();
   const existing_video=document.getElementById('existing-video-id').value;
-  if(!title){toast('Lesson title required.','error');return;}
-  if(type==='video'&&!video_url&&!existing_video){toast('Video URL required.','error');return;}
-  if(type!=='video'&&!content){toast('Content required.','error');return;}
+  if(!title){toast(T.lessonTitleRequired,'error');return;}
+  if(type==='video'&&!video_url&&!existing_video){toast(T.videoUrlRequired,'error');return;}
+  if(type!=='video'&&!content){toast(T.contentRequired,'error');return;}
   const btn=document.getElementById('lesson-modal-save');
   setLoading(btn,true);
   const body={title,lesson_type:type,video_url,video_duration:duration,is_preview,description,content};
@@ -1005,22 +1040,22 @@ async function saveLesson() {
   let res;
   if(lessonModalMode==='add'){
     res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${lessonSectionId}/lesson/create/`,body);
-    if(res.ok){appendLessonItem(lessonSectionId,res.lesson);updateSectionMeta(lessonSectionId);toast('Lesson added!');}
+    if(res.ok){appendLessonItem(lessonSectionId,res.lesson);updateSectionMeta(lessonSectionId);toast(T.lessonAdded);}
   } else {
     res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${lessonSectionId}/lesson/${lessonEditId}/update/`,body);
-    if(res.ok){updateLessonItem(lessonEditId,res.lesson);toast('Lesson updated!');}
+    if(res.ok){updateLessonItem(lessonEditId,res.lesson);toast(T.lessonUpdated);}
   }
   setLoading(btn,false);
   if(!res.ok){toast(res.error||'Failed.','error');return;}
   closeModal('lesson-modal');
 }
 async function deleteLesson(sId,lId) {
-  if(!confirm('Delete this lesson?'))return;
+  if(!confirm(T.confirmDeleteLesson))return;
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${sId}/lesson/${lId}/delete/`);
   if(!res.ok){toast(res.error||'Failed.','error');return;}
   const li=document.querySelector(`[data-lesson-id="${lId}"]`);
   if(li){li.style.opacity='0';li.style.transition='opacity .3s';setTimeout(()=>{li.remove();updateSectionMeta(sId);},300);}
-  toast('Lesson deleted.','warning');
+  toast(T.lessonDeleted,'warning');
 }
 
 /* ── Render helpers ── */
@@ -1118,9 +1153,9 @@ function insertLink(){const url=prompt('Enter URL:');if(url)execCmd('createLink'
    ═══════════════════════════════════════════════════════════ */
 async function openTaskModal(sId, lId, mode='create') {
   taskModalMode=mode; taskSectionId=sId; taskLessonId=lId; mcqQuestions=[];
-  document.getElementById('task-modal-title').textContent=mode==='create'?'Add Task':'Edit Task';
+  document.getElementById('task-modal-title').textContent=mode==='create'?T.addTaskTitle:T.editTaskTitle;
   const btn=document.getElementById('task-modal-save');
-  btn.innerHTML=mode==='create'?'<i class="fas fa-plus"></i> Add Task':'<i class="fas fa-save"></i> Save Changes';
+  btn.innerHTML=mode==='create'?'<i class="fas fa-plus"></i> '+T.addTaskBtn:'<i class="fas fa-save"></i> '+T.saveChanges;
   clearTaskForm();
   if(mode==='edit') {
     try {
@@ -1129,7 +1164,7 @@ async function openTaskModal(sId, lId, mode='create') {
         null,'GET'
       );
       if(res.ok&&res.task) prefillTaskForm(res.task);
-    } catch(e){toast('Could not load task.','error');return;}
+    } catch(e){toast(T.taskLoadFailed,'error');return;}
   }
   switchTaskType(currentTaskType);
   openModal('task-modal');
@@ -1180,7 +1215,7 @@ function renderMCQBuilder() {
   if(mcqQuestions.length===0){
     c.innerHTML=`<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px;">
       <i class="fas fa-plus-circle" style="font-size:28px;display:block;margin-bottom:8px;opacity:.3;color:var(--accent);"></i>
-      No questions yet. Click "Add Question" to start.</div>`;
+      ${T.noQuestions}</div>`;
     return;
   }
   function escV(s){return(s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
@@ -1212,10 +1247,10 @@ async function saveTask() {
   const description=document.getElementById('task-desc-input').value.trim();
   const passingScore=parseInt(document.getElementById('task-passing-input').value)||70;
   const externalUrl=document.getElementById('task-ext-url-input').value.trim();
-  if(!title){toast('Task title required.','error');return;}
+  if(!title){toast(T.taskTitleRequired,'error');return;}
   let questions=[];
   if(type==='mcq'){
-    if(mcqQuestions.length===0){toast('Add at least one question.','error');return;}
+    if(mcqQuestions.length===0){toast(T.addOneQuestion,'error');return;}
     for(let i=0;i<mcqQuestions.length;i++){
       const q=mcqQuestions[i];
       if(!q.question.trim()){toast(`Q${i+1}: text required.`,'error');return;}
@@ -1225,10 +1260,10 @@ async function saveTask() {
     questions=mcqQuestions.map(q=>({question:q.question,options:q.options.filter(o=>o.trim()),correct_answer:q.correct_answer}));
   } else if(type==='essay'){
     const raw=document.getElementById('task-essay-q-input').value.trim();
-    if(!raw){toast('Add at least one question.','error');return;}
+    if(!raw){toast(T.addOneQuestion,'error');return;}
     questions=raw.split('\n').filter(l=>l.trim()).map(l=>({question:l.trim()}));
   } else if(type==='external_link'&&!externalUrl){
-    toast('External URL required.','error');return;
+    toast(T.externalUrlRequired,'error');return;
   }
   const body={task_type:type,title,description,questions,passing_score:passingScore,external_url:externalUrl};
   const btn=document.getElementById('task-modal-save');
@@ -1245,11 +1280,11 @@ async function saveTask() {
 }
 
 async function deleteTask(sId,lId) {
-  if(!confirm('Delete this task?'))return;
+  if(!confirm(T.confirmDeleteTask))return;
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${sId}/lesson/${lId}/task/delete/`);
   if(!res.ok){toast(res.error||'Failed.','error');return;}
   updateLessonTaskBadge(lId,false,sId);
-  toast('Task deleted.','warning');
+  toast(T.taskDeleted,'warning');
 }
 
 function updateLessonTaskBadge(lId,hasTask,sId) {
@@ -1288,7 +1323,7 @@ function initSectionSortable() {
     onEnd:async()=>{
       const ids=[...document.querySelectorAll('[data-section-id]')].map(e=>parseInt(e.dataset.sectionId));
       const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/reorder/`,{order:ids});
-      if(!res.ok)toast('Reorder failed.','warning');
+      if(!res.ok)toast(T.reorderFailed,'warning');
     }
   });
 }
@@ -1299,7 +1334,7 @@ function initLessonSortable(sId) {
     onEnd:async()=>{
       const ids=[...el.querySelectorAll('[data-lesson-id]')].map(li=>parseInt(li.dataset.lessonId));
       const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${sId}/lesson/reorder/`,{order:ids});
-      if(!res.ok)toast('Reorder failed.','warning');
+      if(!res.ok)toast(T.reorderFailed,'warning');
     }
   });
 }
