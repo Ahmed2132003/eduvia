@@ -139,12 +139,19 @@ body:has(.cb) { background: #080b14; color: #94a3c4; }
 .cb .section-drag-handle { color: var(--text-muted); cursor: grab; font-size: 15px; }
 .cb .section-drag-handle:hover { color: var(--accent); }
 .cb .section-toggle-icon {
-  color: var(--text-muted); font-size: 13px; transition: transform .25s;
+  color: var(--text-muted); font-size: 13px; transition: transform .25s, color .25s;
 }
+.cb .section-toggle-icon:not(.collapsed) { color: var(--accent); }
 .cb .section-toggle-icon.collapsed { transform: rotate(-90deg); }
 .cb .section-header-title { flex: 1; font-size: 14px; font-weight: 700; color: var(--text-h); }
 .cb .section-meta { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 .cb .section-actions { display: flex; gap: 5px; }
+.cb .section-actions .btn-danger, .cb .lesson-actions .btn-danger {
+  background: transparent; color: var(--text-muted); border: 1px solid var(--border);
+}
+.cb .section-actions .btn-danger:hover, .cb .lesson-actions .btn-danger:hover {
+  background: rgba(251,113,133,.12); color: var(--danger); border-color: rgba(251,113,133,.35);
+}
 .cb .inline-edit-form {
   display: none; padding: 12px 18px;
   background: var(--bg-base); border-bottom: 1px solid var(--border);
@@ -402,6 +409,13 @@ body:has(.cb) { background: #080b14; color: #94a3c4; }
   max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 @media(max-width:640px) {
+  .cb .lesson-item { flex-wrap: wrap; row-gap: 8px; }
+  .cb .lesson-title-text { flex: 1 1 auto; min-width: 0; }
+  .cb .lesson-meta { flex-wrap: wrap; row-gap: 6px; }
+  .cb .lesson-actions { flex-wrap: wrap; margin-inline-start: auto; }
+  .cb .lesson-actions .btn { max-width: 100%; }
+  .cb .section-header { flex-wrap: wrap; row-gap: 8px; }
+  .cb .section-header-title { flex: 1 1 100%; order: -1; }
   .cb .form-row { grid-template-columns: 1fr; }
   .cb .section-actions .btn span { display: none; }
   .cb .lesson-nav { padding: 10px 14px; }
@@ -510,7 +524,7 @@ body:has(.cb) { background: #080b14; color: #94a3c4; }
               <i class="fas fa-times"></i>
             </button>
             {% else %}
-            <button class="btn btn-violet btn-sm" title="{% trans 'Add Task' %}"
+            <button class="btn btn-ghost btn-sm" title="{% trans 'Add Task' %}"
               onclick="openTaskModal({{ section.id }}, {{ lesson.id }}, 'create')">
               <i class="fas fa-plus"></i> {% trans 'Task' %}
             </button>
