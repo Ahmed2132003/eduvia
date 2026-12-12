@@ -6,6 +6,12 @@
 /* scoped under .grp */
 .grp *, .grp *::before, .grp *::after { box-sizing: border-box; }
 .grp [id] { scroll-margin-top: 5.5rem; }
+/* The shared tabs partial is a single nowrap row; below the width where it fits,
+   let it wrap inside this page so it never scrolls sideways. */
+@media (max-width: 1100px) {
+  .grp .group-tabs, .grp .group-tabs-inner { flex-wrap: wrap; max-width: 100%; }
+  .grp .group-tabs a.group-tab { white-space: normal; }
+}
 .grp video, .grp .video-shell, .grp .player-shell { direction: ltr; }
 .grp {
   --bg-base: #080b14; --bg-panel: #0d1120; --bg-card: #131929; --bg-card-2: #1a2236;
