@@ -1,47 +1,12 @@
+{% extends "base.html" %}
 {% load static i18n %}
-<!DOCTYPE html>
-<html lang="en" dir="ltr" id="html-root" data-theme="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    {% if view_mode == 'waiting' %}
-    <!--
-        Part 25: meta-refresh بسيط كل 30 ثانية بس لصفحة الانتظار — لو
-        المدرس بدأ اللايف، الطالب هيلاقي نفسه اتنقل تلقائيًا لشاشة
-        المشاهدة الفعلية من غير ما يحتاج يعمل ريفريش يدوي. ده تحسين UX
-        خفيف بـ HTML/meta بس، مفيش أي JS polling أو WebSocket حقيقي
-        (نفس فلسفة باقي المشروع — مفيش real-time غير لو Django Channels
-        مستخدمة أصلاً، مش الحالة هنا).
-    -->
-    <meta http-equiv="refresh" content="30">
-    {% endif %}
-    <title>{{ session.title }} - Eduvia</title>
-    <link rel="canonical" href="{{ request.build_absolute_uri }}">
-    <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    {% if view_mode == 'live' %}
-    <!--
-        Part 25 — LiveKit JS Client SDK (نفس UMD build المستخدم في
-        live_broadcast.html، Part 24). هنا بدور "مشاهد" (viewer) بس:
-        التوكن اتولّد بـ role='viewer' من generate_access_token (Part
-        23) — can_publish=False متضمنة فيه، يعني مفيش أي محاولة نشر
-        كاميرا/مايك/شاشة هنا خالص، بس استقبال الـ tracks اللي المدرس
-        بينشرها (RoomEvent.TrackSubscribed) وعرضها.
-
-        ⚠️ نفس تحذير Part 23/24: الكود اتكتب حسب توثيق livekit-client
-        الرسمي، لكن لسه معملوش verify فعلي على متصفح حقيقي (مشاهد) مقابل
-        سيرفر LiveKit شغال — راجع PROGRESS (Part 25) لو حابب تتابع حالة
-        الاختبار الفعلي.
-    -->
-    <script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js"></script>
-    {% endif %}
-
+{% block extra_css %}
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-:root {
+/* scoped under .grp */
+.grp *, .grp *::before, .grp *::after { box-sizing: border-box; }
+.grp [id] { scroll-margin-top: 5.5rem; }
+.grp {
   --bg-base: #080b14; --bg-panel: #0d1120; --bg-card: #131929; --bg-card-2: #1a2236;
   --bg-hover: #1e2840; --border: rgba(120,130,180,.12); --border-glow: rgba(139,92,246,.25);
   --violet-400: #a78bfa; --violet-500: #8b5cf6; --violet-600: #7c3aed; --violet-glow: rgba(139,92,246,.18);
@@ -51,122 +16,74 @@
   --trans: all .22s cubic-bezier(.4,0,.2,1);
   --font-display: 'Syne', sans-serif; --font-body: 'DM Sans', sans-serif; --font-arabic: 'Cairo', sans-serif;
 }
-[data-theme="light"] {
-  --bg-base: #f4f6fc; --bg-panel: #ffffff; --bg-card: #f8faff; --bg-card-2: #eef2fc; --bg-hover: #e8ecf8;
-  --border: rgba(100,110,160,.14); --text-h: #0f172a; --text-p: #374365; --text-muted: #8896b3;
-  --violet-glow: rgba(139,92,246,.1);
-}
-html { scroll-behavior: smooth; }
-body {
-  font-family: var(--font-body); background: var(--bg-base); color: var(--text-p);
-  min-height: 100vh; overflow-x: hidden; transition: background .35s, color .35s; margin-top: var(--topbar-h);
-}
-[lang="ar"] body, [lang="ar"] * { font-family: var(--font-arabic), sans-serif !important; }
-[lang="ar"] { direction: rtl; }
-
-.topbar {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 600; height: var(--topbar-h);
-  display: flex; align-items: center; gap: 18px; padding: 0 28px;
-  background: rgba(8,11,20,.88); backdrop-filter: blur(20px) saturate(180%); border-bottom: 1px solid var(--border);
-}
-[data-theme="light"] .topbar { background: rgba(255,255,255,.88); }
-.topbar-logo { font-family: var(--font-display); font-weight: 800; font-size: 20px; color: var(--text-h); text-decoration: none; }
-.topbar-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
-.nav-links { display: flex; align-items: center; gap: 4px; flex: 1; flex-wrap: wrap; }
-.nav-link { font-size: 13.5px; font-weight: 500; color: var(--text-p); text-decoration: none; padding: 8px 12px; border-radius: var(--radius-sm); transition: var(--trans); }
-.nav-link:hover { background: var(--bg-hover); color: var(--text-h); }
-.hamburger { display: none; }
+.grp { font-family: var(--font-body); background: var(--bg-base); color: var(--text-p); }
+body:has(.grp) { background: #080b14; color: #94a3c4; }
+.grp [lang="ar"] body, .grp [lang="ar"] * { font-family: var(--font-arabic), sans-serif !important; }
+.grp [lang="ar"] { direction: rtl; }
 @media (max-width: 900px) {
-  .nav-links { display: none; position: fixed; top: var(--topbar-h); left: 0; right: 0; flex-direction: column; align-items: stretch; background: var(--bg-panel); border-bottom: 1px solid var(--border); padding: 10px; gap: 2px; }
-  .nav-links.open { display: flex; }
-  .nav-link { padding: 12px 14px; }
-  .hamburger { display: flex; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-p); align-items: center; justify-content: center; cursor: pointer; margin-left: auto; }
 }
-
-.content-wrap { max-width: 900px; margin: 0 auto; padding: 30px 24px 80px; }
-
-.breadcrumb-link {
+.grp .content-wrap { max-width: 900px; margin: 0 auto; padding: 30px 24px 80px; }
+.grp .breadcrumb-link {
   display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
   color: var(--text-p); text-decoration: none; margin-bottom: 16px; transition: var(--trans);
 }
-.breadcrumb-link:hover { color: var(--text-h); }
-
-/* ── شاشة الانتظار (status='scheduled') ── */
-.waiting-box {
+.grp .breadcrumb-link:hover { color: var(--text-h); }
+.grp .waiting-box {
   background: var(--bg-card); border: 1px dashed var(--border); border-radius: var(--radius-lg);
   padding: 48px 24px; text-align: center; max-width: 520px; margin: 40px auto 0;
 }
-.waiting-icon {
+.grp .waiting-icon {
   width: 56px; height: 56px; margin: 0 auto 18px; border-radius: 50%; background: var(--violet-glow);
   color: var(--violet-400); display: flex; align-items: center; justify-content: center; font-size: 22px;
 }
-.waiting-box h2 { font-family: var(--font-display); font-weight: 800; font-size: 19px; color: var(--text-h); margin-bottom: 8px; }
-.waiting-sub { font-size: 13.5px; color: var(--text-muted); margin-bottom: 16px; }
-.waiting-time {
+.grp .waiting-box h2 { font-family: var(--font-display); font-weight: 800; font-size: 19px; color: var(--text-h); margin-bottom: 8px; }
+.grp .waiting-sub { font-size: 13.5px; color: var(--text-muted); margin-bottom: 16px; }
+.grp .waiting-time {
   display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 99px;
   background: rgba(251,191,36,.1); color: var(--gold-400); border: 1px solid rgba(251,191,36,.25);
   font-size: 13px; font-weight: 700; margin-bottom: 16px;
 }
-.waiting-hint { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
-
-/* ── شاشة المشاهدة (status='live') ── */
-.broadcast-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
-.broadcast-title { font-family: var(--font-display); font-weight: 800; font-size: 20px; color: var(--text-h); }
-.live-pill {
+.grp .waiting-hint { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+.grp .broadcast-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
+.grp .broadcast-title { font-family: var(--font-display); font-weight: 800; font-size: 20px; color: var(--text-h); }
+.grp .live-pill {
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px;
   background: rgba(52,211,153,.15); color: var(--emerald-400); font-size: 12px; font-weight: 700;
 }
-.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald-400); display: inline-block; animation: pulse-dot 1.4s infinite; }
-@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.35} }
-
-.stage {
+.grp .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald-400); display: inline-block; animation: pulse-dot 1.4s infinite; }
+@keyframes pulse-dot{ 0%,100%{opacity:1} 50%{opacity:.35} }
+.grp .stage {
   background: #000; border: 1px solid var(--border); border-radius: var(--radius-lg);
   aspect-ratio: 16/9; width: 100%; position: relative; overflow: hidden; margin-bottom: 16px;
   display: flex; align-items: center; justify-content: center;
 }
-.remote-video { width: 100%; height: 100%; object-fit: contain; background: #000; }
-.stage-placeholder {
+.grp .remote-video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.grp .stage-placeholder {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 10px; color: var(--text-muted); font-size: 13px;
 }
-.stage-placeholder i { font-size: 30px; color: var(--violet-400); }
-
-.status-line { text-align: center; font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
-.status-line.error { color: var(--rose-400); }
-
-.footer { text-align: center; padding: 32px 24px; color: var(--text-muted); font-size: 13px; border-top: 1px solid var(--border); }
-.footer-logo { font-family: var(--font-display); font-weight: 800; color: var(--text-h); margin-bottom: 8px; font-size: 16px; }
-
-/* Part 37: شريط التابات الموحّد داخل الجروب (نفس CSS بالحرف عبر كل صفحات المرحلة الثانية) */
-.group-tabs {
+.grp .stage-placeholder i { font-size: 30px; color: var(--violet-400); }
+.grp .status-line { text-align: center; font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
+.grp .status-line.error { color: var(--rose-400); }
+.grp .group-tabs {
   display: flex; gap: 4px; overflow-x: auto; margin-bottom: 22px; padding-bottom: 2px;
   border-bottom: 1px solid var(--border);
 }
-.group-tabs::-webkit-scrollbar { height: 4px; }
-.group-tabs::-webkit-scrollbar-thumb { background: var(--bg-card-2); border-radius: 99px; }
-.group-tab {
+.grp .group-tabs::-webkit-scrollbar { height: 4px; }
+.grp .group-tabs::-webkit-scrollbar-thumb { background: var(--bg-card-2); border-radius: 99px; }
+.grp .group-tab {
   display: inline-flex; align-items: center; gap: 7px; padding: 10px 14px;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0; font-size: 12.5px; font-weight: 700;
   color: var(--text-muted); text-decoration: none; white-space: nowrap; transition: var(--trans);
   border-bottom: 2px solid transparent; flex-shrink: 0;
 }
-.group-tab:hover { color: var(--text-h); background: var(--bg-hover); }
-.group-tab.active { color: var(--violet-400); border-bottom-color: var(--violet-500); background: var(--violet-glow); }
+.grp .group-tab:hover { color: var(--text-h); background: var(--bg-hover); }
+.grp .group-tab.active { color: var(--violet-400); border-bottom-color: var(--violet-500); background: var(--violet-glow); }
 </style>
-</head>
-<body>
+{% endblock %}
 
-<header class="topbar">
-    <a href="/" class="topbar-logo">Eduvia</a>
-    <div class="topbar-sep"></div>
-    <nav class="nav-links" id="nav-links">
-        <a href="/" class="nav-link">Home</a>
-        <a href="{% url 'groups:my_learning_groups' %}" class="nav-link">My Groups</a>
-        <a href="{% url 'groups:group_detail' group_id=group.id %}" class="nav-link">صفحة الجروب</a>
-    </nav>
-    <button class="hamburger" onclick="toggleMenu()"><i class="fas fa-bars"></i></button>
-</header>
-
+{% block content %}
+<div class="grp">
 <div class="content-wrap">
     <a href="{% url 'groups:group_detail' group_id=group.id %}" class="breadcrumb-link">
         <i class="fas fa-arrow-right"></i> رجوع لصفحة الجروب
@@ -205,17 +122,11 @@ body {
     <div class="status-line" id="status-line">جاري الاتصال...</div>
     {% endif %}
 </div>
+</div>
+{% endblock %}
 
-<footer class="footer">
-    <div class="footer-logo">Eduvia</div>
-    <p>© 2025 Eduvia and creativitycode. All rights reserved.</p>
-</footer>
-
-<script>
-function toggleMenu() { document.getElementById('nav-links').classList.toggle('open'); }
-</script>
-
-{% if view_mode == 'live' %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js"></script>
 <script>
 // ── Part 25: LiveKit connect + subscribe (الطالب/المشاهد) ──────────────
 (async function initViewer() {
@@ -289,6 +200,4 @@ function toggleMenu() { document.getElementById('nav-links').classList.toggle('o
     }
 })();
 </script>
-{% endif %}
-</body>
-</html>
+{% endblock %}
