@@ -57,15 +57,6 @@
 .hero-meta-item strong { color: var(--text-p); }
 
 /* ═══ PROGRESS STRIP ════════════════════════════════════════════════ */
-.progress-strip {
-  background: var(--bg-panel); border-bottom: 1px solid var(--border);
-  padding: 14px 24px;
-}
-.progress-inner { max-width: 900px; margin: 0 auto; }
-.progress-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
-.progress-row .label { color: var(--text-muted); }
-.progress-row .label strong { color: var(--text-p); }
-.progress-row .pct { font-family: var(--font-display); font-weight: 700; color: var(--accent); }
 .progress-bar-wrap { height: 4px; background: var(--bg-card-2); border-radius: 99px; overflow: hidden; }
 .progress-bar-fill {
   height: 100%; border-radius: 99px;
@@ -278,21 +269,6 @@
 .nav-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 .nav-btn.primary:hover { background: var(--accent-d); }
 
-.nav-center {
-  display: flex; align-items: center; gap: 10px;
-  font-size: 13px; color: var(--text-muted);
-}
-.nav-center .prog-pill {
-  display: flex; align-items: center; gap: 8px;
-  background: var(--bg-card); border: 1px solid var(--border);
-  border-radius: 99px; padding: 6px 14px;
-  font-size: 12px; font-weight: 600; color: var(--text-p);
-}
-.nav-center .prog-pill .dot {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: var(--accent);
-}
-
 /* ═══ TOAST ═════════════════════════════════════════════════════════ */
 .toast-wrap {
   position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
@@ -346,11 +322,11 @@
 .curriculum-page :focus-visible { outline:2px solid var(--violet-400); outline-offset:-2px; }
 
 .curriculum-page .course-hero { background:var(--academy-hero,linear-gradient(135deg,#0a0e1a,#0f1628 50%,#0d1a30)); padding-inline:16px; --text-h:#f1f5ff; --text-p:#94a3c4; --text-muted:#8b95b5; }
-.curriculum-page .course-hero-inner,
-.curriculum-page .progress-inner { max-width:868px; }
-.curriculum-page .progress-strip { padding-inline:16px; }
-.curriculum-page .progress-row { gap:12px; }
+.curriculum-page .course-hero-inner { max-width:868px; }
 [dir="rtl"] .curriculum-page .progress-bar-fill { background:linear-gradient(270deg,var(--violet-500),var(--gold-400)); }
+.curriculum-page .curriculum-stats { display:grid; gap:1px; margin-block-end:28px; padding-block-end:12px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; }
+.curriculum-page .curriculum-stats .stats-bar { border:0; border-radius:0; box-shadow:none; margin:0; }
+.curriculum-page .curriculum-stats .progress-bar-wrap { margin:10px 16px 0; }
 .curriculum-page .page-content { margin-block:28px 0; padding-bottom:16px; }
 .curriculum-page .stat-item { border-right:0; border-inline-end:1px solid var(--border); }
 .curriculum-page .stat-item:last-child { border-inline-end:0; }
@@ -371,7 +347,6 @@
   .curriculum-page .lesson-item { gap:8px; padding-inline:12px; }
   .curriculum-page .section-folder { display:none; }
   .curriculum-page .section-meta-right { flex-direction:column; align-items:flex-end; gap:4px; }
-  .curriculum-page .nav-center { display:none; }
   .curriculum-page .nav-btn { flex:1; justify-content:center; }
 }
 </style>
@@ -404,42 +379,14 @@
         <i class="fas fa-user-tie"></i>
         <strong><bdi>{{ course.instructor }}</bdi></strong>
       </div>
-      <div class="hero-meta-item">
-        <i class="fas fa-layer-group"></i>
-        {% trans "Sections" %}: <strong><bdi>{{ sections_data|length }}</bdi></strong>
-      </div>
-      <div class="hero-meta-item">
-        <i class="fas fa-play-circle"></i>
-        {% trans "Lessons" %}: <strong><bdi>{{ total_lessons }}</bdi></strong>
-      </div>
-      {% if course.difficulty %}
-      <div class="hero-meta-item">
-        <i class="fas fa-signal"></i>
-        <strong>{% trans course.get_difficulty_display %}</strong>
-      </div>
-      {% endif %}
     </div>
   </div>
 </div>
-
-<!-- Progress Strip -->
-{% if is_enrolled %}
-<div class="progress-strip">
-  <div class="progress-inner">
-    <div class="progress-row">
-      <span class="label">{% trans "Lessons completed" %}: <bdi dir="ltr"><strong>{{ completed_count }}</strong> / <strong>{{ total_lessons }}</strong></bdi></span>
-      <span class="pct"><bdi dir="ltr">{{ progress_pct }}%</bdi></span>
-    </div>
-    <div class="progress-bar-wrap" role="progressbar" aria-label="{% trans 'Course Progress' %}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress_pct|unlocalize }}">
-      <div class="progress-bar-fill" style="width:{{ progress_pct|unlocalize }}%"></div>
-    </div>
-  </div>
-</div>
-{% endif %}
 
 <div class="page-content">
 
   <!-- Stats Bar -->
+  <div class="curriculum-stats">
   <div class="stats-bar">
     <div class="stat-item stat-violet">
       <i class="fas fa-layer-group"></i>
@@ -463,6 +410,12 @@
       <span class="stat-lbl">{% trans "Progress" %}</span>
     </div>
     {% endif %}
+  </div>
+  {% if is_enrolled %}
+    <div class="progress-bar-wrap" role="progressbar" aria-label="{% trans 'Course Progress' %}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress_pct|unlocalize }}">
+      <div class="progress-bar-fill" style="width:{{ progress_pct|unlocalize }}%"></div>
+    </div>
+  {% endif %}
   </div>
 
   <!-- CTA for unenrolled -->
@@ -558,16 +511,6 @@
   <a href="{% url 'courses:courses' %}" class="nav-btn">
     <i class="fas fa-th-large"></i> {% trans "All Courses" %}
   </a>
-  <div class="nav-center">
-    <div class="prog-pill">
-      <span class="dot"></span>
-      {% if is_enrolled %}
-        {% trans "Lessons completed" %}: <bdi dir="ltr">{{ completed_count }} / {{ total_lessons }}</bdi>
-      {% else %}
-        {% trans "Lessons" %}: <bdi>{{ total_lessons }}</bdi> · {% trans "Sections" %}: <bdi>{{ sections_data|length }}</bdi>
-      {% endif %}
-    </div>
-  </div>
   {% if is_enrolled %}
     {% if sections_data %}
       {% with first=sections_data.0.lessons.0 %}
