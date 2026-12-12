@@ -69,9 +69,7 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   transition: background .35s, color .35s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   position: relative;
 }
 
@@ -176,6 +174,7 @@ body {
   z-index: 10;
   width: 100%;
   max-width: 460px;
+  margin-inline: auto;
   padding: 20px 16px;
   animation: cardReveal .55s cubic-bezier(.34,1.56,.64,1) both;
 }
@@ -361,6 +360,10 @@ body {
 .field-group:focus-within .input-icon {
   color: var(--violet-400);
 }
+
+.auth-role-options { display: grid; gap: 0.75rem; margin-block-start: 0.75rem; }
+.auth-role-option { display: flex; align-items: center; gap: 0.625rem; }
+.auth-role-option input[type="radio"] { inline-size: 1rem; block-size: 1rem; accent-color: var(--accent); }
 
 .auth-input {
   width: 100%;

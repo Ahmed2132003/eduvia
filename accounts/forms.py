@@ -8,6 +8,12 @@ class RegistrationForm(UserCreationForm):
     class Meta:
         model = User
         fields = ['username', 'email', 'role', 'password1', 'password2']
+        widgets = {'email': forms.EmailInput(attrs={'autocomplete': 'email', 'dir': 'ltr'})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ('password1', 'password2'):
+            self.fields[name].widget.attrs.update({'autocomplete': 'new-password', 'dir': 'ltr'})
 
 from django import forms
 from .models import Profile

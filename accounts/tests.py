@@ -229,6 +229,46 @@ class AccountsViewTests(TestCase):
             reverse('accounts:payment_callback')
 
 
+class AccountLayoutTests(TestCase):
+    def test_registration_and_verification_use_shared_layout(self):
+        session = self.client.session
+        session['temp_user_data'] = {'user_id': 1}
+        session.save()
+        pages = (
+            ('register', 'register', 'password1'),
+            ('verify_code_form', 'verify_code', 'verification_code'),
+        )
+        for language, direction in (('ar', 'rtl'), ('en', 'ltr')):
+            self.client.cookies['django_language'] = language
+            for view, template, field in pages:
+                with self.subTest(language=language, view=view):
+                    response = self.client.get(reverse(f'accounts:{view}'))
+                    self.assertEqual(response.status_code, 200)
+                    self.assertTemplateUsed(response, f'accounts/{template}.html')
+                    self.assertTemplateUsed(response, 'base.html')
+                    self.assertContains(response, f'<html lang="{language}" dir="{direction}">')
+                    self.assertContains(response, f'name="{field}"')
+                    self.assertContains(response, 'name="csrfmiddlewaretoken"')
+                    for tag in (b'<header', b'<main', b'<footer'):
+                        self.assertEqual(response.content.count(tag), 1)
+                    if template == 'register':
+                        self.assertContains(response, 'autocomplete="email" dir="ltr"')
+                        self.assertContains(response, 'autocomplete="new-password" dir="ltr"', count=2)
+                    else:
+                        self.assertContains(response, 'autocomplete="one-time-code"')
+                        self.assertContains(response, reverse('accounts:resend_code'))
+
+    def test_registration_errors_survive_shared_layout(self):
+        response = self.client.post(reverse('accounts:register'), {
+            'username': 'layout-check', 'email': 'layout@example.com', 'role': 'student',
+            'password1': 'Test-Strong-Register1', 'password2': 'Test-Strong-Register2',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('password2', response.context['form'].errors)
+        self.assertContains(response, response.context['form'].errors['password2'][0])
+        self.assertFalse(User.objects.filter(username='layout-check').exists())
+
+
 class PasswordResetFlowTests(TestCase):
     """اختبارات دورة استرجاع كلمة المرور."""
 

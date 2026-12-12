@@ -1,11 +1,9 @@
-<!DOCTYPE html>
+{% extends "base.html" %}
 {% load static %}
-<html lang="en" dir="ltr" id="html-root" data-theme="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title data-translate="title">Verify Your Account - Eduvia</title>
+{% block title %}Verify Your Account - Eduvia{% endblock %}
+
+{% block extra_css %}
     <meta name="description" content="Verify your Eduvia account to complete registration.">
     <meta name="keywords" content="Eduvia, verify, online courses, education platform">
     <meta name="author" content="Eduvia Team">
@@ -26,21 +24,15 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'accounts/verify_code.css' %}">
-</head>
-<body>
+<style>
+body { display: block; }
+@keyframes btnSpin { to { transform: rotate(360deg); } }
+</style>
+{% endblock %}
 
-<!-- Toggle Controls -->
-<div class="toggle-container">
-    <div class="dark-mode-toggle" onclick="toggleDarkMode()" title="Toggle theme">
-        <i class="fas fa-moon"></i>
-    </div>
-    <div class="language-toggle" onclick="toggleLanguage()" title="Toggle language">
-        <i class="fas fa-globe"></i>
-    </div>
-</div>
-
+{% block content %}
 <!-- Verify Page -->
-<main class="verify-page">
+<div class="verify-page">
     <div class="verify-container">
 
         <!-- Logo / Icon -->
@@ -99,7 +91,7 @@
             {% csrf_token %}
             <button type="submit" class="verify-btn">
                 <i class="fas fa-redo"></i>
-                <span>Resend Code</span>
+                <span data-translate="button-resend">Resend Code</span>
             </button>
         </form>
 
@@ -112,12 +104,11 @@
         </div>
 
     </div>
-</main>
+</div>
 
-<footer class="page-footer">
-    <p data-translate="footer-copyright">© 2025 Eduvia. All rights reserved.</p>
-</footer>
+{% endblock %}
 
+{% block extra_js %}
 <script>
 const translations = {
     en: {
@@ -125,6 +116,7 @@ const translations = {
         "heading":                "Verify Your Account",
         "subheading":             "Enter the verification code sent to your email.",
         "button-verify":          "Verify Code",
+        "button-resend":          "Resend Code",
         "footer-text":            "Didn't receive a code?",
         "footer-link":            "Try again",
         "label-verification_code":"Enter Verification Code",
@@ -136,6 +128,7 @@ const translations = {
         "heading":                "تحقق من حسابك",
         "subheading":             "أدخل رمز التحقق المرسل إلى بريدك الإلكتروني.",
         "button-verify":          "تحقق من الرمز",
+        "button-resend":          "إعادة إرسال الرمز",
         "footer-text":            "لم تتلق رمزًا؟",
         "footer-link":            "حاول مرة أخرى",
         "label-verification_code":"أدخل رمز التحقق",
@@ -157,20 +150,13 @@ function toggleDarkMode() {
 }
 
 /* ── Language ────────────────────────────────────────────────────────── */
-function applyLang(lang) {
-    const root = document.getElementById('html-root');
-    root.setAttribute('lang', lang);
-    root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-    document.querySelectorAll('[data-translate]').forEach(el => {
+function applyLang() {
+    const lang = document.documentElement.lang.startsWith('ar') ? 'ar' : 'en';
+    document.querySelectorAll('.verify-page [data-translate]').forEach(el => {
         const key = el.getAttribute('data-translate');
-        if (translations[lang] && translations[lang][key]) el.textContent = translations[lang][key];
+        if (translations[lang][key]) el.textContent = translations[lang][key];
     });
-    document.title = translations[lang]["title"];
-    localStorage.setItem('language', lang);
-}
-function toggleLanguage() {
-    const current = document.getElementById('html-root').getAttribute('lang');
-    applyLang(current === 'en' ? 'ar' : 'en');
+    document.title = translations[lang].title;
 }
 
 /* ── Submit button loading state ─────────────────────────────────────── */
@@ -183,12 +169,8 @@ document.getElementById('verify-form').addEventListener('submit', function() {
 /* ── Init ────────────────────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
     applyTheme(localStorage.getItem('theme') || 'dark');
-    applyLang(localStorage.getItem('language') || 'en');
+    applyLang();
 });
 </script>
 
-<style>
-@keyframes btnSpin { to { transform: rotate(360deg); } }
-</style>
-</body>
-</html>
+{% endblock %}
