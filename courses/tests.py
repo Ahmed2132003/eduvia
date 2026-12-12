@@ -23,3 +23,20 @@ class CourseCatalogLayoutTests(TestCase):
         self.assertContains(response, 'filterCards(')
         self.assertContains(response, '<main', count=1)
         self.assertContains(response, '<footer', count=1)
+
+    def test_search_result_urls_include_the_course_slug(self):
+        course = Course.objects.create(title='Layout target Django', description='Demo', instructor='Teacher')
+        Course.objects.create(title='Not a match', description='Demo', instructor='Teacher')
+        search = reverse('courses:search_courses')
+        self.client.cookies['django_language'] = 'ar'
+        response = self.client.get(search, {'q': 'target Django'})
+        self.assertTemplateUsed(response, 'base.html')
+        self.assertContains(response, '<html lang="ar" dir="rtl">')
+        self.assertContains(response, 'value="target Django"')
+        self.assertContains(response, reverse('courses:course_details', args=[course.pk, course.slug]))
+        self.assertNotContains(response, 'Not a match')
+        self.assertContains(response, '<main', count=1)
+        self.assertContains(response, '<footer', count=1)
+        no_results = self.client.get(search, {'q': 'never matches anything'})
+        self.assertContains(no_results, 'data-translate="no-results"')
+        self.assertNotContains(no_results, reverse('courses:course_details', args=[course.pk, course.slug]))
