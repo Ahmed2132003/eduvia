@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     'rest_framework',                          # ✅ جديد
     'marketplace.apps.MarketplaceConfig',      # ✅ جديد
     'groups',
+    'payments',
 ]
 
 ASGI_APPLICATION = 'Eduvia.asgi.application'

@@ -16,6 +16,7 @@ urlpatterns = [
     path("competitions/", include("competitions.urls")),
     path('performance/', include('performance_analysis.urls')),
     path('projects/', include('projects.urls')),
+    path('payments/', include('payments.urls')),
     path('skills_market/', include('skills_market.urls')),
     path("mentorship/", include("mentorship.urls")),
     path('workshops/', include('workshops.urls')),
