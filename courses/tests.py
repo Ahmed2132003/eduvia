@@ -64,3 +64,36 @@ class CourseCatalogLayoutTests(TestCase):
         self.assertContains(profile, 'class="coins-pill"')
         self.assertContains(profile, f'<span>{owner.courses_profile.coins}</span>')
         self.assertNotContains(response, f'checkout/?course_id={course.id}')
+
+    def test_curriculum_preserves_access_and_lesson_progress_in_shared_shell(self):
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.views import redirect_to_login
+        from .models import CourseEnrollment, Lesson, LessonProgress, Section
+
+        users = get_user_model().objects
+        teacher = users.create_user(username='curriculum-teacher', role='instructor')
+        student = users.create_user(username='curriculum-student')
+        course = Course.objects.create(title='Curriculum demo', description='Demo', instructor=teacher.username)
+        section = Section.objects.create(course=course, title='Basics')
+        lesson = Lesson.objects.create(section=section, title='First lesson', lesson_type='text')
+        args = [course.pk, course.slug]
+        url = reverse('courses:course_curriculum', args=args)
+        self.assertRedirects(self.client.get(url), redirect_to_login(url).url, fetch_redirect_response=False)
+        self.client.force_login(student)
+        self.assertRedirects(self.client.get(url), reverse('courses:courses'), fetch_redirect_response=False)
+
+        CourseEnrollment.objects.create(user=student, course=course)
+        LessonProgress.objects.create(user=student, lesson=lesson, completed=True, progress_percentage=100)
+        self.client.cookies['django_language'] = 'ar'
+        response = self.client.get(url)
+        self.assertTemplateUsed(response, 'base.html')
+        self.assertContains(response, '<html lang="ar" dir="rtl">')
+        self.assertContains(response, '<main', count=1)
+        self.assertContains(response, '<footer', count=1)
+        self.assertContains(response, 'aria-valuenow="100"')
+        self.assertContains(response, 'aria-controls="section-lessons-1"')
+        self.assertContains(response, reverse('courses:lesson_view', args=[*args, lesson.pk]))
+        builder = reverse('courses:curriculum_builder', args=args)
+        self.assertNotContains(response, builder)
+        self.client.force_login(teacher)
+        self.assertContains(self.client.get(url), builder)
