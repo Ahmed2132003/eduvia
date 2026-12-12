@@ -213,7 +213,7 @@ footer{background:var(--bg-panel);border-top:1px solid var(--border);padding:40p
     <button class="ctrl-btn" id="theme-btn" onclick="toggleTheme()"><i class="fas fa-moon" id="theme-icon"></i></button>
     <button class="ctrl-btn" onclick="toggleLang()"><i class="fas fa-globe"></i></button>
     {% if not user.is_authenticated %}
-    <a href="{% url 'accounts:subscribe' %}" class="tb-btn tb-btn-accent" data-i18n="nav_subscribe">Subscribe</a>
+    <a href="{% url 'courses:courses' %}" class="tb-btn tb-btn-accent" data-i18n="nav_subscribe">Subscribe</a>
     {% endif %}
     <button class="ham-btn" onclick="toggleMobileNav()"><i class="fas fa-bars"></i></button>
   </div>

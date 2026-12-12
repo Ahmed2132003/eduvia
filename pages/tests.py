@@ -1,3 +1,21 @@
 from django.test import TestCase
 
-# Create your tests here.
+
+class PublicPagesTests(TestCase):
+    """الصفحات العامة تفتح لزائر غير مسجل"""
+
+    def test_home_page_returns_200(self):
+        response = self.client.get('/')
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'pages/home.html')
+        self.assertContains(response, '</html>')
+
+    def test_about_page_returns_200(self):
+        response = self.client.get('/about/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="active" data-i18n="nav_about">About Us</a>')
+
+    def test_contact_us_page_returns_200(self):
+        response = self.client.get('/contact_us/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="active" data-i18n="nav_contact">Contact</a>')
