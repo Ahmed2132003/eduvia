@@ -11,3 +11,17 @@ def unread_notifications(request):
             lambda: user.notifications.filter(is_read=False).count()
         )
     }
+
+
+from django.utils.translation import get_language
+
+RTL_LANGUAGES = {'ar', 'he', 'fa', 'ur'}
+
+
+def language_context(request):
+    # اللغة الحالية (كود من حرفين) ومعرفة لو الاتجاه RTL
+    code = (get_language() or 'ar').split('-')[0]
+    return {
+        'current_language': code,
+        'is_rtl': code in RTL_LANGUAGES,
+    }

@@ -8,6 +8,7 @@ def health_check(request):
     return HttpResponse("OK")
 
 urlpatterns = [
+    path('i18n/', include('django.conf.urls.i18n')),
     path('admin/', admin.site.urls, name='admin_dashboard'),
     path('accounts/', include('accounts.urls', namespace='accounts')),
     path('healthcheck/', health_check),

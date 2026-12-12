@@ -1,0 +1,63 @@
+{% load i18n static %}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_CODE == 'en' %}ltr{% else %}rtl{% endif %}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Eduvia{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'css/rtl.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% url 'home' as home_url %}
+    {% url 'course_list' as courses_url %}
+    {% url 'group_list' as groups_url %}
+    {% url 'chatbot' as chatbot_url %}
+    {% url 'profile' as account_url %}
+
+    <header class="site-header">
+        <div class="container site-header__inner">
+            <a class="site-logo" href="{{ home_url|default:'/' }}">Eduvia</a>
+
+            <nav class="site-nav" aria-label="{% trans 'التنقل الرئيسي' %}">
+                <a href="{{ home_url|default:'/' }}">{% trans 'الرئيسية' %}</a>
+                <a href="{{ courses_url|default:'#' }}">{% trans 'الكورسات' %}</a>
+                <a href="{{ groups_url|default:'#' }}">{% trans 'الجروبات' %}</a>
+                <a href="{{ chatbot_url|default:'#' }}">{% trans 'المساعد' %}</a>
+
+                <a href="{{ account_url|default:'#' }}">{% trans 'الحساب' %}</a>
+            </nav>
+
+            <form class="lang-switch" action="{% url 'set_language' %}" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                {% for code, name in LANGUAGES %}
+                    {% if code != LANGUAGE_CODE %}
+                        <button class="btn btn--ghost" type="submit" name="language" value="{{ code }}" lang="{{ code }}">{{ name }}</button>
+                    {% endif %}
+                {% endfor %}
+            </form>
+        </div>
+    </header>
+
+    <main class="site-main">
+        <div class="container">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>&copy; {% now "Y" %} Eduvia. {% trans 'جميع الحقوق محفوظة' %}</p>
+        </div>
+    </footer>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
