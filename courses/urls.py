@@ -18,6 +18,7 @@ urlpatterns = [
     path('instructor/edit_course/<int:course_id>/<path:course_slug>/', views.edit_course, name='edit_course'),
     path('instructor/delete_course/<int:course_id>/<path:course_slug>/', views.delete_course, name='delete_course'),
     path('instructor/add_video/<int:course_id>/<path:course_slug>/', views.add_video, name='add_video'),
+    path('instructor/course_videos/<int:course_id>/<path:course_slug>/add_task/<int:video_id>/<path:video_slug>/', views.add_task, name='add_task'),
     path('instructor/course_videos/<int:course_id>/<path:course_slug>/', views.course_videos, name='course_videos'),
     path('instructor/edit_video/<int:course_id>/<path:course_slug>/<int:video_id>/<path:video_slug>/', views.edit_video, name='edit_video'),
     path('instructor/delete_video/<int:course_id>/<path:course_slug>/<int:video_id>/<path:video_slug>/', views.delete_video, name='delete_video'),
@@ -29,7 +30,6 @@ urlpatterns = [
     path('update_progress/<int:video_id>/<path:video_slug>/', views.update_progress, name='update_progress'),
     path('certificate/<int:course_id>/<path:course_slug>/', views.download_certificate, name='download_certificate'),
     path('get_rating/<int:video_id>/<path:video_slug>/', views.get_rating, name='get_rating'),
-    path('instructor/course_videos/<int:course_id>/<path:course_slug>/add_task/<int:video_id>/<path:video_slug>/', views.add_task, name='add_task'),
     path('instructor/add_alternative_quiz/<int:course_id>/<path:course_slug>/<int:video_id>/<path:video_slug>/', views.add_alternative_quiz, name='add_alternative_quiz'),
 
     # ════════════════════════════════════════════════════════════════════════

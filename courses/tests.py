@@ -150,3 +150,28 @@ class CourseCatalogLayoutTests(TestCase):
         self.assertEqual(VideoRating.objects.get(video=video, user=student).rating, 4)
         self.assertEqual(self.client.post(comment, {'content': 'Useful material'}).status_code, 302)
         self.assertTrue(Comment.objects.filter(video=video, user=student, content='Useful material').exists())
+
+
+class TeacherTaskRouteTests(TestCase):
+    def test_add_task_route_precedes_video_list_and_both_render(self):
+        from django.contrib.auth import get_user_model
+        from django.urls import resolve
+        from .models import Video
+
+        owner = get_user_model().objects.create_user(username='task-route-owner', role='instructor')
+        course = Course.objects.create(title='أساسيات بايثون', description='Demo', instructor=owner.username)
+        video = Video.objects.create(course=course, title='مقدمة', description='Demo', video_url='https://example.com/intro', order=1)
+        self.client.force_login(owner)
+        list_url = reverse('courses:course_videos', args=[course.pk, course.get_slug()])
+        task_url = reverse('courses:add_task', args=[course.pk, course.get_slug(), video.pk, 'مقدمة'])
+        for url, view_name, template in (
+            (list_url, 'courses:course_videos', 'courses/course_videos.html'),
+            (task_url, 'courses:add_task', 'courses/add_task_admin_style.html'),
+        ):
+            with self.subTest(view=view_name):
+                from urllib.parse import unquote
+                self.assertEqual(resolve(unquote(url)).view_name, view_name)
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertTemplateUsed(response, template)
+        self.assertContains(response, f'href="{list_url}"')
