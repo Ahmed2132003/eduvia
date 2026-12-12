@@ -6,7 +6,6 @@
 /* scoped under .grp */
 .grp *, .grp *::before, .grp *::after { box-sizing: border-box; }
 .grp [id] { scroll-margin-top: 5.5rem; }
-/* The player and its native controls stay LTR; only the text around them mirrors. */
 .grp video, .grp .video-shell, .grp .player-shell { direction: ltr; }
 .grp {
   --bg-base: #080b14; --bg-panel: #0d1120; --bg-card: #131929; --bg-card-2: #1a2236;
@@ -88,10 +87,4 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     </div>
 </div>
 </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-function toggleMenu() { document.getElementById('nav-links').classList.toggle('open'); }
-</script>
 {% endblock %}

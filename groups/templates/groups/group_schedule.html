@@ -6,6 +6,7 @@
 /* scoped under .grp */
 .grp *, .grp *::before, .grp *::after { box-sizing: border-box; }
 .grp [id] { scroll-margin-top: 5.5rem; }
+.grp video, .grp .video-shell, .grp .player-shell { direction: ltr; }
 .grp {
   --bg-base: #080b14; --bg-panel: #0d1120; --bg-card: #131929; --bg-card-2: #1a2236;
   --bg-hover: #1e2840; --border: rgba(120,130,180,.12); --border-glow: rgba(139,92,246,.25);
@@ -155,13 +156,4 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     {% endif %}
 </div>
 </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-
-
-
-);
-</script>
 {% endblock %}
