@@ -731,7 +731,7 @@ function applyLang(lang) {
   // جوه صفحة عربية.
   const docLang = (document.documentElement.getAttribute('lang') || 'ar').slice(0, 2);
   if (lang !== docLang) return;
-  document.querySelectorAll('[data-i18n]').forEach(el => {
+  document.querySelectorAll('.grp [data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
     if (I18N[lang] && I18N[lang][key]) el.textContent = I18N[lang][key];
   });
@@ -780,7 +780,9 @@ function checkHamVisibility() {
 
 /* ── Init ──────────────────────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
-  applyLang(localStorage.getItem('lang') || 'en');
+    // اللغة ملك الـ shell دلوقتي، فالصفحة بتتبع لغة المستند مش مفتاح في المتصفح.
+  const docLang = (document.documentElement.getAttribute('lang') || '').slice(0, 2);
+  if (docLang === 'ar' || docLang === 'en') applyLang(docLang);
   checkHamVisibility();
   window.addEventListener('resize', checkHamVisibility);
 });
