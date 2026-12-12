@@ -478,10 +478,10 @@ body:has(.cb) { background: #080b14; color: #94a3c4; }
           </div>
           <div class="lesson-title-text">{{ lesson.title }}</div>
           <div class="lesson-meta">
-            <span class="badge badge-type">{{ lesson.get_type_label }}</span>
+            <span class="badge badge-type">{% if lesson.lesson_type == 'video' %}{% trans 'Video' %}{% elif lesson.lesson_type == 'text' %}{% trans 'Text' %}{% elif lesson.lesson_type == 'article' %}{% trans 'Article' %}{% else %}{% trans 'Lesson' %}{% endif %}</span>
             {% if lesson.is_preview %}<span class="badge badge-preview">{% trans 'Preview' %}</span>{% endif %}
             {% if lesson.lesson_type == 'video' and lesson.video_duration %}
-              <span class="badge-dur">{{ lesson.get_duration_display }}</span>
+              <span class="badge-dur">{{ lesson.video_duration|floatformat:"0" }} {% trans 'min' %}</span>
             {% endif %}
             {% if lesson.task %}
               <span class="badge badge-task"><i class="fas fa-tasks"></i> {% trans 'Task' %}</span>
@@ -700,7 +700,7 @@ body:has(.cb) { background: #080b14; color: #94a3c4; }
           <input type="text" id="task-title-input" class="form-control" placeholder="{% trans 'e.g. Chapter Quiz' %}">
         </div>
         <div class="form-group">
-          <label>{% trans 'Passing Score % (0–100)' %}</label>
+          <label>{% trans 'Passing score (0–100)' %}</label>
           <input type="number" id="task-passing-input" class="form-control" value="70" min="0" max="100">
         </div>
       </div>
