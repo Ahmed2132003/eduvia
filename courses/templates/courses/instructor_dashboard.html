@@ -189,8 +189,7 @@
     .e23-instr-head-actions .e23-instr-btn { flex: 1 1 160px; }
 
     .e23-instr-course-body {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
         gap: 16px;
         padding: 16px;
     }
@@ -234,14 +233,16 @@
     .e23-instr-video-empty { opacity: .65; }
 
     .e23-instr-actions {
-        flex: 1 1 160px;
         min-width: 0;
         display: flex;
-        flex-direction: column;
+        flex-wrap: wrap;
         gap: 8px;
     }
 
     /* Empty state */
+    .e23 .e23-instr-btn-danger { color: #ff9fa9; border-color: #87434e; background: #301c28; }
+    .e23 .e23-instr-btn-danger:hover, .e23 .e23-instr-btn-danger:focus-visible { border-color: #ff9fa9; color: #ffc0c7; }
+
     .e23-instr-empty {
         text-align: center;
         padding-block: 40px;
@@ -255,6 +256,7 @@
     .e23-instr-empty p { margin: 0; opacity: .78; overflow-wrap: anywhere; }
 
     @media (max-width: 480px) {
+        .e23-instr-actions { flex-direction: column; }
         .e23-instr { padding-inline: 12px; }
         .e23-instr-hero { padding: 18px; }
         .e23-instr-hero .e23-instr-btn { width: 100%; }
@@ -272,7 +274,7 @@
         <p>{% trans "Manage your courses and curriculum with ease" %}</p>
         {% if can_add_course %}
         <a href="{% url 'courses:add_course' %}" class="e23-instr-btn e23-instr-btn-primary">
-            <i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add New Course" %}
+            <i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add a new course" %}
         </a>
         {% endif %}
     </header>
@@ -281,8 +283,7 @@
         <div class="e23-instr-stat">
             <div class="e23-instr-stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div>
             <div class="e23-instr-stat-body">
-                <div class="e23-instr-stat-label">{% trans "Welcome" %}</div>
-                <div class="e23-instr-stat-name" dir="auto">{{ user.username }}</div>
+                <div class="e23-instr-stat-name">{% trans "Welcome," %} <bdi>{{ user.first_name|default:user.username }}</bdi></div>
             </div>
         </div>
         <div class="e23-instr-stat">
@@ -343,6 +344,22 @@
             </div>
 
             <div class="e23-instr-course-body">
+                <div class="e23-instr-actions">
+                    <a href="{% url 'courses:edit_course' course_id=course.id course_slug=course_slug %}" class="e23-instr-btn">
+                        <i class="fas fa-pen" aria-hidden="true"></i> {% trans "Edit" %}
+                    </a>
+                    <a href="{% url 'courses:delete_course' course_id=course.id course_slug=course_slug %}" class="e23-instr-btn e23-instr-btn-danger">
+                        <i class="fas fa-trash" aria-hidden="true"></i> {% trans "Delete" %}
+                    </a>
+                    {% if can_add_video %}
+                    <a href="{% url 'courses:add_video' course_id=course.id course_slug=course_slug %}" class="e23-instr-btn">
+                        <i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add Video" %}
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'courses:course_videos' course_id=course.id course_slug=course_slug %}" class="e23-instr-btn">
+                        <i class="fas fa-film" aria-hidden="true"></i> {% trans "All videos" %}
+                    </a>
+                </div>
                 <div class="e23-instr-videos">
                     <div class="e23-instr-videos-label"><i class="fas fa-film" aria-hidden="true"></i> {% trans "Legacy Videos" %}</div>
                     <ul class="e23-instr-video-list">
@@ -368,22 +385,7 @@
                     </ul>
                 </div>
 
-                <div class="e23-instr-actions">
-                    <a href="{% url 'courses:edit_course' course_id=course.id course_slug=course_slug %}" class="e23-instr-btn">
-                        <i class="fas fa-pen" aria-hidden="true"></i> {% trans "Edit" %}
-                    </a>
-                    <a href="{% url 'courses:delete_course' course_id=course.id course_slug=course_slug %}" class="e23-instr-btn">
-                        <i class="fas fa-trash" aria-hidden="true"></i> {% trans "Delete" %}
-                    </a>
-                    {% if can_add_video %}
-                    <a href="{% url 'courses:add_video' course_id=course.id course_slug=course_slug %}" class="e23-instr-btn">
-                        <i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add Video" %}
-                    </a>
-                    {% endif %}
-                    <a href="{% url 'courses:course_videos' course_id=course.id course_slug=course_slug %}" class="e23-instr-btn">
-                        <i class="fas fa-film" aria-hidden="true"></i> {% trans "Videos" %}
-                    </a>
-                </div>
+
             </div>
 
         </article>
@@ -396,7 +398,7 @@
         <div class="e23-instr-empty-icon"><i class="fas fa-graduation-cap" aria-hidden="true"></i></div>
         <h3>{% trans "No Courses Yet" %}</h3>
         {% if can_add_course %}
-        <p>{% trans "You haven't created any courses yet. Use the Add New Course button above to start building your first course." %}</p>
+        <p>{% trans "Add a new course" as add_course_label %}{% blocktrans with button=add_course_label %}Select "{{ button }}" to create your first course.{% endblocktrans %}</p>
         {% else %}
         <p>{% trans "You haven't created any courses yet." %}</p>
         {% endif %}
