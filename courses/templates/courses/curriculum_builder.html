@@ -815,11 +815,53 @@ body:has(.cb) { background: #080b14; color: #94a3c4; }
   "noQuestions": "{% trans 'No questions yet. Click "Add Question" to start.'|escapejs %}",
   "addTaskTitle": "{% trans 'Add Task'|escapejs %}",
   "addTaskBtn": "{% trans 'Add Task'|escapejs %}",
-  "editTaskTitle": "{% trans 'Edit Task'|escapejs %}"
+  "editTaskTitle": "{% trans 'Edit Task'|escapejs %}",
+  "netError": "{% trans 'Network error'|escapejs %}",
+  "httpError": "{% trans 'HTTP %n%'|escapejs %}",
+  "nonJson": "{% trans 'Non-JSON (%n%)'|escapejs %}",
+  "saving": "{% trans 'Saving…'|escapejs %}",
+  "failed": "{% trans 'Failed.'|escapejs %}",
+  "markCorrect": "{% trans 'Mark correct'|escapejs %}",
+  "deleteLabel": "{% trans 'Delete'|escapejs %}",
+  "deleteTaskLabel": "{% trans 'Delete Task'|escapejs %}",
+  "preview": "{% trans 'Preview'|escapejs %}",
+  "task": "{% trans 'Task'|escapejs %}",
+  "min": "{% trans 'min'|escapejs %}",
+  "videoOption": "{% trans '(%n% min)'|escapejs %}",
+  "enterUrl": "{% trans 'Enter URL:'|escapejs %}",
+  "codeHere": "{% trans 'code here'|escapejs %}",
+  "taskAdded": "{% trans 'Task added!'|escapejs %}",
+  "taskUpdated": "{% trans 'Task updated!'|escapejs %}",
+  "qTextRequired": "{% trans 'Q%n%: text required.'|escapejs %}",
+  "qMarkCorrect": "{% trans 'Q%n%: mark correct answer.'|escapejs %}",
+  "qNeedOptions": "{% trans 'Q%n%: need at least 2 options.'|escapejs %}",
+  "questionN": "{% trans 'Question %n%'|escapejs %}",
+  "questionText": "{% trans 'Question text *'|escapejs %}",
+  "enterQuestion": "{% trans 'Enter question…'|escapejs %}",
+  "optionsLabel": "{% trans '${T.optionsLabel}'|escapejs %}",
+  "optionN": "{% trans 'Option %n%'|escapejs %}",
+  "video": "{% trans 'Video'|escapejs %}",
+  "text": "{% trans 'Text'|escapejs %}",
+  "article": "{% trans 'Article'|escapejs %}",
+  "lessonLabel": "{% trans 'Lesson'|escapejs %}",
+  "plural": {
+    "zero": "{% trans 'Arabic lesson count: zero'|escapejs %}",
+    "one": "{% trans 'Arabic lesson count: one'|escapejs %}",
+    "two": "{% trans 'Arabic lesson count: two'|escapejs %}",
+    "few": "{% trans 'Arabic lesson count: few'|escapejs %}",
+    "many": "{% trans 'Arabic lesson count: many'|escapejs %}",
+    "other": "{% trans 'Arabic lesson count: other'|escapejs %}"
+  }
 }
 </script>
 <script>
 const T = JSON.parse(document.getElementById('cb-i18n').textContent);
+const fmt = (s, v) => String(s).replace(/%n%/g, v);
+function lessonCount(n) {
+  if (document.documentElement.lang !== 'ar') return n === 1 ? '1 lesson' : n + ' lessons';
+  const form = T.plural[new Intl.PluralRules('ar').select(n)] || T.plural.other;
+  return fmt(form, n);
+}
 const COURSE_ID = {{ course.id }};
 const CSRF      = '{{ csrf_token }}';
 
@@ -844,12 +886,12 @@ async function api(url, body = null, method = 'POST') {
     if (body !== null) opts.body = JSON.stringify(body);
     const response = await fetch(url, opts);
     let data;
-    try { data = await response.json(); } catch { throw new Error(`Non-JSON (${response.status})`); }
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    try { data = await response.json(); } catch { throw new Error(fmt(T.nonJson, response.status)); }
+    if (!response.ok) throw new Error(data.error || fmt(T.httpError, response.status));
     return data;
   } catch (err) {
     console.error('[api]', err);
-    return { ok: false, error: err.message || 'Network error' };
+    return { ok: false, error: err.message || T.netError };
   }
 }
 
@@ -858,7 +900,10 @@ function toast(msg, type = 'success') {
   const el = document.createElement('div');
   el.className = `toast ${type}`;
   const icons = { success:'fa-check-circle', error:'fa-exclamation-circle', warning:'fa-exclamation-triangle' };
-  el.innerHTML = `<i class="fas ${icons[type]||'fa-info-circle'}"></i> ${msg}`;
+  const icon = document.createElement('i');
+  icon.className = `fas ${icons[type]||'fa-info-circle'}`;
+  el.appendChild(icon);
+  el.appendChild(document.createTextNode(' ' + msg));
   document.getElementById('toast-container').appendChild(el);
   setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),400); }, 3500);
 }
@@ -875,7 +920,7 @@ document.addEventListener('keydown', e => {
 
 /* ── Button loading ── */
 function setLoading(btn, on) {
-  if(on) { btn.classList.add('btn-loading'); btn._orig=btn.innerHTML; btn.innerHTML='Saving…'; }
+  if(on) { btn.classList.add('btn-loading'); btn._orig=btn.innerHTML; btn.innerHTML=T.saving; }
   else   { btn.classList.remove('btn-loading'); if(btn._orig) btn.innerHTML=btn._orig; }
 }
 
@@ -908,7 +953,7 @@ async function saveNewSection() {
   setLoading(btn,true);
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/create/`,{title});
   setLoading(btn,false);
-  if(!res.ok){toast(res.error||'Failed.','error');return;}
+  if(!res.ok){toast(res.error||T.failed,'error');return;}
   closeModal('section-modal');
   renderNewSection(res.section);
   toast(T.sectionAdded);
@@ -925,7 +970,7 @@ async function saveSection(id) {
   const title=inp?inp.value.trim():'';
   if(!title){toast(T.titleRequired,'error');return;}
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${id}/update/`,{title});
-  if(!res.ok){toast(res.error||'Failed.','error');return;}
+  if(!res.ok){toast(res.error||T.failed,'error');return;}
   document.querySelector(`[data-section-id="${id}"] .section-title-text`).textContent=title;
   cancelEditSection(id);
   toast(T.sectionUpdated);
@@ -933,7 +978,7 @@ async function saveSection(id) {
 async function deleteSection(id) {
   if(!confirm(T.confirmDeleteSection))return;
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${id}/delete/`);
-  if(!res.ok){toast(res.error||'Failed.','error');return;}
+  if(!res.ok){toast(res.error||T.failed,'error');return;}
   const card=document.querySelector(`[data-section-id="${id}"]`);
   if(card){card.style.opacity='0';card.style.transition='opacity .3s';setTimeout(()=>card.remove(),300);}
   toast(T.sectionDeleted,'warning');
@@ -1046,13 +1091,13 @@ async function saveLesson() {
     if(res.ok){updateLessonItem(lessonEditId,res.lesson);toast(T.lessonUpdated);}
   }
   setLoading(btn,false);
-  if(!res.ok){toast(res.error||'Failed.','error');return;}
+  if(!res.ok){toast(res.error||T.failed,'error');return;}
   closeModal('lesson-modal');
 }
 async function deleteLesson(sId,lId) {
   if(!confirm(T.confirmDeleteLesson))return;
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${sId}/lesson/${lId}/delete/`);
-  if(!res.ok){toast(res.error||'Failed.','error');return;}
+  if(!res.ok){toast(res.error||T.failed,'error');return;}
   const li=document.querySelector(`[data-lesson-id="${lId}"]`);
   if(li){li.style.opacity='0';li.style.transition='opacity .3s';setTimeout(()=>{li.remove();updateSectionMeta(sId);},300);}
   toast(T.lessonDeleted,'warning');
@@ -1060,54 +1105,88 @@ async function deleteLesson(sId,lId) {
 
 /* ── Render helpers ── */
 const TYPE_ICONS={video:'fas fa-play-circle',text:'fas fa-file-alt',article:'fas fa-newspaper'};
-const TYPE_LABELS={video:'Video',text:'Text',article:'Article'};
+const TYPE_LABELS={video:T.video,text:T.text,article:T.article};
 const TYPE_COLORS={video:'var(--sky-400)',text:'var(--violet-400)',article:'var(--gold-400)'};
 function esc(s){return(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")}
 function escBt(s){return(s||'').replace(/`/g,'\\`').replace(/\\/g,'\\\\')}
 
-function lessonItemHTML(l,sId) {
-  const dur=(l.lesson_type==='video'&&l.video_duration)?`<span class="badge-dur">${l.duration_display||l.video_duration+'m'}</span>`:'';
-  const prev=l.is_preview?`<span class="badge badge-preview">Preview</span>`:'';
-  return `
-<li class="lesson-item" data-lesson-id="${l.id}">
-  <i class="fas fa-grip-vertical lesson-drag-handle"></i>
-  <div class="lesson-type-icon ${l.lesson_type}"><i class="${TYPE_ICONS[l.lesson_type]||'fas fa-file'}"></i></div>
-  <div class="lesson-title-text">${l.title}</div>
-  <div class="lesson-meta">
-    <span class="badge badge-type">${TYPE_LABELS[l.lesson_type]||l.lesson_type}</span>
-    ${prev}${dur}
-  </div>
-  <div class="lesson-actions">
-    <button class="btn btn-ghost btn-sm btn-icon" title="Edit Lesson"
-      onclick="openEditLesson(${sId},${l.id},'${esc(l.title)}','${l.lesson_type}','${esc(l.video_url||'')}',${l.video_duration||0},${l.is_preview?'true':'false'},'${esc(l.description||'')}',\`${escBt(l.content||'')}\`)">
-      <i class="fas fa-pen"></i>
-    </button>
-    <button class="btn btn-violet btn-sm" title="Add Task" onclick="openTaskModal(${sId},${l.id},'create')">
-      <i class="fas fa-plus"></i> Task
-    </button>
-    <button class="btn btn-danger btn-sm btn-icon" title="Delete" onclick="deleteLesson(${sId},${l.id})">
-      <i class="fas fa-trash"></i>
-    </button>
-  </div>
-</li>`;
+function lessonItemEl(l, sId) {
+  const li = document.createElement('li');
+  li.className = 'lesson-item';
+  li.dataset.lessonId = l.id;
+  const grip = document.createElement('i');
+  grip.className = 'fas fa-grip-vertical lesson-drag-handle';
+  li.appendChild(grip);
+  const iconWrap = document.createElement('div');
+  iconWrap.className = 'lesson-type-icon ' + (l.lesson_type || '');
+  const icon = document.createElement('i');
+  icon.className = TYPE_ICONS[l.lesson_type] || 'fas fa-file';
+  iconWrap.appendChild(icon);
+  li.appendChild(iconWrap);
+  const title = document.createElement('div');
+  title.className = 'lesson-title-text';
+  title.textContent = l.title || '';
+  li.appendChild(title);
+  const meta = document.createElement('div');
+  meta.className = 'lesson-meta';
+  const badge = document.createElement('span');
+  badge.className = 'badge badge-type';
+  badge.textContent = TYPE_LABELS[l.lesson_type] || l.lesson_type || '';
+  meta.appendChild(badge);
+  if (l.is_preview) {
+    const prev = document.createElement('span');
+    prev.className = 'badge badge-preview';
+    prev.textContent = T.preview;
+    meta.appendChild(prev);
+  }
+  if (l.lesson_type === 'video' && l.video_duration) {
+    const dur = document.createElement('span');
+    dur.className = 'badge-dur';
+    dur.textContent = l.video_duration + ' ' + T.min;
+    meta.appendChild(dur);
+  }
+  li.appendChild(meta);
+  const actions = document.createElement('div');
+  actions.className = 'lesson-actions';
+  const edit = document.createElement('button');
+  edit.className = 'btn btn-ghost btn-sm btn-icon';
+  edit.title = T.editLessonTitle;
+  edit.appendChild(Object.assign(document.createElement('i'), { className: 'fas fa-pen' }));
+  edit.onclick = () => openEditLesson(sId, l.id, l.title || '', l.lesson_type, l.video_url || '',
+    l.video_duration || 0, !!l.is_preview, l.description || '', l.content || '');
+  actions.appendChild(edit);
+  const taskBtn = document.createElement('button');
+  taskBtn.className = 'btn btn-ghost btn-sm';
+  taskBtn.title = T.addTaskTitle;
+  taskBtn.appendChild(Object.assign(document.createElement('i'), { className: 'fas fa-plus' }));
+  taskBtn.appendChild(document.createTextNode(' ' + T.task));
+  taskBtn.onclick = () => openTaskModal(sId, l.id, 'create');
+  actions.appendChild(taskBtn);
+  const del = document.createElement('button');
+  del.className = 'btn btn-danger btn-sm btn-icon';
+  del.title = T.deleteLabel;
+  del.appendChild(Object.assign(document.createElement('i'), { className: 'fas fa-trash' }));
+  del.onclick = () => deleteLesson(sId, l.id);
+  actions.appendChild(del);
+  li.appendChild(actions);
+  return li;
 }
-
 function appendLessonItem(sId,lesson) {
   const ul=document.getElementById(`lessons-${sId}`);
   if(!ul)return;
-  ul.insertAdjacentHTML('beforeend',lessonItemHTML(lesson,sId));
+  ul.appendChild(lessonItemEl(lesson,sId));
   initLessonSortable(sId);
 }
 function updateLessonItem(lId,lesson) {
   const li=document.querySelector(`[data-lesson-id="${lId}"]`);
   if(!li)return;
-  li.outerHTML=lessonItemHTML(lesson,lessonSectionId);
+  li.replaceWith(lessonItemEl(lesson,lessonSectionId));
 }
 function updateSectionMeta(sId) {
   const ul=document.getElementById(`lessons-${sId}`);
   const count=ul?ul.querySelectorAll('.lesson-item').length:0;
   const card=document.querySelector(`[data-section-id="${sId}"]`);
-  if(card)card.querySelector('.section-meta').textContent=`${count} lesson${count!==1?'s':''}`;
+  if(card)card.querySelector('.section-meta').textContent=lessonCount(count);
 }
 function renderNewSection(section) {
   const container=document.getElementById('sections-container');
@@ -1145,8 +1224,8 @@ function renderNewSection(section) {
 /* ── Rich text ── */
 function execCmd(cmd,val=null){document.getElementById('lesson-content-editor').focus();document.execCommand(cmd,false,val);}
 function insertHeading(){execCmd('formatBlock','h3');}
-function insertCode(){const sel=window.getSelection();const txt=sel&&sel.toString()?sel.toString():'code here';document.execCommand('insertHTML',false,`<code>${txt}</code>`);}
-function insertLink(){const url=prompt('Enter URL:');if(url)execCmd('createLink',url);}
+function insertCode(){const sel=window.getSelection();const txt=sel&&sel.toString()?sel.toString():T.codeHere;document.execCommand('insertHTML',false,`<code>${txt}</code>`);}
+function insertLink(){const url=prompt(T.enterUrl);if(url)execCmd('createLink',url);}
 
 /* ═══════════════════════════════════════════════════════════
    TASK SYSTEM
@@ -1222,20 +1301,20 @@ function renderMCQBuilder() {
   c.innerHTML=mcqQuestions.map((q,qi)=>`
     <div class="mcq-question-card">
       <div class="mcq-q-header">
-        <span class="mcq-q-label">Question ${qi+1}</span>
+        <span class="mcq-q-label">${fmt(T.questionN, qi+1)}</span>
         <button onclick="removeMCQQuestion(${qi})" class="btn btn-danger btn-sm btn-icon"><i class="fas fa-trash"></i></button>
       </div>
       <div class="form-group" style="margin-bottom:10px;">
-        <label style="font-size:11px;">Question text *</label>
-        <input type="text" class="form-control" placeholder="Enter question…"
+        <label style="font-size:11px;">${T.questionText}</label>
+        <input type="text" class="form-control" placeholder="${T.enterQuestion}"
           value="${escV(q.question)}" onchange="mcqQuestions[${qi}].question=this.value">
       </div>
-      <label style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:8px;">Options (select correct answer)</label>
+      <label style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:8px;">${T.optionsLabel}</label>
       ${q.options.map((opt,oi)=>`
         <div class="mcq-option-row">
           <input type="radio" name="correct_${qi}" ${q.correct_answer===opt&&opt?'checked':''}
-            onchange="mcqQuestions[${qi}].correct_answer=mcqQuestions[${qi}].options[${oi}]" title="Mark correct">
-          <input type="text" class="form-control" style="flex:1;" placeholder="Option ${oi+1}"
+            onchange="mcqQuestions[${qi}].correct_answer=mcqQuestions[${qi}].options[${oi}]" title="${T.markCorrect}">
+          <input type="text" class="form-control" style="flex:1;" placeholder="${fmt(T.optionN, oi+1)}"
             value="${escV(opt)}" oninput="mcqQuestions[${qi}].options[${oi}]=this.value">
         </div>`).join('')}
     </div>`).join('');
@@ -1253,9 +1332,9 @@ async function saveTask() {
     if(mcqQuestions.length===0){toast(T.addOneQuestion,'error');return;}
     for(let i=0;i<mcqQuestions.length;i++){
       const q=mcqQuestions[i];
-      if(!q.question.trim()){toast(`Q${i+1}: text required.`,'error');return;}
-      if(!q.correct_answer){toast(`Q${i+1}: mark correct answer.`,'error');return;}
-      if(q.options.filter(o=>o.trim()).length<2){toast(`Q${i+1}: need ≥2 options.`,'error');return;}
+      if(!q.question.trim()){toast(fmt(T.qTextRequired, i+1),'error');return;}
+      if(!q.correct_answer){toast(fmt(T.qMarkCorrect, i+1),'error');return;}
+      if(q.options.filter(o=>o.trim()).length<2){toast(fmt(T.qNeedOptions, i+1),'error');return;}
     }
     questions=mcqQuestions.map(q=>({question:q.question,options:q.options.filter(o=>o.trim()),correct_answer:q.correct_answer}));
   } else if(type==='essay'){
@@ -1273,16 +1352,16 @@ async function saveTask() {
     :`/courses/instructor/curriculum/${COURSE_ID}/section/${taskSectionId}/lesson/${taskLessonId}/task/update/`;
   const res=await api(url,body);
   setLoading(btn,false);
-  if(!res.ok){toast(res.error||'Failed.','error');return;}
+  if(!res.ok){toast(res.error||T.failed,'error');return;}
   closeModal('task-modal');
   updateLessonTaskBadge(taskLessonId,true,taskSectionId);
-  toast(taskModalMode==='create'?'Task added!':'Task updated!');
+  toast(taskModalMode==='create'?T.taskAdded:T.taskUpdated);
 }
 
 async function deleteTask(sId,lId) {
   if(!confirm(T.confirmDeleteTask))return;
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${sId}/lesson/${lId}/task/delete/`);
-  if(!res.ok){toast(res.error||'Failed.','error');return;}
+  if(!res.ok){toast(res.error||T.failed,'error');return;}
   updateLessonTaskBadge(lId,false,sId);
   toast(T.taskDeleted,'warning');
 }
