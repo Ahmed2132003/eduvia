@@ -13,7 +13,13 @@ class PublicPagesTests(TestCase):
     def test_about_page_returns_200(self):
         response = self.client.get('/about/')
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'class="active" data-i18n="nav_about">About Us</a>')
+        self.assertTemplateUsed(response, 'base.html')
+        self.assertContains(response, 'data-i18n="nav_about"')
+        self.assertContains(response, 'data-i18n="mission_title"')
+        self.assertContains(response, '</html>')
+        # الصفحة بترث base.html: مفيش <html> أو <footer> تاني جوه المحتوى
+        self.assertNotContains(response, 'id="html-root"')
+        self.assertEqual(response.content.count(b'<footer'), 1)
 
     def test_contact_us_page_returns_200(self):
         response = self.client.get('/contact_us/')
