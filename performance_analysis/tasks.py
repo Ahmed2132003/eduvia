@@ -28,8 +28,11 @@ def send_dashboard_report(user_id):
         report = PerformanceReport.objects.create(
             user=user,
             report_id=str(uuid.uuid4()),
-            performance_summary=str(performance_data),
-            recommendations=str([f"{rec.course.title}: {rec.reason}" for rec in recommendations]),
+            performance_summary=performance_data,
+            recommendations=[
+                {"course": rec.course.title, "reason": rec.reason}
+                for rec in recommendations
+            ],
             emailed=True
         )
         logger.info(f"Performance report created for {user.username}, report_id: {report.report_id}")

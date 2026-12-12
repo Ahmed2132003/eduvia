@@ -24,6 +24,7 @@ from reportlab.lib.units import inch
 from reportlab.pdfgen import canvas
 
 from core.access import can_access_performance_analysis, ACCESS_DENIED_MESSAGE
+from types import SimpleNamespace
 from courses.models import Course
 from performance_analysis.models import PerformanceReport, UserReport
 from performance_analysis.utils import (
@@ -91,8 +92,8 @@ def download_report(request, report_id):
         report = PerformanceReport.objects.get(
             report_id=report_id, user=request.user
         )
-        performance_data = eval(report.performance_summary)  # noqa: S307
-        recommendations = eval(report.recommendations)        # noqa: S307
+        performance_data = report.performance_summary
+        recommendations = _recommendation_objects(report.recommendations)
         pdf_buffer = generate_dashboard_report_pdf(
             request.user, performance_data, recommendations
         )
@@ -264,3 +265,19 @@ def request_report_email(request):
 
     messages.success(request, "تم إرسال التقرير إلى بريدك الإلكتروني.")
     return redirect('performance_analysis:dashboard')
+
+
+def _recommendation_objects(stored):
+    """توصيات مخزنة كـ JSON -> كائنات تقرأها generate_dashboard_report_pdf.
+
+    الصفوف الجديدة dict {"course","reason"}، والقديمة نص "course: reason".
+    """
+    objects = []
+    for item in stored or []:
+        if isinstance(item, dict):
+            title = item.get("course") or item.get("title") or ""
+            reason = item.get("reason") or ""
+        else:
+            title, _, reason = str(item).partition(": ")
+        objects.append(SimpleNamespace(course=SimpleNamespace(title=title), reason=reason))
+    return objects

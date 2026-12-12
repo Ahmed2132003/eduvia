@@ -87,8 +87,8 @@ class LearningRecommendationAdmin(BaseModelAdmin):
 class PerformanceReportAdmin(BaseModelAdmin):
     list_display = ('report_id', 'user', 'generated_at', 'emailed')
     list_filter = ('generated_at', 'emailed')
-    search_fields = ('report_id', 'user__username', 'performance_summary')
-    readonly_fields = ('report_id', 'generated_at')
+    search_fields = ('report_id', 'user__username')
+    readonly_fields = ('report_id', 'generated_at', 'performance_summary', 'recommendations')
     fieldsets = (
         (None, {
             'fields': ('user', 'report_id', 'performance_summary', 'recommendations', 'emailed')

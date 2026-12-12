@@ -34,8 +34,8 @@ class PerformanceReport(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='performance_reports')
     report_id = models.CharField(max_length=36, unique=True, default=uuid.uuid4)
     generated_at = models.DateTimeField(auto_now_add=True)
-    performance_summary = models.TextField()
-    recommendations = models.TextField()
+    performance_summary = models.JSONField(default=dict)
+    recommendations = models.JSONField(default=dict)
     emailed = models.BooleanField(default=False)
 
     def __str__(self):
