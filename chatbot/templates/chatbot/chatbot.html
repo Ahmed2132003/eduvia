@@ -598,6 +598,11 @@ body {
     <div class="topbar-page">
         <i class="fas fa-robot"></i>
         <span data-i18n="chatbot_label">AI Chatbot</span>
+        {% if current_course %}
+        {% url 'courses:course_curriculum' current_course.id as course_back_url %}
+        <span class="chatbot-course-badge" style="display:inline-block;padding:2px 10px;border-radius:999px;background:rgba(139,92,246,.18);font-size:.8rem;">{{ current_course.title }}</span>
+        <a href="{{ course_back_url|default:'/courses/' }}" class="chatbot-course-back" style="font-size:.8rem;margin-inline-start:8px;">ارجع للكورس</a>
+        {% endif %}
     </div>
 
     <!-- Nav links (desktop) -->
@@ -993,7 +998,7 @@ async function sendMessage() {
     formData.append('user_message', msg);
     if (chatId) formData.append('chat_id', chatId);
 
-    const res = await fetch('{% url "chatbot:chatbot_page" %}', {
+    const res = await fetch('{% if current_course %}{% url 'chatbot:chatbot_course_page' current_course.id %}{% else %}{% url "chatbot:chatbot_page" %}{% endif %}', {
       method: 'POST',
       headers: { 'X-CSRFToken': getCsrf() },
       body: formData,

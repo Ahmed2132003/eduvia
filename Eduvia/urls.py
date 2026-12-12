@@ -20,6 +20,7 @@ urlpatterns = [
     path("mentorship/", include("mentorship.urls")),
     path('workshops/', include('workshops.urls')),
     path('groups/', include('groups.urls', namespace='groups')),
+    path('chatbot/', include('chatbot.urls', namespace='chatbot')),
 
     # ── API namespace (existing — untouched) ──────────────────────────────────
     path('api/marketplace/', include('marketplace.urls')),

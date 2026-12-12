@@ -1564,6 +1564,9 @@ const APP = {
 </div>{# /lesson-layout #}
 
 <button class="sb-fab" id="sb-fab" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+{% if user.is_authenticated %}
+<a href="{% url 'chatbot:chatbot_course_page' course.id %}" class="sb-fab" style="margin-bottom:64px;">اسأل عن الكورس</a>
+{% endif %}
 <div class="toast-wrap" id="toast-wrap"></div>
 
 <script>

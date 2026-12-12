@@ -1,7 +1,9 @@
 # chatbot/views.py
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages as django_messages
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from courses.models import Course
 from .models import BotChat, BotMessage
 from django.utils import timezone
 import requests
@@ -11,9 +13,19 @@ from access_control import can_access_chatbot, ACCESS_DENIED_MESSAGE
 
 
 @login_required
-def chatbot_page(request, chat_id=None):
+def chatbot_page(request, chat_id=None, course_id=None):
+    # ---- مساعد الكورس: التحقق من التسجيل ----
+    course = None
+    if course_id is not None:
+        course = get_object_or_404(Course, id=course_id)
+        from courses.views import is_enrolled_in_course
+        if not is_enrolled_in_course(request.user, course):
+            if request.method == 'POST':
+                return JsonResponse({'error': ACCESS_DENIED_MESSAGE}, status=403)
+            django_messages.error(request, ACCESS_DENIED_MESSAGE)
+            return redirect('courses:courses')
     # ---- التحقق من أهلية المستخدم ----
-    if not can_access_chatbot(request.user):
+    if course is None and not can_access_chatbot(request.user):
         if request.method == 'POST':
             return JsonResponse(
                 {"detail": ACCESS_DENIED_MESSAGE},
@@ -30,16 +42,20 @@ def chatbot_page(request, chat_id=None):
         })
 
     # ---- جلب المحادثة الحالية ----
+    course_scope = {'course': course} if course else {'course__isnull': True}
+    session_key = f'current_chat_id_course_{course.id}' if course else 'current_chat_id'
     if chat_id:
-        current_chat = BotChat.objects.filter(id=chat_id, user=request.user).first()
+        current_chat = BotChat.objects.filter(
+            id=chat_id, user=request.user, **course_scope
+        ).first()
         if not current_chat:
             return redirect('chatbot:chatbot_page')
         messages = BotMessage.objects.filter(chat=current_chat).order_by('sent_at')
     else:
-        current_chat_id = request.session.get('current_chat_id')
+        current_chat_id = request.session.get(session_key)
         if current_chat_id:
             current_chat = BotChat.objects.filter(
-                id=current_chat_id, user=request.user
+                id=current_chat_id, user=request.user, **course_scope
             ).first()
             if current_chat:
                 messages = BotMessage.objects.filter(chat=current_chat).order_by('sent_at')
@@ -50,7 +66,7 @@ def chatbot_page(request, chat_id=None):
             current_chat = None
             messages = []
 
-    chats = BotChat.objects.filter(user=request.user).order_by('-created_at')
+    chats = BotChat.objects.filter(user=request.user, **course_scope).order_by('-created_at')
 
     # ---- حساب عدد الرسائل اليومية (حد ثابت = 20 رسالة/يوم) ----
     today = timezone.now().date()
@@ -64,7 +80,7 @@ def chatbot_page(request, chat_id=None):
         if daily_message_count >= daily_limit:
             return JsonResponse({'error': 'لقد تجاوزت الحد اليومي للرسائل.'}, status=429)
 
-        user_message = request.POST.get('message', '').strip()
+        user_message = (request.POST.get('user_message') or request.POST.get('message') or '').strip()
         if not user_message:
             return JsonResponse({'error': 'لا يمكن أن تكون الرسالة فارغة.'}, status=400)
 
@@ -72,9 +88,10 @@ def chatbot_page(request, chat_id=None):
         if not current_chat:
             current_chat = BotChat.objects.create(
                 user=request.user,
+                course=course,
                 title=user_message[:50]
             )
-            request.session['current_chat_id'] = current_chat.id
+            request.session[session_key] = current_chat.id
 
         # إرسال الرسالة إلى Gemini API
         api_key = os.getenv('GEMINI_API_KEY')
@@ -118,6 +135,7 @@ def chatbot_page(request, chat_id=None):
         'access_denied': False,
         'chats': chats,
         'current_chat': current_chat,
+        'current_course': course,
         'messages': messages,
         'daily_message_count': daily_message_count,
         'daily_limit': daily_limit,

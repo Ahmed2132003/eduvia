@@ -11,8 +11,8 @@ class BotMessageInline(admin.TabularInline):
 
 @admin.register(BotChat)
 class BotChatAdmin(admin.ModelAdmin):
-    list_display = ['id', 'user', 'title', 'created_at']
-    list_filter = ['user', 'created_at']
+    list_display = ['id', 'user', 'title', 'course', 'created_at']
+    list_filter = ['user', 'course', 'created_at']
     search_fields = ['user__username', 'title']
     inlines = [BotMessageInline]
     readonly_fields = ['created_at']

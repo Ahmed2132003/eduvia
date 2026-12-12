@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'django_extensions',
     'accounts.apps.AccountsConfig',
     'courses.apps.CoursesConfig',
+    'chatbot',
     'pages',
     'competitions',
     'performance_analysis',

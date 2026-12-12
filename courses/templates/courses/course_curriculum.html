@@ -720,5 +720,8 @@ document.addEventListener('DOMContentLoaded', () => {
   applyTheme(localStorage.getItem('theme') || 'dark');
 });
 </script>
+{% if enrolled %}
+<a href="{% url 'chatbot:chatbot_course_page' course.id %}" class="sb-fab" style="margin-bottom:64px;">اسأل عن الكورس</a>
+{% endif %}
 </body>
 </html>
