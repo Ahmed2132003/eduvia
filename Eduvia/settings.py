@@ -5,9 +5,9 @@ from decouple import config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-hfxyoz#%!ei3v1zfmj5km20vkx$$tvm$)7$0r_79h2k+wbuki^')
+SECRET_KEY = config('SECRET_KEY')
 
-DEBUG = config('DEBUG', default=True, cast=bool)
+DEBUG = config('DEBUG', default=False, cast=bool)
 
 ALLOWED_HOSTS = [
     'localhost',
@@ -24,11 +24,12 @@ CSRF_TRUSTED_ORIGINS = [
     'https://www.eduvia-learn.online',
 ]
 
-PAYMOB_API_KEY = 'ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5LmV5SmpiR0Z6Y3lJNklrMWxjbU5vWVc1MElpd2ljSEp2Wm1sc1pWOXdheUk2TVRBMk5UWTVPQ3dpYm1GdFpTSTZJbWx1YVhScFlXd2lmUS4tSmszLXpWN2U0VWJSWlJXbUoxTDVnZEl3LVRQVjhsTVEzWGYyWk1XbnlyM0cwdXNSdGNKSnlUbHRzeGhsVFdRSU5sZTh5bW5IcjFqaGlfSlNoY0FEQQ=='
-PAYMOB_MERCHANT_ID = '1065698'
-PAYMOB_INTEGRATION_ID = '5225414'
+PAYMOB_API_KEY = config('PAYMOB_API_KEY')
+PAYMOB_MERCHANT_ID = config('PAYMOB_MERCHANT_ID')
+PAYMOB_INTEGRATION_ID = config('PAYMOB_INTEGRATION_ID')
 PAYMOB_API_BASE_URL = 'https://accept.paymob.com/api'
-PAYMOB_IFRAME_ID = '945991'
+PAYMOB_HMAC_SECRET = config('PAYMOB_HMAC_SECRET')
+PAYMOB_IFRAME_ID = config('PAYMOB_IFRAME_ID')
 
 INSTALLED_APPS = [
     'django.contrib.admin',

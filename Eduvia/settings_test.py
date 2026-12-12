@@ -12,6 +12,12 @@ os.environ.setdefault('DB_NAME', 'test')
 os.environ.setdefault('DB_USER', 'test')
 os.environ.setdefault('DB_PASSWORD', 'test')
 os.environ.setdefault('EMAIL_HOST_PASSWORD', 'test')
+os.environ.setdefault('SECRET_KEY', 'eduvia-test-secret-key-not-for-production')
+os.environ.setdefault('PAYMOB_API_KEY', 'test')
+os.environ.setdefault('PAYMOB_MERCHANT_ID', 'test')
+os.environ.setdefault('PAYMOB_INTEGRATION_ID', 'test')
+os.environ.setdefault('PAYMOB_IFRAME_ID', 'test')
+os.environ.setdefault('PAYMOB_HMAC_SECRET', 'test')
 
 from Eduvia.settings import *  # noqa: E402,F401,F403
 
