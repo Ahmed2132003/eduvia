@@ -123,3 +123,30 @@ class CourseCatalogLayoutTests(TestCase):
         reply = self.client.post(progress_url, {'current_time': 75}, content_type='application/json')
         self.assertEqual(reply.status_code, 200)
         self.assertEqual(reply.json()['progress'], 50)
+
+    def test_legacy_watch_video_keeps_player_rating_and_comment_posts(self):
+        from django.contrib.auth import get_user_model
+        from .models import Comment, CourseEnrollment, Video, VideoRating
+
+        student = get_user_model().objects.create_user(username='legacy-watch-student')
+        course = Course.objects.create(title='Legacy video course', description='Demo', instructor='Teacher')
+        video = Video.objects.create(course=course, title='Legacy video', description='Sample', order=1,
+                                     video_url='https://www.youtube.com/embed/test')
+        CourseEnrollment.objects.create(user=student, course=course)
+        self.client.force_login(student)
+        self.client.cookies['django_language'] = 'ar'
+        url = reverse('courses:watch_video', args=[course.pk, course.slug, video.pk, 'legacy-video'])
+        rating = reverse('courses:rate_video', args=[video.pk, 'legacy-video'])
+        comment = reverse('courses:add_comment', args=[video.pk, 'legacy-video'])
+        response = self.client.get(url)
+        self.assertTemplateUsed(response, 'base.html')
+        self.assertContains(response, '<html lang="ar" dir="rtl">')
+        self.assertContains(response, 'https://www.youtube.com/embed/test')
+        self.assertContains(response, f'action="{rating}"')
+        self.assertContains(response, f'action="{comment}"')
+        self.assertContains(response, '<main', count=1)
+        self.assertNotContains(response, 'bootstrap@')
+        self.assertEqual(self.client.post(rating, {'rating': 4}).status_code, 302)
+        self.assertEqual(VideoRating.objects.get(video=video, user=student).rating, 4)
+        self.assertEqual(self.client.post(comment, {'content': 'Useful material'}).status_code, 302)
+        self.assertTrue(Comment.objects.filter(video=video, user=student, content='Useful material').exists())

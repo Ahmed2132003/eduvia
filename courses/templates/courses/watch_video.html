@@ -1,14 +1,8 @@
-{% load static %}
-{% load custom_filters %}
-{% load i18n %}
-
-<!DOCTYPE html>
-<html lang="en" dir="ltr" id="html-root">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- 🔍 SEO -->
-    <title data-translate="video-title">{{ video.title }} - Eduvia</title>
+{% extends "base.html" %}
+{% load static custom_filters i18n l10n %}
+{% block title %}{{ video.title }} | Eduvia{% endblock %}
+{% block extra_css %}
+{% get_current_language as WATCH_LANG %}
     <meta name="description" content="Watch {{ video.title }} on Eduvia. Track progress, rate the video, upload files, engage with tasks, and comment in this interactive learning experience.">
     <meta name="keywords" content="{{ video.title }}, Eduvia, online learning, course video, video rating, file upload, tasks, comments">
     <meta name="author" content="Eduvia">
@@ -27,20 +21,6 @@
     <meta name="twitter:image" content="https://i.postimg.cc/j5TYfFdj/course-video.jpg">
     <!-- 🖼️ Favicon -->
     <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/jpeg">
-    <!-- 🌐 Fonts & Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;700&display=swap" rel="stylesheet">
-    <!-- 🎨Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- 🎨 Styles -->
-    <link rel="stylesheet" href="{% static 'courses/watch_video.css' %}">
-    <!-- 🖼️ Hero Background -->
-    <style>
-        :root {
-            --hero-bg-image: url("https://i.postimg.cc/j5TYfFdj/course-video.jpg");
-        }
-    </style>
-    <!-- 📊 Structured Data -->
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
@@ -62,18 +42,18 @@
             },
             {
                 "@type": "WebPage",
-                "@id": "{{ request.build_absolute_uri }}#webpage",
-                "url": "{{ request.build_absolute_uri }}",
-                "name": "{{ video.title }} - Eduvia",
-                "description": "Watch {{ video.title }} on Eduvia. Track progress, rate the video, upload files, engage with tasks, and comment in this interactive learning experience.",
+                "@id": "{{ request.build_absolute_uri|escapejs }}#webpage",
+                "url": "{{ request.build_absolute_uri|escapejs }}",
+                "name": "{{ video.title|escapejs }} - Eduvia",
+                "description": "Watch {{ video.title|escapejs }} on Eduvia. Track progress, rate the video, upload files, engage with tasks, and comment in this interactive learning experience.",
                 "breadcrumb": {
-                    "@id": "{{ request.build_absolute_uri }}#breadcrumb"
+                    "@id": "{{ request.build_absolute_uri|escapejs }}#breadcrumb"
                 },
-                "inLanguage": "en"
+                "inLanguage": "{{ WATCH_LANG|escapejs }}"
             },
             {
                 "@type": "BreadcrumbList",
-                "@id": "{{ request.build_absolute_uri }}#breadcrumb",
+                "@id": "{{ request.build_absolute_uri|escapejs }}#breadcrumb",
                 "itemListElement": [
                     {
                         "@type": "ListItem",
@@ -90,35 +70,35 @@
                     {
                         "@type": "ListItem",
                         "position": 3,
-                        "name": "{{ course.title }}",
-                        "item": "{{ request.scheme }}://{{ request.get_host }}{% url 'courses:course_details' course.id slugified_course_title|default:'default-title' %}"
+                        "name": "{{ course.title|escapejs }}",
+                        "item": "{{ request.scheme|escapejs }}://{{ request.get_host|escapejs }}{% url 'courses:course_details' course.id slugified_course_title|default:'default-title' %}"
                     },
                     {
                         "@type": "ListItem",
                         "position": 4,
-                        "name": "{{ video.title }}"
+                        "name": "{{ video.title|escapejs }}"
                     }
                 ]
             },
             {
                 "@type": "VideoObject",
-                "@id": "{{ request.build_absolute_uri }}#video",
-                "name": "{{ video.title }}",
-                "description": "{{ video.description|truncatewords:30 }}",
+                "@id": "{{ request.build_absolute_uri|escapejs }}#video",
+                "name": "{{ video.title|escapejs }}",
+                "description": "{{ video.description|truncatewords:30|escapejs }}",
                 "thumbnailUrl": "https://i.postimg.cc/j5TYfFdj/course-video.jpg",
-                "uploadDate": "{{ video.created_at|date:'c' }}",
-                "contentUrl": "{{ video.video_url }}",
+                "uploadDate": "{{ video.created_at|date:'c'|escapejs }}",
+                "contentUrl": "{{ video.video_url|escapejs }}",
                 "isPartOf": {
                     "@type": "Course",
-                    "name": "{{ course.title }}",
-                    "url": "{{ request.scheme }}://{{ request.get_host }}{% url 'courses:course_details' course.id slugified_course_title|default:'default-title' %}"
+                    "name": "{{ course.title|escapejs }}",
+                    "url": "{{ request.scheme|escapejs }}://{{ request.get_host|escapejs }}{% url 'courses:course_details' course.id slugified_course_title|default:'default-title' %}"
                 }
             }
         ]
     }
     </script>
-    <style>
-        :root {
+<style>
+        .watch-video[data-theme="light"] {
             /* Light Mode Colors */
             --background-gradient: linear-gradient(to right, #fef9f9, rgb(180, 224, 241));
             --text-color: #333;
@@ -150,7 +130,7 @@
         }
 
         /* Dark Mode Colors */
-        body.dark-mode {
+        .watch-video {
             --background-gradient: linear-gradient(to right, #1a1a1a, #2c3e50);
             --text-color: #e0e0e0;
             --header-bg: linear-gradient(90deg, #2c3e50, #34495e);
@@ -180,184 +160,19 @@
             --task-question-bg: #555;
         }
 
-        body {
-            margin: 0;
-            font-family: 'Cairo', sans-serif;
-            background: var(--background-gradient);
-            color: var(--text-color);
-            transition: background 0.3s ease, color 0.3s ease;
-        }
 
-        html[dir="rtl"] body {
-            text-align: right;
-        }
-
-        /* إضافة لدعم الاتجاه التلقائي */
-        [dir="auto"] {
-            direction: auto;
-            text-align: inherit; /* يتبع الاتجاه التلقائي */
-            unicode-bidi: plaintext; /* يساعد في النصوص المختلطة */
-        }
-
-        html[dir="rtl"] [dir="auto"] {
-            text-align: right; /* افتراضي RTL لو الـ body RTL */
-        }
-
-        /* Header */
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 15px 30px;
-            background: var(--header-bg);
-            color: var(--header-text);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            animation: slideDown 0.8s ease-out forwards;
-        }
-
-        @keyframes slideDown {
-            0% { transform: translateY(-100%); opacity: 0; }
-            100% { transform: translateY(0); opacity: 1; }
-        }
-
-        .header a {
-            color: var(--header-text);
-            text-decoration: none;
-            margin: 0 15px;
-            font-size: 18px;
-            font-weight: 500;
-            position: relative;
-            transition: color 0.3s ease;
-        }
-
-        .header a::after {
-            content: '';
-            position: absolute;
-            width: 0;
-            height: 2px;
-            background-color: var(--header-text);
-            left: 0;
-            bottom: -5px;
-            transition: width 0.3s ease;
-        }
-
-        html[dir="rtl"] .header a::after {
-            left: unset;
-            right: 0;
-        }
-
-        .header a:hover::after { width: 100%; }
-        .header a:hover { color: #f0f8ff; }
-
-        .logo {
-            font-size: 28px;
-            font-weight: 700;
-            letter-spacing: 1px;
-            transition: transform 0.3s ease;
-        }
-
-        .logo:hover { transform: scale(1.05); }
-
-        .menu {
-            display: flex;
-            align-items: center;
-        }
-
-        html[dir="rtl"] .menu {
-            flex-direction: row-reverse;
-        }
-
-        .coins-display {
-            margin-left: 10px;
-            font-weight: bold;
-            color: var(--header-text);
-            background: var(--header-bg);
-            padding: 5px 10px;
-            border-radius: 5px;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        html[dir="rtl"] .coins-display {
-            margin-left: 0;
-            margin-right: 10px;
-        }
-
-        .coins-icon {
-            font-size: 16px;
-            color: #ffd700;
-            animation: spin 2s linear infinite;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        /* Dark Mode Toggle */
-        .dark-mode-toggle, .language-toggle {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
-            margin: 0 10px;
-        }
-
-        .dark-mode-toggle i, .language-toggle i {
-            font-size: 20px;
-            color: var(--header-text);
-            transition: color 0.3s ease;
-        }
-
-        .hamburger {
-            display: none;
-            font-size: 24px;
-            background: none;
-            border: none;
-            color: var(--header-text);
-            cursor: pointer;
-        }
-
-        @media (max-width: 768px) {
-            .menu {
-                display: none;
-                flex-direction: column;
-                position: absolute;
-                top: 60px;
-                left: 0;
-                width: 100%;
-                background: var(--header-bg);
-                padding: 20px 0;
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            }
-
-            html[dir="rtl"] .menu {
-                flex-direction: column;
-                left: unset;
-                right: 0;
-            }
-
-            .menu.active { display: flex; }
-            .menu a { margin: 10px 0; font-size: 20px; }
-            .hamburger { display: block; }
-            .coins-display { margin: 10px 0; justify-content: center; }
-        }
-
+.watch-video {
         /* Hero Section */
         .hero {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            height: 60vh;
+            min-height: 0;
             background: var(--hero-bg);
             color: var(--hero-text);
             text-align: center;
-            padding: 0 20px;
+            padding: 34px 20px 24px;
             position: relative;
             z-index: 1;
             overflow: hidden;
@@ -375,11 +190,7 @@
             animation: pulse 6s infinite ease-in-out;
         }
 
-        @keyframes pulse {
-            0% { transform: scale(1); opacity: 0.7; }
-            50% { transform: scale(1.2); opacity: 0.3; }
-            100% { transform: scale(1); opacity: 0.7; }
-        }
+
 
         .hero h1 {
             font-size: 48px;
@@ -392,23 +203,17 @@
         .hero p {
             font-size: 24px;
             font-weight: 400;
-            margin: 20px 0 30px;
+            margin: 12px 0 0;
             max-width: 800px;
             line-height: 1.6;
             text-shadow: var(--hero-text-shadow);
             animation: fadeIn 1.2s ease-out 0.3s forwards;
-            opacity: 0;
+            opacity: 1;
         }
 
-        @keyframes slideInFromTop {
-            0% { transform: translateY(-50px); opacity: 0; }
-            100% { transform: translateY(0); opacity: 1; }
-        }
 
-        @keyframes fadeIn {
-            0% { opacity: 0; transform: translateY(20px); }
-            100% { opacity: 1; transform: translateY(0); }
-        }
+
+
 
         /* Content Section */
         .content {
@@ -439,16 +244,6 @@
             transition: color 0.3s ease;
         }
 
-        .video-card iframe {
-            width: 100%;
-            max-width: 800px;
-            height: 450px;
-            border: 2px solid var(--input-border);
-            border-radius: 10px;
-            margin: 20px auto;
-            display: block;
-            transition: border-color 0.3s ease;
-        }
 
         .video-card p.description {
             color: var(--card-secondary-text);
@@ -521,7 +316,7 @@
             margin: 10px 0;
         }
 
-        html[dir="rtl"] .star-rating {
+        html[dir="rtl"] & .star-rating {
             flex-direction: row-reverse;
         }
 
@@ -555,12 +350,12 @@
             font-size: 16px;
             font-weight: 500;
             margin-bottom: 5px;
-            text-align: left;
+            text-align: start;
             transition: color 0.3s ease;
         }
 
-        html[dir="rtl"] .upload-form label {
-            text-align: right;
+        html[dir="rtl"] & .upload-form label {
+            text-align: start;
         }
 
         .upload-form input[type="file"],
@@ -574,8 +369,8 @@
             transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease, color 0.3s ease;
         }
 
-        body.dark-mode .upload-form input[type="file"],
-        body.dark-mode .upload-form textarea {
+        &:not([data-theme="light"]) .upload-form input[type="file"],
+        &:not([data-theme="light"]) .upload-form textarea {
             background-color: #444;
             color: #e0e0e0;
         }
@@ -688,7 +483,7 @@
             min-height: 100px;
         }
 
-        body.dark-mode .comment-form textarea {
+        &:not([data-theme="light"]) .comment-form textarea {
             background-color: #444;
             color: #e0e0e0;
         }
@@ -745,7 +540,7 @@
             transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease, color 0.3s ease;
         }
 
-        body.dark-mode .task-item select {
+        &:not([data-theme="light"]) .task-item select {
             background-color: #444;
             color: #e0e0e0;
         }
@@ -761,20 +556,9 @@
             color: #333;
         }
 
-        body.dark-mode .task-item select option {
+        &:not([data-theme="light"]) .task-item select option {
             background-color: #444;
             color: #e0e0e0;
-        }
-
-        /* Footer */
-        .footer {
-            background: var(--footer-bg);
-            text-align: center;
-            padding: 10px 0;
-            font-size: 14px;
-            color: var(--footer-text);
-            margin-top: 40px;
-            transition: background 0.3s ease, color 0.3s ease;
         }
 
         /* Responsive Design */
@@ -782,7 +566,6 @@
             .hero h1 { font-size: 36px; }
             .hero p { font-size: 20px; }
             .video-card h1 { font-size: 24px; }
-            .video-card iframe { height: 300px; }
             .task-item { padding: 10px; }
         }
 
@@ -791,114 +574,123 @@
             .hero p { font-size: 16px; }
             .video-card { padding: 20px; }
             .video-card h1 { font-size: 20px; }
-            .video-card iframe { height: 200px; }
             .video-card form { flex-direction: column; align-items: center; }
             .video-card .action-button { width: 100%; }
             .star-rating label { font-size: 1.5rem; }
             .task-item { padding: 8px; }
         }
-    </style>
-</head>
-<body>
-    <!-- Header -->
-    <header class="header">
-        <div class="logo">Eduvia</div>
-        <nav class="menu">
-            <a href="/" data-translate="nav-home">Home</a>
-            <a href="/courses/" data-translate="nav-courses">Courses</a>
-            <a href="/chatbot/" data-translate="nav-chatbot">Chatbot</a>
-            <a href="/competitions/" data-translate="nav-competitions">Competitions</a>
-            <a href="/performance/dashboard/" data-translate="nav-performance">Performance</a>
-            <a href="/about/" data-translate="nav-about">About Us</a>
-            <a href="/contact_us/" data-translate="nav-contact">Contact Us</a>
-            {% if user.is_authenticated %}
-                {% if user.is_superuser or user.courses_profile and user.courses_profile.role == 'instructor' %}
-                    <a href="{% url 'courses:instructor_dashboard' %}" data-translate="nav-dashboard">Dashboard</a>
-                {% endif %}
-                <a href="/accounts/profile/" data-translate="nav-profile">Profile</a>
-                <a href="/accounts/logout/" data-translate="nav-logout">Logout</a>
-                {% if user.courses_profile %}
-                    <span class="coins-display">
-                        <i class="fas fa-coins coins-icon"></i>
-                        <span data-translate="nav-coins">Coins:</span> {{ user.courses_profile.coins }}
-                    </span>
-                {% else %}
-                    <span class="coins-display">
-                        <i class="fas fa-coins coins-icon"></i>
-                        <span data-translate="nav-coins">Coins:</span> 0
-                    </span>
-                {% endif %}
-            {% else %}
-                <a href="/accounts/login/" data-translate="nav-login">Login</a>
-            {% endif %}
-            <div class="dark-mode-toggle" onclick="toggleDarkMode()">
-                <i class="fas fa-moon"></i>
-            </div>
-            <div class="language-toggle" onclick="toggleLanguage()">
-                <i class="fas fa-globe"></i>
-            </div>
-        </nav>
-        <button class="hamburger" onclick="toggleMenu()">☰</button>
-    </header>
 
-    <!-- Hero Section -->
-    <section class="hero">
-        <h1 data-translate="hero-title" dir="auto">{{ video.title }}</h1>
-        <p data-translate="hero-desc" dir="auto">Enhance your learning with {{ video.title }} on Eduvia.</p>
-    </section>
+}
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.2); opacity: 0.3; }
+            100% { transform: scale(1); opacity: 0.7; }
+        }
+        @keyframes slideInFromTop {
+            0% { transform: translateY(-50px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+.site-main:has(.watch-video) { margin:0; padding:0; background:var(--academy-bg); }
+.site-main > .container:has(> .watch-video) { width:100%; max-width:none; margin:0; padding:0; }
+body:has(.watch-video) .shared-site-footer { background:var(--academy-panel); color:var(--academy-secondary); }
+body:has(.watch-video) .shared-site-footer :is(.footer-links,.footer-socials) a { color:var(--academy-text); }
+.watch-video:not([data-theme="light"]) {
+  --background-gradient:var(--academy-bg); --text-color:var(--academy-text);
+  --hero-bg:var(--academy-hero); --hero-text:var(--academy-text); --hero-text-shadow:none;
+  --card-bg:var(--academy-panel); --card-text:var(--academy-text); --card-secondary-text:var(--academy-secondary);
+  --btn-bg:var(--academy-action); --btn-bg-hover:var(--academy-action-hover); --btn-shadow:none;
+  --input-border:var(--academy-line); --input-focus-border:var(--academy-accent);
+  --progress-bar-bg:var(--academy-line); --progress-bar-fill:var(--academy-accent);
+  --alert-bg:var(--academy-card); --file-item-bg:var(--academy-card); --comment-item-bg:var(--academy-card);
+  --link-color:#b6a0fc; --link-hover-color:#dfd3ff; --task-container-bg:var(--academy-card);
+  --task-container-border:var(--academy-line); --task-question-bg:var(--academy-bg);
+}
+.watch-video { display:flow-root; background:var(--background-gradient); color:var(--text-color); }
+.watch-video :is(textarea,select,input) { max-inline-size:100%; }
+.watch-video .star-rating { direction:ltr; }
+.watch-video .video-card { text-align:start; }
+.watch-video .video-card > h1 { text-align:start; }
+.watch-video .watch-video__player { width:100%; aspect-ratio:16 / 9; background:var(--task-question-bg); margin-block:12px; border:1px solid var(--input-border); border-radius:12px; overflow:hidden; display:grid; place-items:center; }
+.watch-video .watch-video__player iframe { display:block; width:100%; height:100%; border:0; }
+.watch-video .watch-video__player p { text-align:center; padding:12px; }
+.watch-video .watch-video__fallback { margin-block-end:16px; font-size:13px; }
+.watch-video .watch-video__fallback a { color:var(--link-color); text-decoration:underline; }
+.watch-video__toolbar { max-width:800px; padding:12px 20px; margin-inline:auto; display:flex; justify-content:flex-end; }
+.watch-video__theme { cursor:pointer; min-width:36px; min-height:36px; padding:8px 12px; border:1px solid var(--input-border); border-radius:10px; background:var(--card-bg); color:var(--card-text); }
 
-    <!-- Content Section -->
-    <main class="content">
-        <article class="video-card">
-            <h1 data-translate="video-card-title" dir="auto">{{ video.title }}</h1>
-            {% if video.video_url %}
-                <!-- تحويل الرابط تلقائيًا إذا كان من Google Drive -->
-                {% if "drive.google.com" in video.video_url %}
-                    {% with video_id=video.video_url|drive_id %}
-                        <iframe src="https://drive.google.com/uc?export=embed&id={{ video_id }}" width="100%" height="450" frameborder="0" allowfullscreen aria-label="Video: {{ video.title }}"></iframe>
-                    {% endwith %}
-                {% else %}
-                    <iframe src="{{ video.video_url|safe }}" width="100%" height="450" frameborder="0" allowfullscreen aria-label="Video: {{ video.title }}"></iframe>
-                {% endif %}
-            {% else %}
-                <p data-translate="no-video-url" dir="auto">No video URL available.</p>
-            {% endif %}
-            <p class="description" dir="auto">{{ video.description }}</p>
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="watch-video" data-theme="dark">
+  <div class="watch-video__toolbar"><button type="button" class="watch-video__theme" data-theme-toggle
+          aria-pressed="false" aria-label="{% trans 'Toggle theme' %}">
+    <i class="fas fa-sun" aria-hidden="true"></i>
+  </button></div>
+
+  <section class="hero">
+    <h1 dir="auto">{{ video.title }}</h1>
+    <p>{% blocktrans with title=video.title %}Enhance your learning with {{ title }} on Eduvia.{% endblocktrans %}</p>
+  </section>
+
+  <div class="content">
+    <article class="video-card">
+{% if video.video_url %}
+  <div class="watch-video__player">
+    {% if "drive.google.com" in video.video_url %}
+      {% with video_id=video.video_url|drive_id %}
+        <iframe src="https://drive.google.com/uc?export=embed&id={{ video_id }}" allowfullscreen
+                title="{% blocktrans with title=video.title %}Video: {{ title }}{% endblocktrans %}"></iframe>
+      {% endwith %}
+    {% else %}
+      <iframe src="{{ video.video_url }}" allowfullscreen
+              title="{% blocktrans with title=video.title %}Video: {{ title }}{% endblocktrans %}"></iframe>
+    {% endif %}
+  </div>
+  <p class="watch-video__fallback"><a href="{{ video.video_url }}" target="_blank" rel="noopener noreferrer">{% trans 'Video not showing? Open it directly' %}</a></p>
+{% else %}
+  <div class="watch-video__player"><p role="status">{% trans "Video not available for this lesson." %}</p></div>
+{% endif %}
+            <p class="description"><bdi>{{ video.description }}</bdi></p>
             
-            <h3 data-translate="course-progress-heading" dir="auto">Course Progress</h3>
-            <progress value="{{ completed_videos_count }}" max="{{ total_videos_count }}" aria-label="Course progress"></progress>
+            <h3 dir="auto">{% trans "Course Progress" %}</h3>
+            <progress value="{{ completed_videos_count }}" max="{{ total_videos_count }}" aria-label="{% trans 'Course Progress' %}"></progress>
 
-            <h3 data-translate="rate-video-heading" dir="auto">Rate this Video</h3>
+            <h3 dir="auto">{% trans "Rate this Video" %}</h3>
             <form method="post" action="{% url 'courses:rate_video' video.id slugified_video_title %}" id="rating-form">
                 {% csrf_token %}
                 <div class="star-rating" id="star-rating">
                     <input type="radio" id="star5" name="rating" value="5" required {% if user_rating %}disabled{% endif %}/>
-                    <label for="star5" title="5 stars">☆</label>
+                    <label for="star5" title="{% trans '5 stars' %}">☆</label>
                     <input type="radio" id="star4" name="rating" value="4" {% if user_rating %}disabled{% endif %}/>
-                    <label for="star4" title="4 stars">☆</label>
+                    <label for="star4" title="{% trans '4 stars' %}">☆</label>
                     <input type="radio" id="star3" name="rating" value="3" {% if user_rating %}disabled{% endif %}/>
-                    <label for="star3" title="3 stars">☆</label>
+                    <label for="star3" title="{% trans '3 stars' %}">☆</label>
                     <input type="radio" id="star2" name="rating" value="2" {% if user_rating %}disabled{% endif %}/>
-                    <label for="star2" title="2 stars">☆</label>
+                    <label for="star2" title="{% trans '2 stars' %}">☆</label>
                     <input type="radio" id="star1" name="rating" value="1" {% if user_rating %}disabled{% endif %}/>
-                    <label for="star1" title="1 star">☆</label>
+                    <label for="star1" title="{% trans '1 star' %}">☆</label>
                 </div>
                 {% if user_rating %}
-                    <p data-translate="already-rated" dir="auto">You have already rated this video: {{ user_rating }} stars</p>
+                    <p dir="auto">{% blocktrans with stars=user_rating %}You have already rated this video: {{ stars }} stars{% endblocktrans %}</p>
                 {% else %}
-                    <button type="submit" class="action-button" data-translate="submit-rating">Submit Rating</button>
+                    <button type="submit" class="action-button">{% trans "Submit Rating" %}</button>
                 {% endif %}
             </form>
 
-            <h3 data-translate="upload-file-heading" dir="auto">Upload a File</h3>
+            <h3 dir="auto">{% trans "Upload a File" %}</h3>
             <form method="post" enctype="multipart/form-data" action="{% url 'courses:watch_video' course_id=course.id course_slug=slugified_course_title video_id=video.id video_slug=slugified_video_title %}" class="upload-form">
                 {% csrf_token %}
                 <input type="hidden" name="upload_file" value="true">
-                <label for="file" data-translate="file-label" dir="auto">Choose a file:</label>
+                <label for="file" dir="auto">{% trans "Choose a file:" %}</label>
                 <input type="file" id="file" name="file" required>
-                <label for="description" data-translate="description-label" dir="auto">Description:</label>
+                <label for="description" dir="auto">{% trans "Description:" %}</label>
                 <textarea id="description" name="description" rows="4" placeholder="{% trans 'Enter file description...' %}" dir="auto"></textarea>
-                <button type="submit" class="action-button" data-translate="upload-button">Upload File</button>
+                <button type="submit" class="action-button">{% trans "Upload File" %}</button>
             </form>
 
             {% if messages %}
@@ -907,25 +699,25 @@
                 {% endfor %}
             {% endif %}
 
-            <h3 data-translate="uploaded-files-heading" dir="auto">Uploaded Files</h3>
+            <h3 dir="auto">{% trans "Uploaded Files" %}</h3>
             <ul class="file-list">
                 {% for file in uploaded_files %}
                     <li class="file-item" dir="auto">
                         <a href="{{ file.file.url }}" download>{{ file.file.name|cut:"media/video_files/" }}</a>
                         <p dir="auto">{{ file.description }}</p>
-                        <p data-translate="uploaded-by" dir="auto">Uploaded by: {{ file.user.username }} {% if file.is_instructor_upload %}(Instructor){% else %}(Student){% endif %}</p>
-                        <p data-translate="uploaded-at" dir="auto">Uploaded at: {{ file.uploaded_at }}</p>
+                        <p dir="auto">{% trans 'Uploaded by:' %} <bdi>{{ file.user.username }}</bdi> {% if file.is_instructor_upload %}{% trans '(Instructor)' %}{% else %}{% trans '(Student)' %}{% endif %}</p>
+                        <p dir="auto">{% trans 'Uploaded at:' %} {{ file.uploaded_at }}</p>
                     </li>
                 {% empty %}
-                    <p data-translate="no-files" dir="auto">No files uploaded yet.</p>
+                    <p dir="auto">{% trans "No files uploaded yet." %}</p>
                 {% endfor %}
             </ul>
 
-            <h3 data-translate="comments-heading" dir="auto">Comments</h3>
+            <h3 dir="auto">{% trans "Comments" %}</h3>
             <form method="post" action="{% url 'courses:add_comment' video.id slugified_video_title %}" class="comment-form">
                 {% csrf_token %}
-                <textarea name="content" rows="3" placeholder="{% trans 'Add a comment...' %}" required data-translate-placeholder="comment-placeholder" dir="auto"></textarea>
-                <button type="submit" class="action-button" data-translate="add-comment-button">Add Comment</button>
+                <textarea name="content" rows="3" placeholder="{% trans 'Add a comment...' %}" required dir="auto"></textarea>
+                <button type="submit" class="action-button">{% trans "Add Comment" %}</button>
             </form>
 
             <ul class="comment-list">
@@ -936,11 +728,11 @@
                         <p dir="auto">{{ comment.created_at|date:"F d, Y" }}</p>
                     </li>
                 {% empty %}
-                    <p data-translate="no-comments" dir="auto">No comments yet.</p>
+                    <p dir="auto">{% trans "No comments yet." %}</p>
                 {% endfor %}
             </ul>
 
-            <h3 data-translate="tasks-heading" dir="auto">Tasks</h3>
+            <h3 dir="auto">{% trans "Tasks" %}</h3>
             {% if tasks %}
                 <ul class="task-list">
                     {% for task in tasks %}
@@ -951,18 +743,18 @@
                                     {% with correct_count=submission.is_correct|count_true %}
                                         {% with total_questions=task.questions|length %}
                                             {% with score=correct_count|div:total_questions|mul:100 %}
-                                                <p data-translate="submission-status" dir="auto">Your score: {{ score|floatformat:0 }}%</p>
+                                                <p dir="auto">{% blocktrans with score=score|floatformat:0 %}Your score: {{ score }}%{% endblocktrans %}</p>
                                                 {% if score >= 50 %}
-                                                    <p data-translate="pass-message" dir="auto">You passed the task!</p>
+                                                    <p dir="auto">{% trans "You passed the task!" %}</p>
                                                 {% else %}
                                                     {% if show_main_task %}
-                                                        <p data-translate="fail-message" dir="auto">You need 50% to pass. Score: {{ score|floatformat:0 }}%. Retry the task.</p>
+                                                        <p dir="auto">{% blocktrans with score=score|floatformat:0 %}You need 50% to pass. Score: {{ score }}%. Retry the task.{% endblocktrans %}</p>
                                                         <form method="post" action="{% url 'courses:watch_video' course_id=course.id course_slug=slugified_course_title video_id=video.id video_slug=slugified_video_title %}">
                                                             {% csrf_token %}
                                                             <input type="hidden" name="task_id" value="{{ task.id }}">
                                                             <div class="task-container">
                                                                 {% for question in task.questions %}
-                                                                    <div class="task-question" style="animation-delay: {{ forloop.counter0|mul:0.2 }}s;" dir="auto">
+                                                                    <div class="task-question" style="animation-delay: {{ forloop.counter0|mul:0.2|unlocalize }}s;" dir="auto">
                                                                         <p dir="auto">{{ question.question }}</p>
                                                                         <select name="answers[]" required aria-label="Select answer for {{ question.question }}">
                                                                             {% for option in question.options %}
@@ -972,11 +764,11 @@
                                                                     </div>
                                                                 {% endfor %}
                                                             </div>
-                                                            <button type="submit" name="submit_task" class="action-button" data-translate="submit-task-button">Retry Task</button>
+                                                            <button type="submit" name="submit_task" class="action-button">{% trans "Retry Task" %}</button>
                                                         </form>
                                                     {% endif %}
                                                     {% if show_alternative_quiz and alternative_quiz %}
-                                                        <h5 data-translate="alternative-quiz-heading" dir="auto">Alternative Quiz</h5>
+                                                        <h5 dir="auto">{% trans "Alternative Quiz" %}</h5>
                                                         <form method="post" action="{% url 'courses:watch_video' course_id=course.id course_slug=slugified_course_title video_id=video.id video_slug=slugified_video_title %}">
                                                             {% csrf_token %}
                                                             <input type="hidden" name="quiz_id" value="{{ alternative_quiz.id }}">
@@ -986,7 +778,7 @@
                                                                     <li><label><input type="radio" name="answer" value="{{ option }}" required>{{ option }}</label></li>
                                                                 {% endfor %}
                                                             </ul>
-                                                            <button type="submit" name="submit_alternative_quiz" class="action-button" data-translate="submit-quiz-button">Submit Quiz</button>
+                                                            <button type="submit" name="submit_alternative_quiz" class="action-button">{% trans "Submit Quiz" %}</button>
                                                         </form>
                                                     {% endif %}
                                                 {% endif %}
@@ -1001,7 +793,7 @@
                                         <input type="hidden" name="task_id" value="{{ task.id }}">
                                         <div class="task-container">
                                             {% for question in task.questions %}
-                                                <div class="task-question" style="animation-delay: {{ forloop.counter0|mul:0.2 }}s;" dir="auto">
+                                                <div class="task-question" style="animation-delay: {{ forloop.counter0|mul:0.2|unlocalize }}s;" dir="auto">
                                                     <p dir="auto">{{ question.question }}</p>
                                                     <select name="answers[]" required aria-label="Select answer for {{ question.question }}">
                                                         {% for option in question.options %}
@@ -1011,292 +803,43 @@
                                                 </div>
                                             {% endfor %}
                                         </div>
-                                        <button type="submit" name="submit_task" class="action-button" data-translate="submit-task-button">Submit Task</button>
+                                        <button type="submit" name="submit_task" class="action-button">{% trans "Submit Task" %}</button>
                                     </form>
                                 {% else %}
-                                    <p data-translate="no-tasks" dir="auto">No tasks available until you pass.</p>
+                                    <p dir="auto">{% trans "No tasks available until you pass." %}</p>
                                 {% endif %}
                             {% endif %}
                         </li>
                     {% endfor %}
                 </ul>
             {% else %}
-                <p data-translate="no-tasks" dir="auto">No tasks available for this video.</p>
+                <p dir="auto">{% trans "No tasks available for this video." %}</p>
             {% endif %}
 
-            <a href="{% url 'courses:course_details' course.id slugified_course_title|default:'default-title' %}" class="action-button" data-translate="back-to-course">Back to Course</a>
-        </article>
-    </main>
+            <a href="{% url 'courses:course_details' course.id slugified_course_title|default:'default-title' %}" class="action-button">{% trans "Back to Course" %}</a>
+</article>
+  </div>
+</div>
+{% endblock %}
 
-    <!-- Footer -->
-    <footer class="footer">
-        <p data-translate="footer-text" dir="auto">© 2025 Eduvia and creativitycode. All rights reserved.</p>
-    </footer>
-
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // Translation object
-        const translations = {
-            en: {
-                "video-title": "{{ video.title }} - Eduvia",
-                "video-meta-desc": "Watch {{ video.title }} on Eduvia. Track progress, rate the video, upload files, engage with tasks, and comment in this interactive learning experience.",
-                "video-meta-keywords": "{{ video.title }}, Eduvia, online learning, course video, video rating, file upload, tasks, comments",
-                "video-og-title": "{{ video.title }} - Eduvia",
-                "video-og-desc": "Watch {{ video.title }} on Eduvia. Track progress, rate the video, upload files, engage with tasks, and comment in this interactive learning experience.",
-                "video-twitter-title": "{{ video.title }} - Eduvia",
-                "video-twitter-desc": "Watch {{ video.title }} on Eduvia. Track progress, rate the video, upload files, engage with tasks, and comment in this interactive learning experience.",
-                "hero-title": "{{ video.title }}",
-                "hero-desc": "Enhance your learning with {{ video.title }} on Eduvia.",
-                "video-card-title": "{{ video.title }}",
-                "no-video-url": "No video URL available.",
-                "course-progress-heading": "Course Progress",
-                "rate-video-heading": "Rate this Video",
-                "already-rated": "You have already rated this video: {{ user_rating }} stars",
-                "submit-rating": "Submit Rating",
-                "upload-file-heading": "Upload a File",
-                "file-label": "Choose a file:",
-                "description-label": "Description:",
-                "upload-button": "Upload File",
-                "uploaded-files-heading": "Uploaded Files",
-                "uploaded-by": "Uploaded by: {{ file.user.username }} {% if file.is_instructor_upload %}(Instructor){% else %}(Student){% endif %}",
-                "uploaded-at": "Uploaded at: {{ file.uploaded_at }}",
-                "no-files": "No files uploaded yet.",
-                "tasks-heading": "Tasks",
-                "submit-task-button": "Submit Task",
-                "no-tasks": "No tasks available for this video.",
-                "alternative-quiz-heading": "Alternative Quiz",
-                "submit-quiz-button": "Submit Quiz",
-                "pass-message": "You passed the task!",
-                "fail-message": "You need 50% to pass. Score: {{ score|floatformat:0 }}%. Retry the task.",
-                "submission-status": "Your score: {{ score|floatformat:0 }}%",
-                "comments-heading": "Comments",
-                "add-comment-button": "Add Comment",
-                "no-comments": "No comments yet.",
-                "comment-placeholder": "Add a comment...",
-                "back-to-course": "Back to Course",
-                "nav-home": "Home",
-                "nav-courses": "Courses",
-                "nav-chatbot": "Chatbot",
-                "nav-competitions": "Competitions",
-                "nav-performance": "Performance",
-                "nav-about": "About Us",
-                "nav-contact": "Contact Us",
-                "nav-dashboard": "Dashboard",
-                "nav-profile": "Profile",
-                "nav-logout": "Logout",
-                "nav-coins": "Coins:",
-                "nav-login": "Login",
-                "footer-text": "© 2025 Eduvia. All rights reserved."
-            },
-            ar: {
-                "video-title": "{{ video.title }} - إدوفيا",
-                "video-meta-desc": "شاهد {{ video.title }} على إدوفيا. تابع تقدمك، قيّم الفيديو، ارفع ملفات، تفاعل مع المهام، وأضف تعليقات في هذه التجربة التعليمية التفاعلية.",
-                "video-meta-keywords": "{{ video.title }}، إدوفيا، التعلم عبر الإنترنت، فيديو الدورة، تقييم الفيديو، رفع الملفات، المهام، التعليقات",
-                "video-og-title": "{{ video.title }} - إدوفيا",
-                "video-og-desc": "شاهد {{ video.title }} على إدوفيا. تابع تقدمك، قيّم الفيديو، ارفع ملفات، تفاعل مع المهام، وأضف تعليقات في هذه التجربة التعليمية التفاعلية.",
-                "video-twitter-title": "{{ video.title }} - إدوفيا",
-                "video-twitter-desc": "شاهد {{ video.title }} على إدوفيا. تابع تقدمك، قيّم الفيديو، ارفع ملفات، تفاعل مع المهام، وأضف تعليقات في هذه التجربة التعليمية التفاعلية.",
-                "hero-title": "{{ video.title }}",
-                "hero-desc": "عزز تعلمك مع {{ video.title }} على إدوفيا.",
-                "video-card-title": "{{ video.title }}",
-                "no-video-url": "لا يوجد رابط فيديو متاح.",
-                "course-progress-heading": "تقدم الدورة",
-                "rate-video-heading": "قيّم هذا الفيديو",
-                "already-rated": "لقد قيّمت هذا الفيديو بالفعل: {{ user_rating }} نجوم",
-                "submit-rating": "إرسال التقييم",
-                "upload-file-heading": "رفع ملف",
-                "file-label": "اختر ملفًا:",
-                "description-label": "الوصف:",
-                "upload-button": "رفع الملف",
-                "uploaded-files-heading": "الملفات المرفوعة",
-                "uploaded-by": "تم الرفع بواسطة: {{ file.user.username }} {% if file.is_instructor_upload %}(معلم){% else %}(طالب){% endif %}",
-                "uploaded-at": "تاريخ الرفع: {{ file.uploaded_at }}",
-                "no-files": "لا توجد ملفات مرفوعة بعد.",
-                "tasks-heading": "المهام",
-                "submit-task-button": "إرسال المهمة",
-                "no-tasks": "لا توجد مهام متاحة لهذا الفيديو.",
-                "alternative-quiz-heading": "اختبار بديل",
-                "submit-quiz-button": "إرسال الاختبار",
-                "pass-message": "لقد نجحت في المهمة!",
-                "fail-message": "تحتاج إلى 50% للنجاح. النقاط: {{ score|floatformat:0 }}%. أعد المحاولة.",
-                "submission-status": "نقطتك: {{ score|floatformat:0 }}%",
-                "comments-heading": "التعليقات",
-                "add-comment-button": "إضافة تعليق",
-                "no-comments": "لا توجد تعليقات بعد.",
-                "comment-placeholder": "أضف تعليقك هنا...",
-                "back-to-course": "العودة إلى الدورة",
-                "nav-home": "الرئيسية",
-                "nav-courses": "الدورات",
-                "nav-chatbot": "الدردشة الآلية",
-                "nav-competitions": "المسابقات",
-                "nav-performance": "الأداء",
-                "nav-about": "معلومات عنا",
-                "nav-contact": "تواصل معنا",
-                "nav-dashboard": "لوحة التحكم",
-                "nav-profile": "الملف الشخصي",
-                "nav-logout": "تسجيل الخروج",
-                "nav-coins": "النقاط:",
-                "nav-login": "تسجيل الدخول",
-                "footer-text": "© 2025 إدوفيا. جميع الحقوق محفوظة."
-            }
-        };
-
-        function toggleMenu() {
-            const menu = document.querySelector('.menu');
-            menu.classList.toggle('active');
-        }
-
-        // Dark Mode Toggle
-        function toggleDarkMode() {
-            const body = document.body;
-            const toggleIcon = document.querySelector('.dark-mode-toggle i');
-            body.classList.toggle('dark-mode');
-            
-            if (body.classList.contains('dark-mode')) {
-                toggleIcon.classList.remove('fa-moon');
-                toggleIcon.classList.add('fa-sun');
-                localStorage.setItem('theme', 'dark');
-            } else {
-                toggleIcon.classList.remove('fa-sun');
-                toggleIcon.classList.add('fa-moon');
-                localStorage.setItem('theme', 'light');
-            }
-        }
-
-        // Language Toggle
-        function toggleLanguage() {
-            const htmlRoot = document.getElementById('html-root');
-            const currentLang = htmlRoot.getAttribute('lang');
-            const newLang = currentLang === 'en' ? 'ar' : 'en';
-            
-            // Update lang and direction
-            htmlRoot.setAttribute('lang', newLang);
-            htmlRoot.setAttribute('dir', newLang === 'ar' ? 'rtl' : 'ltr');
-            
-            // Update all translatable elements
-            document.querySelectorAll('[data-translate]').forEach(element => {
-                const key = element.getAttribute('data-translate');
-                let text = translations[newLang][key];
-                if (element.tagName.toLowerCase() === 'meta') {
-                    if (element.getAttribute('name') === 'description' || element.getAttribute('name') === 'keywords') {
-                        const videoTitle = element.getAttribute('content').match(/Watch (.*?) on Eduvia/)?.[1] || '{{ video.title }}';
-                        text = translations[newLang][key].replace('{{ video.title }}', videoTitle);
-                        element.setAttribute('content', text);
-                    } else if (element.getAttribute('property')?.startsWith('og:') || element.getAttribute('name')?.startsWith('twitter:')) {
-                        const videoTitle = element.getAttribute('content').match(/(.*?)( - Eduvia|- إدوفيا)/)?.[1] || '{{ video.title }}';
-                        text = translations[newLang][key].replace('{{ video.title }}', videoTitle);
-                        element.setAttribute('content', text);
-                    }
-                } else if (key === 'hero-title' || key === 'video-card-title') {
-                    const videoTitle = element.textContent || '{{ video.title }}';
-                    text = translations[newLang][key].replace('{{ video.title }}', videoTitle);
-                    element.textContent = text;
-                } else if (key === 'hero-desc') {
-                    const videoTitle = element.textContent.match(/with (.*?) on Eduvia/)?.[1] || '{{ video.title }}';
-                    text = translations[newLang][key].replace('{{ video.title }}', videoTitle);
-                    element.textContent = text;
-                } else if (key === 'already-rated') {
-                    const rating = element.textContent.match(/: (\d+) stars/)?.[1] || '{{ user_rating }}';
-                    text = translations[newLang][key].replace('{{ user_rating }}', rating);
-                    element.textContent = text;
-                } else if (key === 'uploaded-by') {
-                    const username = element.textContent.match(/by (.*?) \(/)?.[1] || '{{ file.user.username }}';
-                    const role = element.textContent.includes('(Instructor)') ? '(معلم)' : element.textContent.includes('(Student)') ? '(طالب)' : '{{ file.is_instructor_upload }}';
-                    text = translations[newLang][key].replace('{{ file.user.username }}', username).replace('{% if file.is_instructor_upload %}(معلم){% else %}(طالب){% endif %}', role);
-                    element.textContent = text;
-                } else if (key === 'uploaded-at') {
-                    const date = element.textContent.match(/Uploaded at: (.*)/)?.[1] || '{{ file.uploaded_at }}';
-                    text = translations[newLang][key].replace('{{ file.uploaded_at }}', date);
-                    element.textContent = text;
-                } else if (key === 'submission-status') {
-                    const score = element.textContent.match(/Your score: (\d+)/)?.[1] || '{{ score|floatformat:0 }}';
-                    text = translations[newLang][key].replace('{{ score|floatformat:0 }}', score);
-                    element.textContent = text;
-                } else if (key === 'fail-message') {
-                    const score = element.textContent.match(/Score: (\d+)/)?.[1] || '{{ score|floatformat:0 }}';
-                    text = translations[newLang][key].replace('{{ score|floatformat:0 }}', score);
-                    element.textContent = text;
-                } else {
-                    element.textContent = text;
-                }
-            });
-
-            // Update the title
-            const videoTitle = document.title.match(/(.*?)( - Eduvia|- إدوفيا)/)?.[1] || '{{ video.title }}';
-            document.title = translations[newLang]["video-title"].replace('{{ video.title }}', videoTitle);
-
-            localStorage.setItem('language', newLang);
-        }
-
-        // Apply saved theme and language on page load
-        document.addEventListener('DOMContentLoaded', () => {
-            // Apply Dark Mode
-            const savedTheme = localStorage.getItem('theme');
-            const toggleIcon = document.querySelector('.dark-mode-toggle i');
-            if (savedTheme === 'dark') {
-                document.body.classList.add('dark-mode');
-                toggleIcon.classList.remove('fa-moon');
-                toggleIcon.classList.add('fa-sun');
-            }
-
-            // Apply Language
-            const savedLang = localStorage.getItem('language') || 'en';
-            const htmlRoot = document.getElementById('html-root');
-            htmlRoot.setAttribute('lang', savedLang);
-            htmlRoot.setAttribute('dir', savedLang === 'ar' ? 'rtl' : 'ltr');
-
-            document.querySelectorAll('[data-translate]').forEach(element => {
-                const key = element.getAttribute('data-translate');
-                let text = translations[savedLang][key];
-                if (element.tagName.toLowerCase() === 'meta') {
-                    if (element.getAttribute('name') === 'description' || element.getAttribute('name') === 'keywords') {
-                        const videoTitle = element.getAttribute('content').match(/Watch (.*?) on Eduvia/)?.[1] || '{{ video.title }}';
-                        text = translations[savedLang][key].replace('{{ video.title }}', videoTitle);
-                        element.setAttribute('content', text);
-                    } else if (element.getAttribute('property')?.startsWith('og:') || element.getAttribute('name')?.startsWith('twitter:')) {
-                        const videoTitle = element.getAttribute('content').match(/(.*?)( - Eduvia|- إدوفيا)/)?.[1] || '{{ video.title }}';
-                        text = translations[savedLang][key].replace('{{ video.title }}', videoTitle);
-                        element.setAttribute('content', text);
-                    }
-                } else if (key === 'hero-title' || key === 'video-card-title') {
-                    const videoTitle = element.textContent || '{{ video.title }}';
-                    text = translations[savedLang][key].replace('{{ video.title }}', videoTitle);
-                    element.textContent = text;
-                } else if (key === 'hero-desc') {
-                    const videoTitle = element.textContent.match(/with (.*?) on Eduvia/)?.[1] || '{{ video.title }}';
-                    text = translations[savedLang][key].replace('{{ video.title }}', videoTitle);
-                    element.textContent = text;
-                } else if (key === 'already-rated') {
-                    const rating = element.textContent.match(/: (\d+) stars/)?.[1] || '{{ user_rating }}';
-                    text = translations[savedLang][key].replace('{{ user_rating }}', rating);
-                    element.textContent = text;
-                } else if (key === 'uploaded-by') {
-                    const username = element.textContent.match(/by (.*?) \(/)?.[1] || '{{ file.user.username }}';
-                    const role = element.textContent.includes('(Instructor)') ? '(معلم)' : element.textContent.includes('(Student)') ? '(طالب)' : '{{ file.is_instructor_upload }}';
-                    text = translations[savedLang][key].replace('{{ file.user.username }}', username).replace('{% if file.is_instructor_upload %}(معلم){% else %}(طالب){% endif %}', role);
-                    element.textContent = text;
-                } else if (key === 'uploaded-at') {
-                    const date = element.textContent.match(/Uploaded at: (.*)/)?.[1] || '{{ file.uploaded_at }}';
-                    text = translations[savedLang][key].replace('{{ file.uploaded_at }}', date);
-                    element.textContent = text;
-                } else if (key === 'submission-status') {
-                    const score = element.textContent.match(/Your score: (\d+)/)?.[1] || '{{ score|floatformat:0 }}';
-                    text = translations[savedLang][key].replace('{{ score|floatformat:0 }}', score);
-                    element.textContent = text;
-                } else if (key === 'fail-message') {
-                    const score = element.textContent.match(/Score: (\d+)/)?.[1] || '{{ score|floatformat:0 }}';
-                    text = translations[savedLang][key].replace('{{ score|floatformat:0 }}', score);
-                    element.textContent = text;
-                } else {
-                    element.textContent = text;
-                }
-            });
-
-            // Set the title on page load
-            const videoTitle = document.title.match(/(.*?)( - Eduvia|- إدوفيا)/)?.[1] || '{{ video.title }}';
-            document.title = translations[savedLang]["video-title"].replace('{{ video.title }}', videoTitle);
-        });
-    </script>
-</body>
-</html>
+{% block extra_js %}
+<script>
+(() => {
+  const root = document.querySelector('.watch-video');
+  const button = root.querySelector('[data-theme-toggle]');
+  const apply = theme => {
+    root.dataset.theme = theme;
+    button.setAttribute('aria-pressed', String(theme === 'light'));
+    button.querySelector('i').className = theme === 'light' ? 'fas fa-moon' : 'fas fa-sun';
+  };
+  let saved;
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+  apply(saved === 'light' ? 'light' : 'dark');
+  button.addEventListener('click', () => {
+    const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+    apply(next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+  });
+})();
+</script>
+{% endblock %}
