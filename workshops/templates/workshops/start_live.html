@@ -1,22 +1,16 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en" dir="ltr" id="html-root" data-theme="dark">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Start Live — {{ session.title }} | Eduvia</title>
-<meta name="description" content="Start the live session '{{ session.title }}' on Eduvia to engage with learners in real-time.">
-<link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+{% extends "base.html" %}
+{% load static i18n %}
 
+{% block title %}Start Live — {{ session.title }} | Eduvia{% endblock %}
+
+{% block extra_css %}
 <style>
 /* ═══════════════════════════════════════════════════════════════════════
    DESIGN SYSTEM — "Obsidian Academy"
    ═══════════════════════════════════════════════════════════════════════ */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+.grp *, .grp *::before, .grp *::after { box-sizing: border-box; }
 
-:root {
+.grp {
   --bg-base:     #080b14;
   --bg-panel:    #0d1120;
   --bg-card:     #131929;
@@ -62,7 +56,7 @@
   --font-arabic:  'Cairo', sans-serif;
 }
 
-[data-theme="light"] {
+.grp[data-theme="light"] {
   --bg-base:     #f4f6fc;
   --bg-panel:    #ffffff;
   --bg-card:     #f8faff;
@@ -77,25 +71,23 @@
   --glow:        0 0 40px rgba(139,92,246,.08);
 }
 
-html { scroll-behavior: smooth; }
 
-body {
+
+.grp {
   font-family: var(--font-body);
   background: var(--bg-base);
   color: var(--text-p);
-  min-height: 100vh;
-  overflow-x: hidden;
   transition: background .35s, color .35s;
 }
 
-[lang="ar"] body,
-[lang="ar"] * { font-family: var(--font-arabic), sans-serif !important; }
-[lang="ar"] { direction: rtl; }
+[lang="ar"] .grp { font-family: var(--font-arabic), sans-serif !important; }
+[lang="ar"] .grp *:not([class*="fa-"]) { font-family: var(--font-arabic), sans-serif !important; }
 
-::-webkit-scrollbar { width: 5px; }
-::-webkit-scrollbar-track { background: var(--bg-base); }
-::-webkit-scrollbar-thumb { background: var(--bg-card-2); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+.grp ::-webkit-scrollbar { width: 5px; }
+.grp ::-webkit-scrollbar-track { background: var(--bg-base); }
+.grp ::-webkit-scrollbar-thumb { background: var(--bg-card-2); border-radius: 99px; }
+.grp ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
 /* ═══ TOPBAR ════════════════════════════════════════════════════════════ */
 .topbar {
@@ -165,8 +157,8 @@ body {
                     linear-gradient(90deg, var(--border) 1px, transparent 1px);
   background-size: 40px 40px;
 }
-[data-theme="light"] .hero { background: linear-gradient(160deg, #eef2fc 0%, #ede8ff 50%, #eef2fc 100%); }
-[data-theme="light"] .hero::before { background: radial-gradient(ellipse 60% 50% at 50% 60%, rgba(139,92,246,.12) 0%, transparent 70%); }
+.grp[data-theme="light"] .hero { background: linear-gradient(160deg, #eef2fc 0%, #ede8ff 50%, #eef2fc 100%); }
+.grp[data-theme="light"] .hero::before { background: radial-gradient(ellipse 60% 50% at 50% 60%, rgba(139,92,246,.12) 0%, transparent 70%); }
 
 .hero-inner {
   position: relative; z-index: 1;
@@ -470,61 +462,10 @@ body {
   .page-body { padding: 28px 14px 60px; }
 }
 </style>
-</head>
-<body>
+{% endblock %}
 
-{# ── TOPBAR ───────────────────────────────────────────────────────────────── #}
-<header class="topbar">
-  <a href="/" class="topbar-logo">Eduvia</a>
-  <div class="topbar-sep"></div>
-  <span class="topbar-course">{{ session.title }}</span>
-
-  <div class="topbar-actions">
-    <button class="ctrl-btn" onclick="toggleTheme()" title="Toggle theme">
-      <i class="fas fa-moon" id="theme-icon"></i>
-    </button>
-    <button class="ctrl-btn" onclick="toggleLang()" title="Toggle language">
-      <i class="fas fa-globe"></i>
-    </button>
-    <a href="/" class="tb-btn tb-btn-ghost">
-      <i class="fas fa-home"></i>
-      <span data-i18n="home">Home</span>
-    </a>
-    <a href="/courses/" class="tb-btn tb-btn-ghost">
-      <i class="fas fa-book-open"></i>
-      <span data-i18n="courses">Courses</span>
-    </a>
-    {% if user.is_authenticated %}
-      {% if user.is_superuser or user.courses_profile and user.courses_profile.role == 'instructor' %}
-        <a href="{% url 'courses:instructor_dashboard' %}" class="tb-btn tb-btn-ghost">
-          <i class="fas fa-tachometer-alt"></i>
-          <span data-i18n="dashboard">Dashboard</span>
-        </a>
-      {% endif %}
-      <a href="/accounts/profile/" class="tb-btn tb-btn-ghost">
-        <i class="fas fa-user"></i>
-        <span data-i18n="profile">Profile</span>
-      </a>
-      {% if user.courses_profile %}
-        <span class="tb-btn tb-btn-ghost" style="cursor:default; gap:5px;">
-          <i class="fas fa-coins" style="color:var(--gold-400);"></i>
-          {{ user.courses_profile.coins|default:0 }}
-        </span>
-      {% endif %}
-      <a href="/accounts/logout/" class="tb-btn tb-btn-danger">
-        <i class="fas fa-sign-out-alt"></i>
-        <span data-i18n="logout">Logout</span>
-      </a>
-    {% else %}
-      <a href="/accounts/register/" class="tb-btn tb-btn-accent">
-        <i class="fas fa-sign-in-alt"></i>
-        <span data-i18n="login">Login</span>
-      </a>
-    {% endif %}
-  </div>
-</header>
-
-{# ── HERO ─────────────────────────────────────────────────────────────────── #}
+{% block content %}
+<div class="grp">
 <section class="hero">
   <div class="hero-grid"></div>
   <div class="hero-inner">
@@ -689,22 +630,11 @@ body {
 
   </div>{# /page-inner #}
 </div>{# /page-body #}
-
-{# ── FOOTER ───────────────────────────────────────────────────────────────── #}
-<footer class="site-footer">
-  <span>
-    <i class="fas fa-shield-alt" style="color:var(--accent);"></i>
-    <span data-i18n="footer_copy">© 2025 Eduvia. All rights reserved.</span>
-  </span>
-  <span style="color:var(--border);">|</span>
-  <span>
-    <i class="fas fa-heart" style="color:var(--rose-400);"></i>
-    <span data-i18n="footer_made">Made with passion for learning</span>
-  </span>
-</footer>
-
 <div class="toast-wrap" id="toast-wrap"></div>
+</div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
 /* ── i18n ── */
 const I18N = {
@@ -747,9 +677,10 @@ let currentLang = localStorage.getItem('lang') || 'en';
 
 function applyLang(lang) {
   currentLang = lang;
-  const root = document.getElementById('html-root');
-  root.setAttribute('lang', lang);
-  root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+  // اللغة والاتجاه مسؤولية الـ base shell. القاموس ده بيشتغل بس لو نفس
+  // لغة المستند، وإلا كان بيقلب نصوص صفحة عربية لإنجليزي.
+  const docLang = (document.documentElement.getAttribute('lang') || 'ar').slice(0, 2);
+  if (lang !== docLang) return;
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
     if (I18N[lang] && I18N[lang][key]) el.textContent = I18N[lang][key];
@@ -759,16 +690,21 @@ function applyLang(lang) {
 function toggleLang() { applyLang(currentLang === 'en' ? 'ar' : 'en'); }
 
 function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  document.getElementById('theme-icon').className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+  // الثيم بقى خاص بالصفحة، مش بالمستند كله — الـ shell بيملك html.
+  const root = document.querySelector('.grp');
+  if (root) root.setAttribute('data-theme', theme);
+  const icon = document.getElementById('theme-icon');
+  if (icon) icon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
   localStorage.setItem('theme', theme);
 }
 function toggleTheme() {
-  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  const r = document.querySelector('.grp');
+  applyTheme((r && r.getAttribute('data-theme')) === 'dark' ? 'light' : 'dark');
 }
 
 function toast(msg, type = 'info', dur = 3200) {
   const wrap = document.getElementById('toast-wrap');
+  if (!wrap) return;
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
   const icons = { success:'fa-check-circle', error:'fa-exclamation-circle', info:'fa-info-circle' };
@@ -782,5 +718,4 @@ document.addEventListener('DOMContentLoaded', () => {
   applyLang(localStorage.getItem('lang') || 'en');
 });
 </script>
-</body>
-</html>
+{% endblock %}
