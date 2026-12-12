@@ -100,3 +100,97 @@ class NotificationTests(TestCase):
         self.client.logout()
         response = self.client.get(reverse('notifications:inbox'))
         self.assertEqual(response.status_code, 302)
+
+
+from unittest import mock
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.test import RequestFactory, TestCase
+
+from .models import Notification, NotificationPreference
+from .services import notify, notify_many, update_preferences
+from .views import notification_preferences
+
+
+class NotificationEmailTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username='mail_user', email='mail_user@example.com', password='pass12345',
+        )
+        self.kinds = {
+            Notification.Kind.LIVE: 'email_live',
+            Notification.Kind.ASSIGNMENT: 'email_assignment',
+            Notification.Kind.PAYMENT: 'email_payment',
+            Notification.Kind.SUBSCRIPTION: 'email_subscription',
+        }
+
+    def _notify(self, kind, user=None):
+        with self.captureOnCommitCallbacks(execute=True):
+            return notify(user or self.user, kind, 'Test title', body='Test body', url='/x/')
+
+    def test_tasks_are_eager_in_tests(self):
+        self.assertTrue(settings.CELERY_TASK_ALWAYS_EAGER)
+
+    def test_enabled_kinds_send_html_and_text(self):
+
+        for kind in self.kinds:
+            with self.subTest(kind=kind):
+                mail.outbox.clear()
+                self._notify(kind)
+                self.assertEqual(len(mail.outbox), 1)
+                message = mail.outbox[0]
+                self.assertEqual(message.to, [self.user.email])
+                self.assertEqual(message.subject, 'Test title')
+                self.assertIn('/x/', message.body)
+                self.assertEqual(message.alternatives[0][1], 'text/html')
+                self.assertIn('Test body', message.alternatives[0][0])
+
+    def test_disabled_preference_blocks_email_only(self):
+        preference = NotificationPreference.objects.create(user=self.user)
+        for kind, field in self.kinds.items():
+            with self.subTest(kind=kind):
+                setattr(preference, field, False)
+                preference.save()
+                self._notify(kind)
+                self.assertEqual(len(mail.outbox), 0)
+                self.assertTrue(Notification.objects.filter(user=self.user, kind=kind).exists())
+
+    def test_system_kind_sends_no_email(self):
+        self._notify(Notification.Kind.SYSTEM)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_user_without_email_is_skipped(self):
+        other = get_user_model().objects.create_user(
+            username='no_mail', email='', password='pass12345',
+        )
+        self._notify(Notification.Kind.LIVE, user=other)
+        self.assertEqual(len(mail.outbox), 0)
+
+
+    def test_notify_many_respects_each_preference(self):
+        other = get_user_model().objects.create_user(
+            username='muted', email='muted@example.com', password='pass12345',
+        )
+        NotificationPreference.objects.create(user=other, email_live=False)
+        with self.captureOnCommitCallbacks(execute=True):
+            notify_many([self.user, other, self.user], Notification.Kind.LIVE, 'Live now')
+        self.assertEqual([m.to for m in mail.outbox], [[self.user.email]])
+
+    def test_update_preferences(self):
+        preference = update_preferences(self.user, {'email_live': 'on'})
+        self.assertTrue(preference.email_live)
+        self.assertFalse(preference.email_assignment)
+        self.assertFalse(preference.email_payment)
+        self.assertFalse(preference.email_subscription)
+
+    def test_preferences_view_saves_post(self):
+        request = RequestFactory().post('/preferences/', {'email_payment': 'on'})
+        request.user = self.user
+        request._messages = mock.Mock()
+        response = notification_preferences(request)
+        self.assertEqual(response.status_code, 302)
+        preference = NotificationPreference.objects.get(user=self.user)
+        self.assertTrue(preference.email_payment)
+        self.assertFalse(preference.email_live)

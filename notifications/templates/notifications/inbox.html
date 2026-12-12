@@ -72,5 +72,28 @@
     </nav>
     {% endif %}
 </main>
+<section>
+  <h2>Email preferences</h2>
+  <form method="post" action="preferences/">
+    {% csrf_token %}
+    <label>
+      <input type="checkbox" name="email_live" {% if not request.user.notification_preference or request.user.notification_preference.email_live %}checked{% endif %}>
+      Live sessions
+    </label>
+    <label>
+      <input type="checkbox" name="email_assignment" {% if not request.user.notification_preference or request.user.notification_preference.email_assignment %}checked{% endif %}>
+      Assignments
+    </label>
+    <label>
+      <input type="checkbox" name="email_payment" {% if not request.user.notification_preference or request.user.notification_preference.email_payment %}checked{% endif %}>
+      Payments
+    </label>
+    <label>
+      <input type="checkbox" name="email_subscription" {% if not request.user.notification_preference or request.user.notification_preference.email_subscription %}checked{% endif %}>
+      Subscription reminders
+    </label>
+    <button type="submit">Save</button>
+  </form>
+</section>
 </body>
 </html>

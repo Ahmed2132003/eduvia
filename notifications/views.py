@@ -59,3 +59,19 @@ def mark_all_read(request):
 @require_GET
 def unread_count(request):
     return render(request, 'notifications/_bell.html')
+
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect
+from django.views.decorators.http import require_POST
+
+from .services import update_preferences
+
+
+@login_required
+@require_POST
+def notification_preferences(request):
+    update_preferences(request.user, request.POST)
+    messages.success(request, 'Email preferences saved.')
+    return redirect('../')

@@ -9,7 +9,7 @@ class Notification(models.Model):
         LIVE = 'live', 'Live'
         ASSIGNMENT = 'assignment', 'Assignment'
         PAYMENT = 'payment', 'Payment'
-
+        SUBSCRIPTION = 'subscription', 'Subscription'
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -27,6 +27,20 @@ class Notification(models.Model):
         indexes = [
             models.Index(fields=['user', 'is_read'], name='notif_user_read_idx'),
         ]
-
     def __str__(self):
         return f'{self.user} - {self.title}'
+
+
+class NotificationPreference(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='notification_preference',
+    )
+    email_live = models.BooleanField(default=True)
+    email_assignment = models.BooleanField(default=True)
+    email_payment = models.BooleanField(default=True)
+    email_subscription = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f'{self.user} - preferences'
