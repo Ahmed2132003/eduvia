@@ -1,12 +1,15 @@
-<!DOCTYPE html>
-<html lang="ar">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>خطأ</title>
-</head>
-<body>
-    <h1>حدث خطأ</h1>
-    <p>{{ message }}</p>
-</body>
-</html>
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Error" %} | Eduvia{% endblock %}
+
+{% block extra_css %}{% include 'courses/_e23_style.html' %}{% endblock %}
+
+{% block content %}
+<div class="e23 e23--narrow">
+    <section class="e23-card" role="alert">
+        <h1>{% trans "Something went wrong" %}</h1>
+        <p dir="auto">{{ message }}</p>
+    </section>
+</div>
+{% endblock %}
