@@ -334,3 +334,128 @@ class EnrollCourseRoutingTests(TestCase):
         self.assertEqual(payment.status, Payment.Status.PENDING)
         self.assertEqual(payment.paymob_order_id, '777')
         self.assertEqual(payment.object_id, str(course.id))
+
+
+import hashlib
+import hmac
+import json
+from decimal import Decimal
+from unittest.mock import patch
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from payments import paymob
+from payments.models import Payment, PaymentEvent
+
+
+def _fake_fulfill(payment):
+    payment.status = Payment.Status.PAID
+    payment.save()
+    return True
+
+
+@override_settings(PAYMOB_HMAC_SECRET='test-webhook-secret')
+class PaymobWebhookTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(
+            username='webhook_student',
+            email='webhook_student@example.com',
+            password='pass12345',
+        )
+        self.payment = Payment.objects.create(
+            user=self.user,
+
+            amount=Decimal('100.00'),
+            purpose=Payment.Purpose.COURSE,
+            object_id='1',
+            paymob_order_id='9001',
+        )
+        self.url = reverse('payments:paymob_webhook')
+
+    def _payload(self, transaction_id='555', success=True, pending=False):
+        obj = {}
+        for field in paymob.HMAC_FIELDS:
+            if '.' in field:
+                parent, child = field.split('.', 1)
+                obj.setdefault(parent, {})[child] = 'x'
+            else:
+                obj[field] = 'x'
+        obj['order'] = {'id': 9001}
+        obj['id'] = int(transaction_id)
+        obj['amount_cents'] = 10000
+        obj['success'] = success
+        obj['pending'] = pending
+        return {'type': 'TRANSACTION', 'obj': obj}
+
+    def _sign(self, payload):
+        obj = payload['obj']
+        message = ''.join(paymob._hmac_value(obj, f) for f in paymob.HMAC_FIELDS)
+        return hmac.new(
+            settings.PAYMOB_HMAC_SECRET.encode(),
+            message.encode(),
+            hashlib.sha512,
+        ).hexdigest()
+
+    def _post(self, payload, hmac_value):
+
+        return self.client.post(
+            f'{self.url}?hmac={hmac_value}',
+            data=json.dumps(payload),
+            content_type='application/json',
+        )
+
+    def test_invalid_hmac_returns_400_and_changes_nothing(self):
+        with patch('payments.views.fulfill_payment') as fulfill:
+            response = self._post(self._payload(), 'bad-hmac')
+        self.assertEqual(response.status_code, 400)
+        fulfill.assert_not_called()
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.status, Payment.Status.PENDING)
+        self.assertEqual(PaymentEvent.objects.count(), 0)
+
+    def test_valid_hmac_marks_payment_paid_and_event_processed(self):
+        payload = self._payload()
+        with patch('payments.views.fulfill_payment', side_effect=_fake_fulfill):
+            response = self._post(payload, self._sign(payload))
+        self.assertEqual(response.status_code, 200)
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.status, Payment.Status.PAID)
+        self.assertEqual(self.payment.paymob_transaction_id, '555')
+        event = PaymentEvent.objects.get()
+        self.assertTrue(event.processed)
+        self.assertEqual(event.payment_id, self.payment.id)
+        self.assertEqual(event.error, '')
+
+    def test_same_event_twice_fulfills_once(self):
+        payload = self._payload()
+        signature = self._sign(payload)
+        with patch('payments.views.fulfill_payment', side_effect=_fake_fulfill) as fulfill:
+
+            first = self._post(payload, signature)
+            second = self._post(payload, signature)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(fulfill.call_count, 1)
+        self.assertEqual(PaymentEvent.objects.count(), 2)
+        self.assertEqual(PaymentEvent.objects.filter(processed=True).count(), 1)
+
+    def test_processing_error_is_logged_and_returns_200(self):
+        payload = self._payload()
+        with patch(
+            'payments.views.fulfill_payment', side_effect=RuntimeError('boom')
+        ):
+            response = self._post(payload, self._sign(payload))
+        self.assertEqual(response.status_code, 200)
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.status, Payment.Status.PENDING)
+        event = PaymentEvent.objects.get()
+        self.assertFalse(event.processed)
+        self.assertIn('boom', event.error)
+
+    def test_get_not_allowed(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 405)

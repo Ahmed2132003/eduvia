@@ -43,3 +43,25 @@ class Payment(models.Model):
 
     def __str__(self):
         return f'{self.id} - {self.amount} {self.currency} ({self.status})'
+
+
+class PaymentEvent(models.Model):
+    # سجل لكل ويبهوك وصل من Paymob بعد التحقق من الـ HMAC
+    payment = models.ForeignKey(
+        Payment,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='events',
+    )
+    event_type = models.CharField(max_length=50)
+    payload = models.JSONField(default=dict, blank=True)
+    received_at = models.DateTimeField(auto_now_add=True)
+    processed = models.BooleanField(default=False)
+    error = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['-received_at']
+
+    def __str__(self):
+        return f'{self.event_type} @ {self.received_at:%Y-%m-%d %H:%M:%S}'

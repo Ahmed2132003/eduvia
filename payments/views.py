@@ -1,6 +1,8 @@
+
 import hashlib
 import hmac
 import json
+import logging
 
 from django.conf import settings
 from django.contrib import messages
@@ -8,15 +10,18 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.html import format_html
 from django.utils.text import slugify
+from django.utils.html import format_html
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 
 from courses.models import Course
-from marketplace.models import Enrollment
 
 from . import paymob
-from .models import Payment
+from .models import Payment, PaymentEvent
+from marketplace.models import Enrollment
+
+logger = logging.getLogger(__name__)
 
 
 def _details_url(course):
@@ -86,6 +91,31 @@ def _credit_instructor(payment, course, transaction_id):
         amount=payment.amount,
         reference=str(transaction_id),
     )
+
+
+def fulfill_payment(payment):
+    # التنفيذ المشترك بين الـ callback والـ webhook، لازم يتنادى جوه transaction.atomic
+    course = Course.objects.filter(id=payment.object_id).first()
+    if course is None:
+        return False
+    transaction_id = payment.paymob_transaction_id
+    payment.status = Payment.Status.PAID
+    payment.save()
+    enrollment, created = Enrollment.objects.get_or_create(
+        student=payment.user,
+        course=course,
+        defaults={
+            'source': Enrollment.Source.PAYMOB,
+            'payment_reference': transaction_id,
+        },
+    )
+    if not created and not enrollment.is_active:
+        enrollment.is_active = True
+        enrollment.source = Enrollment.Source.PAYMOB
+        enrollment.payment_reference = transaction_id
+        enrollment.save()
+    _credit_instructor(payment, course, transaction_id)
+    return True
 
 
 def _finish(request, template, payment=None, course=None):
@@ -193,30 +223,82 @@ def course_payment_callback(request):
 
         if is_pending:
             return _finish(request, 'accounts/payment_failure.html', payment, course)
-
         payment.raw_response = raw
-
         payment.paymob_transaction_id = transaction_id
-
-        if is_success and course is not None:
-            payment.status = Payment.Status.PAID
-            payment.save()
-            enrollment, created = Enrollment.objects.get_or_create(
-                student=payment.user,
-                course=course,
-                defaults={
-                    'source': Enrollment.Source.PAYMOB,
-                    'payment_reference': transaction_id,
-                },
-            )
-            if not created and not enrollment.is_active:
-                enrollment.is_active = True
-                enrollment.source = Enrollment.Source.PAYMOB
-                enrollment.payment_reference = transaction_id
-                enrollment.save()
-            _credit_instructor(payment, course, transaction_id)
+        if is_success and fulfill_payment(payment):
             return _finish(request, 'accounts/payment_success.html', payment, course)
-
         payment.status = Payment.Status.FAILED
         payment.save()
         return _finish(request, 'accounts/payment_failure.html', payment, course)
+
+
+def _process_paymob_event(event, obj):
+    order = obj.get('order')
+    order_id = str(order.get('id') if isinstance(order, dict) else order or '')
+    transaction_id = str(obj.get('id', ''))
+    amount_cents = str(obj.get('amount_cents', ''))
+    is_success = obj.get('success') in (True, 'true')
+    is_pending = obj.get('pending') in (True, 'true')
+    with transaction.atomic():
+        payment = (
+            Payment.objects.select_for_update()
+            .filter(paymob_order_id=order_id, purpose=Payment.Purpose.COURSE)
+            .first()
+        )
+        if payment is None:
+            raise ValueError(f'No course payment found for order {order_id}')
+        PaymentEvent.objects.filter(pk=event.pk).update(payment=payment)
+        # حدث متكرر على دفعة اتدفعت قبل كده: مفيش أي تنفيذ
+        if payment.status == Payment.Status.PAID:
+            return
+        if amount_cents != str(paymob.amount_to_cents(payment.amount)):
+            raise ValueError(
+
+                f'Amount mismatch for payment {payment.id}: got {amount_cents}'
+            )
+        if is_pending:
+            return
+        payment.raw_response = obj
+        payment.paymob_transaction_id = transaction_id
+        if is_success and fulfill_payment(payment):
+            PaymentEvent.objects.filter(pk=event.pk).update(processed=True)
+            return
+        payment.status = Payment.Status.FAILED
+        payment.save()
+        PaymentEvent.objects.filter(pk=event.pk).update(
+            processed=True,
+            error='' if not is_success else 'Course not found for a successful payment',
+        )
+
+
+@csrf_exempt
+@require_POST
+def paymob_webhook(request):
+    try:
+        payload = json.loads(request.body.decode('utf-8') or '{}')
+    except (ValueError, UnicodeDecodeError):
+        return HttpResponseBadRequest()
+    if not isinstance(payload, dict):
+        return HttpResponseBadRequest()
+    received_hmac = request.GET.get('hmac') or payload.get('hmac', '')
+    if not paymob.verify_hmac(payload, received_hmac):
+        logger.warning('Paymob webhook rejected: invalid HMAC')
+        return HttpResponseBadRequest()
+    obj = payload.get('obj') if isinstance(payload.get('obj'), dict) else {}
+    event = None
+
+    try:
+        event = PaymentEvent.objects.create(
+            event_type=str(payload.get('type') or 'UNKNOWN')[:50],
+            payload=payload,
+        )
+        _process_paymob_event(event, obj)
+    except Exception as exc:
+        # بنرجع 200 عشان Paymob ميعملش retry لا نهائي، والخطأ متسجل في الحدث
+        logger.exception(
+            'Paymob webhook processing failed (event=%s)',
+            event.pk if event else None,
+        )
+        if event is not None:
+            PaymentEvent.objects.filter(pk=event.pk).update(error=str(exc))
+    return HttpResponse(status=200)
