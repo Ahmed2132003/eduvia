@@ -612,6 +612,8 @@ body:has(.watch-video) .shared-site-footer :is(.footer-links,.footer-socials) a 
 .watch-video { display:flow-root; background:var(--background-gradient); color:var(--text-color); }
 .watch-video :is(textarea,select,input) { max-inline-size:100%; }
 .watch-video .star-rating { direction:ltr; }
+.watch-video:not([data-theme="light"]) :is(.upload-form,.comment-form) textarea { background:var(--task-question-bg); color:var(--academy-text); font:inherit; }
+.watch-video .upload-form textarea { width:100%; }
 .watch-video .video-card { text-align:start; }
 .watch-video .video-card > h1 { text-align:start; }
 .watch-video .watch-video__player { width:100%; aspect-ratio:16 / 9; background:var(--task-question-bg); margin-block:12px; border:1px solid var(--input-border); border-radius:12px; overflow:hidden; display:grid; place-items:center; }
@@ -620,6 +622,13 @@ body:has(.watch-video) .shared-site-footer :is(.footer-links,.footer-socials) a 
 .watch-video .watch-video__fallback { margin-block-end:16px; font-size:13px; }
 .watch-video .watch-video__fallback a { color:var(--link-color); text-decoration:underline; }
 .watch-video__toolbar { max-width:800px; padding:12px 20px; margin-inline:auto; display:flex; justify-content:flex-end; }
+.watch-video__progress-label { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.watch-video__progress-label bdi { color:var(--card-secondary-text); }
+.watch-video .watch-video__file-picker { position:relative; display:flex; align-self:stretch; align-items:center; flex-wrap:wrap; gap:8px 12px; text-align:start; }
+.watch-video .watch-video__file-picker input { position:absolute; inline-size:1px; block-size:1px; margin:0; padding:0; clip-path:inset(50%); }
+.watch-video .watch-video__file-picker label { display:inline-flex; margin:0; padding:7px 12px; border:1px solid var(--input-border); border-radius:8px; background:var(--task-container-bg); cursor:pointer; }
+.watch-video .watch-video__file-picker input:focus-visible + label { outline:2px solid var(--input-focus-border); outline-offset:2px; }
+.watch-video .watch-video__file-picker bdi { color:var(--card-secondary-text); overflow-wrap:anywhere; }
 .watch-video__theme { cursor:pointer; min-width:36px; min-height:36px; padding:8px 12px; border:1px solid var(--input-border); border-radius:10px; background:var(--card-bg); color:var(--card-text); }
 
 </style>
@@ -657,7 +666,7 @@ body:has(.watch-video) .shared-site-footer :is(.footer-links,.footer-socials) a 
 {% endif %}
             <p class="description"><bdi>{{ video.description }}</bdi></p>
             
-            <h3 dir="auto">{% trans "Course Progress" %}</h3>
+            <div class="watch-video__progress-label"><h3>{% trans "Course Progress" %}</h3><bdi dir="ltr">{{ completed_videos_count }} / {{ total_videos_count }}</bdi></div>
             <progress value="{{ completed_videos_count }}" max="{{ total_videos_count }}" aria-label="{% trans 'Course Progress' %}"></progress>
 
             <h3 dir="auto">{% trans "Rate this Video" %}</h3>
@@ -686,8 +695,11 @@ body:has(.watch-video) .shared-site-footer :is(.footer-links,.footer-socials) a 
             <form method="post" enctype="multipart/form-data" action="{% url 'courses:watch_video' course_id=course.id course_slug=slugified_course_title video_id=video.id video_slug=slugified_video_title %}" class="upload-form">
                 {% csrf_token %}
                 <input type="hidden" name="upload_file" value="true">
-                <label for="file" dir="auto">{% trans "Choose a file:" %}</label>
-                <input type="file" id="file" name="file" required>
+                <div class="watch-video__file-picker">
+                    <input type="file" id="file" name="file" required aria-describedby="watch-file-name">
+                    <label for="file">{% trans "Choose a file" %}</label>
+                    <bdi id="watch-file-name" role="status" data-empty="{% trans 'No file selected' %}">{% trans "No file selected" %}</bdi>
+                </div>
                 <label for="description" dir="auto">{% trans "Description:" %}</label>
                 <textarea id="description" name="description" rows="4" placeholder="{% trans 'Enter file description...' %}" dir="auto"></textarea>
                 <button type="submit" class="action-button">{% trans "Upload File" %}</button>
@@ -827,6 +839,13 @@ body:has(.watch-video) .shared-site-footer :is(.footer-links,.footer-socials) a 
 (() => {
   const root = document.querySelector('.watch-video');
   const button = root.querySelector('[data-theme-toggle]');
+  const file = root.querySelector('#file');
+  const fileName = root.querySelector('#watch-file-name');
+  if (file && fileName) {
+    const showFile = () => { fileName.textContent = file.files[0]?.name || fileName.dataset.empty; };
+    file.addEventListener('change', showFile);
+    showFile();
+  }
   const apply = theme => {
     root.dataset.theme = theme;
     button.setAttribute('aria-pressed', String(theme === 'light'));
