@@ -77,50 +77,51 @@
   <section class="e23-card">
     <h2><i class="fas fa-edit" aria-hidden="true"></i> {% trans "Edit Course" %}</h2>
     <p>{% trans "Update the fields below and save your changes" %}</p>
-    {% if course.is_finished %}
-      <span class="finish-status-pill on"><i class="fas fa-flag-checkered" aria-hidden="true"></i> {% trans "Finished" %}</span>
-    {% else %}
-      <span class="finish-status-pill off"><i class="fas fa-clock" aria-hidden="true"></i> {% trans "Ongoing" %}</span>
-    {% endif %}
-
     <form method="post" enctype="multipart/form-data" id="course-edit-form">
       {% csrf_token %}
       {{ form.non_field_errors }}
       {% for hidden in form.hidden_fields %}{{ hidden.errors }}{{ hidden }}{% endfor %}
 
       {% for field in form.visible_fields %}
-        {% if field.name != "is_finished" %}
+        {% if field.name == "title" or field.name == "description" or field.name == "category" %}
         <div class="e23-field">
-          {% if field.name == "image_type" %}<span class="e23-label" id="image-source-heading">{% else %}<label for="{{ field.id_for_label }}">{% endif %}
+          <label for="{{ field.id_for_label }}">
             {% if field.name == "title" %}{% trans "Course Title" %}
             {% elif field.name == "description" %}{% trans "Description" %}
-            {% elif field.name == "category" %}{% trans "Category" %}
-            {% elif field.name == "image" %}{% trans "Image URL" %}
-            {% elif field.name == "image_file" %}{% trans "Upload Image File" %}
-            {% elif field.name == "image_type" %}{% trans "Image Source" %}
-            {% else %}{{ field.label }}{% endif %}
-          {% if field.name == "image_type" %}</span>{% else %}</label>{% endif %}
+            {% else %}{% trans "Category" %}{% endif %}
+          </label>
           {% if field.name == "category" %}
           <select name="{{ field.html_name }}" id="{{ field.id_for_label }}"{% if field.errors %} aria-invalid="true"{% endif %}>
             {% for val, display in field.field.choices %}<option value="{{ val }}"{% if field.value == val %} selected{% endif %}>{% trans display %}</option>{% endfor %}
           </select>
-          {% elif field.name == "image" %}
-          <input type="url" name="{{ field.html_name }}" id="{{ field.id_for_label }}" maxlength="500" value="{{ field.value|default:'' }}" placeholder="{% trans 'Enter image URL' %}"{% if field.errors %} aria-invalid="true"{% endif %}>
-          {% elif field.name == "image_type" %}
-          <div class="e23-radios" role="group" aria-labelledby="image-source-heading">
-            {% for val, display in field.field.choices %}
-            <label for="id_image_type_{{ forloop.counter0 }}">
-              <input type="radio" name="{{ field.html_name }}" value="{{ val }}" id="id_image_type_{{ forloop.counter0 }}"{% if field.value == val %} checked{% endif %}>
-              {% trans display %}
-            </label>
-            {% endfor %}
-          </div>
           {% else %}{{ field }}{% endif %}
-          {% if field.help_text %}<p class="e23-help">{{ field.help_text }}</p>{% endif %}
           {{ field.errors }}
         </div>
         {% endif %}
       {% endfor %}
+
+      {% with mode=form.image_type.value %}
+      <fieldset class="e23-field">
+        <legend>{% trans "Course Image" %}</legend>
+        <input type="hidden" name="image_type" id="edit-image-type" value="{% if mode == 'upload' or form.image_file.errors %}upload{% else %}url{% endif %}">
+        <div class="img-toggle-wrap" role="group" aria-label="{% trans 'Image source' %}">
+          <button type="button" class="e23-btn img-toggle-btn{% if mode != 'upload' and not form.image_file.errors %} active{% endif %}" id="edit-btn-url" aria-controls="edit-panel-url" aria-pressed="{% if mode != 'upload' and not form.image_file.errors %}true{% else %}false{% endif %}" data-mode="url">{% trans "Image URL" %}</button>
+          <button type="button" class="e23-btn img-toggle-btn{% if mode == 'upload' or form.image_file.errors %} active{% endif %}" id="edit-btn-upload" aria-controls="edit-panel-upload" aria-pressed="{% if mode == 'upload' or form.image_file.errors %}true{% else %}false{% endif %}" data-mode="upload">{% trans "Upload Image" %}</button>
+        </div>
+        {{ form.image_type.errors }}
+        <input type="hidden" name="image" id="edit-image-stored" value="{{ course.image|default:'' }}" disabled>
+        <div class="img-panel{% if mode != 'upload' and not form.image_file.errors %} active{% endif %}" id="edit-panel-url">
+          <label class="e23-label" for="id_image">{% trans "Image URL" %}</label>
+          <input type="url" name="image" id="id_image" maxlength="500" value="{{ form.image.value|default:'' }}" placeholder="{% trans 'Enter image URL' %}"{% if form.image.errors %} aria-invalid="true"{% endif %}>
+          {{ form.image.errors }}
+        </div>
+        <div class="img-panel{% if mode == 'upload' or form.image_file.errors %} active{% endif %}" id="edit-panel-upload">
+          <label class="e23-label" for="id_image_file">{% trans "Upload Image File" %}</label>
+          {{ form.image_file }}
+          {{ form.image_file.errors }}
+        </div>
+      </fieldset>
+      {% endwith %}
 
       <div class="finish-toggle-card" id="finish-toggle-card">
         <label class="finish-toggle-inner" for="id_is_finished">
@@ -144,6 +145,7 @@
         </a>
       </div>
     </form>
+    <div class="e23-toasts" id="toast-wrap" aria-live="polite" role="status"></div>
   </section>
 
   {% if course %}
@@ -159,7 +161,6 @@
   </section>
   {% endif %}
 
-  <div class="e23-toasts" id="toast-wrap" aria-live="polite"></div>
 </div>
 {% endblock %}
 
@@ -193,6 +194,25 @@ document.addEventListener('DOMContentLoaded', function () {
   };
 
   card.classList.toggle('is-checked', checkbox.checked);
+
+  const imageType = document.getElementById('edit-image-type');
+  function setImageMode(mode) {
+    imageType.value = mode;
+    document.getElementById('edit-image-stored').disabled = mode !== 'upload';
+    for (const name of ['url', 'upload']) {
+      const active = name === mode;
+      const button = document.getElementById('edit-btn-' + name);
+      const panel = document.getElementById('edit-panel-' + name);
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+      panel.classList.toggle('active', active);
+      for (const input of panel.querySelectorAll('input')) input.disabled = !active;
+    }
+  }
+  for (const button of form.querySelectorAll('[data-mode]')) {
+    button.addEventListener('click', () => setImageMode(button.dataset.mode));
+  }
+  setImageMode(imageType.value);
 
   const fileInput = form.querySelector('input[type="file"][name="image_file"]');
   if (fileInput) {
