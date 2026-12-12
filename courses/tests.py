@@ -97,3 +97,29 @@ class CourseCatalogLayoutTests(TestCase):
         self.assertNotContains(response, builder)
         self.client.force_login(teacher)
         self.assertContains(self.client.get(url), builder)
+
+    def test_lesson_video_uses_shared_rtl_and_keeps_player_and_progress_endpoint(self):
+        from django.contrib.auth import get_user_model
+        from .models import CourseEnrollment, Lesson, LessonProgress, Section
+
+        student = get_user_model().objects.create_user(username='lesson-student')
+        course = Course.objects.create(title='Video demo', description='Demo', instructor='Teacher')
+        section = Section.objects.create(course=course, title='Intro')
+        lesson = Lesson.objects.create(section=section, title='First video', lesson_type='video',
+                                       video_url='https://www.youtube.com/watch?v=test', video_duration=2.5)
+        CourseEnrollment.objects.create(user=student, course=course)
+        LessonProgress.objects.create(user=student, lesson=lesson, current_time=25.5)
+        self.client.force_login(student)
+        self.client.cookies['django_language'] = 'ar'
+        url = reverse('courses:lesson_view', args=[course.pk, course.slug, lesson.pk])
+        response = self.client.get(url)
+        self.assertTemplateUsed(response, 'base.html')
+        self.assertContains(response, '<html lang="ar" dir="rtl">')
+        self.assertContains(response, 'id="lesson-iframe"')
+        self.assertContains(response, 'https://www.youtube.com/embed/test')
+        progress_url = reverse('courses:lesson_progress_update', args=[lesson.pk])
+        self.assertContains(response, progress_url)
+        self.assertContains(response, 'id="topbar-ring-fill"')
+        reply = self.client.post(progress_url, {'current_time': 75}, content_type='application/json')
+        self.assertEqual(reply.status_code, 200)
+        self.assertEqual(reply.json()['progress'], 50)

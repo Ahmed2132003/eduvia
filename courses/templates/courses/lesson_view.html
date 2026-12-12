@@ -1,30 +1,40 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en" dir="ltr" id="html-root" data-theme="dark">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{ lesson.title }} — {{ course.title }} | Eduvia</title>
-<link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+{% extends "base.html" %}
+{% load static i18n l10n %}
 
+{% block title %}{{ lesson.title }} | {{ course.title }} | Eduvia{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
+.lesson-page, .lesson-page *, .lesson-page *::before, .lesson-page *::after { box-sizing:border-box; }
+.lesson-page :where(*) { margin:0; padding:0; }
+@keyframes cardReveal {
+  from { opacity: 0; transform: translateY(24px) scale(.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes resultReveal {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes confettiFall {
+  0%   { transform: translateY(-20px) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg) scale(.5); opacity: 0; }
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.lesson-page {
 /* ═══════════════════════════════════════════════════════════════════════
    DESIGN SYSTEM — "Obsidian Academy"
    Concept: Premium dark-by-default learning environment with 
    electric violet + gold accents. Clean, sophisticated, memorable.
    ═══════════════════════════════════════════════════════════════════════ */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-:root {
+
+& {
   /* ── Dark Mode Palette ─────────────────────────────────────────── */
-  --bg-base:     #080b14;
-  --bg-panel:    #0d1120;
-  --bg-card:     #131929;
   --bg-card-2:   #1a2236;
   --bg-hover:    #1e2840;
-  --border:      rgba(120,130,180,.12);
   --border-glow: rgba(139,92,246,.25);
 
   --violet-400:  #a78bfa;
@@ -39,8 +49,6 @@
   --sky-400:     #38bdf8;
   --sky-500:     #0ea5e9;
 
-  --text-h:      #f1f5ff;
-  --text-p:      #94a3c4;
   --text-muted:  #5a6585;
 
   --accent:      var(--violet-500);
@@ -54,7 +62,6 @@
   --radius-md:  12px;
   --radius-lg:  18px;
   --radius-xl:  24px;
-  --topbar-h:   62px;
   --sidebar-w:  320px;
   --trans:      all .22s cubic-bezier(.4,0,.2,1);
   --glow:       0 0 40px rgba(139,92,246,.15);
@@ -66,35 +73,14 @@
   --font-arabic:  'Cairo', sans-serif;
 }
 
-[data-theme="light"] {
-  --bg-base:     #f4f6fc;
-  --bg-panel:    #ffffff;
-  --bg-card:     #f8faff;
+&[data-theme="light"] {
   --bg-card-2:   #eef2fc;
   --bg-hover:    #e8ecf8;
-  --border:      rgba(100,110,160,.14);
   --border-glow: rgba(139,92,246,.3);
-  --text-h:      #0f172a;
-  --text-p:      #374365;
   --text-muted:  #8896b3;
   --violet-glow: rgba(139,92,246,.1);
   --glow:        0 0 40px rgba(139,92,246,.08);
 }
-
-html { scroll-behavior: smooth; }
-
-body {
-  font-family: var(--font-body);
-  background: var(--bg-base);
-  color: var(--text-p);
-  min-height: 100vh;
-  overflow-x: hidden;
-  transition: background .35s, color .35s;
-}
-
-[lang="ar"] body,
-[lang="ar"] * { font-family: var(--font-arabic), sans-serif !important; }
-[lang="ar"] { direction: rtl; }
 
 /* ── Scrollbar ──────────────────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 5px; }
@@ -103,27 +89,6 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
 /* ═══ TOPBAR ════════════════════════════════════════════════════════════ */
-.topbar {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 600;
-  height: var(--topbar-h);
-  background: rgba(8,11,20,.88);
-  backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center;
-  padding: 0 24px; gap: 16px;
-}
-[data-theme="light"] .topbar {
-  background: rgba(255,255,255,.88);
-}
-
-.topbar-logo {
-  font-family: var(--font-display);
-  font-size: 22px; font-weight: 800;
-  background: linear-gradient(135deg, var(--violet-400), var(--gold-400));
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  letter-spacing: -0.5px; flex-shrink: 0;
-}
-.topbar-sep { width: 1px; height: 20px; background: var(--border); }
 .topbar-course {
   font-size: 13px; color: var(--text-muted);
   flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -170,7 +135,6 @@ body {
 /* ═══ LAYOUT ════════════════════════════════════════════════════════════ */
 .lesson-layout {
   display: flex;
-  padding-top: var(--topbar-h);
   height: 100vh;
 }
 .main-area {
@@ -245,7 +209,7 @@ body {
 /* ── Description card ── */
 .desc-card {
   background: var(--bg-card); border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
+  border-inline-start: 3px solid var(--accent);
   border-radius: var(--radius-md); padding: 14px 18px;
   font-size: 14px; color: var(--text-p); line-height: 1.75;
   margin-bottom: 28px;
@@ -276,7 +240,7 @@ body {
 }
 .rich-content a { color: var(--violet-400); }
 .rich-content blockquote {
-  border-left: 3px solid var(--accent); padding: 12px 18px;
+  border-inline-start: 3px solid var(--accent); padding: 12px 18px;
   margin: 0 0 14px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   background: var(--violet-glow); color: var(--text-p);
 }
@@ -293,10 +257,7 @@ body {
   box-shadow: var(--glow);
   animation: cardReveal .5s cubic-bezier(.34,1.56,.64,1) both;
 }
-@keyframes cardReveal {
-  from { opacity: 0; transform: translateY(24px) scale(.97); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
+
 
 /* Header */
 .task-header {
@@ -390,7 +351,7 @@ body {
 }
 .essay-textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(139,92,246,.12); }
 .essay-textarea::placeholder { color: var(--text-muted); }
-.char-count { text-align: right; font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+.char-count { text-align: end; font-size: 11px; color: var(--text-muted); margin-top: 6px; }
 
 /* ── File Upload ── */
 .file-drop-zone {
@@ -463,10 +424,7 @@ body {
   width: 100%; border-radius: var(--radius-md); padding: 16px 18px;
   display: none; animation: resultReveal .4s ease both;
 }
-@keyframes resultReveal {
-  from { opacity: 0; transform: translateY(-8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
+
 .task-result.visible { display: block; }
 .task-result.passed  { background: rgba(52,211,153,.08); border: 1px solid rgba(52,211,153,.25); }
 .task-result.failed  { background: rgba(251,113,133,.06); border: 1px solid rgba(251,113,133,.2); }
@@ -545,7 +503,7 @@ body {
   position: relative; overflow: hidden;
   box-shadow: 0 0 60px rgba(251,191,36,.08);
 }
-[data-theme="light"] .cert-card {
+&[data-theme="light"] .cert-card {
   background: linear-gradient(135deg, #fffbf0, #fff8e1);
   border-color: rgba(251,191,36,.4);
 }
@@ -615,10 +573,7 @@ body {
 }
 
 /* Confetti animation */
-@keyframes confettiFall {
-  0%   { transform: translateY(-20px) rotate(0deg) scale(1); opacity: 1; }
-  100% { transform: translateY(100vh) rotate(720deg) scale(.5); opacity: 0; }
-}
+
 .confetti-piece {
   position: fixed; pointer-events: none; z-index: 9999;
   animation: confettiFall ease-in forwards;
@@ -645,7 +600,7 @@ body {
 }
 .tab-panel { display: none; }
 .tab-panel.active { display: block; animation: fadeIn .25s ease; }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
 
 /* ═══ COMMENTS ════════════════════════════════════════════════════════════ */
 .comment-compose {
@@ -680,7 +635,7 @@ body {
 .c-date  { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
 .c-text  { font-size: 14px; color: var(--text-p); line-height: 1.6; }
 .c-del   {
-  margin-left: auto; background: none; border: none; color: var(--text-muted);
+  margin-inline-start: auto; background: none; border: none; color: var(--text-muted);
   font-size: 12px; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: var(--trans);
 }
 .c-del:hover { color: var(--danger); background: rgba(251,113,133,.1); }
@@ -789,7 +744,7 @@ body {
 }
 .nav-btn.next-locked::after {
   content: '\f023'; font-family: 'Font Awesome 6 Free'; font-weight: 900;
-  font-size: 11px; margin-left: 4px;
+  font-size: 11px; margin-inline-start: 4px;
 }
 
 /* ═══ SIDEBAR ═══════════════════════════════════════════════════════════════ */
@@ -797,9 +752,7 @@ body {
   width: var(--sidebar-w); flex-shrink: 0;
   background: var(--bg-panel); border-left: 1px solid var(--border);
   overflow-y: auto; display: flex; flex-direction: column;
-  position: sticky; top: var(--topbar-h); height: calc(100vh - var(--topbar-h));
 }
-[lang="ar"] .sidebar { border-left: none; border-right: 1px solid var(--border); }
 
 .sidebar-head {
   padding: 16px; position: sticky; top: 0;
@@ -824,7 +777,7 @@ body {
   color: var(--text-muted); background: rgba(8,11,20,.6);
   border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 5px;
 }
-[data-theme="light"] .sb-section { background: rgba(244,246,252,.8); }
+&[data-theme="light"] .sb-section { background: rgba(244,246,252,.8); }
 
 .sb-lesson {
   display: flex; align-items: center; gap: 9px;
@@ -832,13 +785,12 @@ body {
   border-bottom: 1px solid rgba(255,255,255,.025);
   color: var(--text-muted); transition: var(--trans); position: relative;
 }
-[data-theme="light"] .sb-lesson { border-bottom-color: rgba(0,0,0,.04); }
+&[data-theme="light"] .sb-lesson { border-bottom-color: rgba(0,0,0,.04); }
 .sb-lesson:hover { background: var(--bg-card); color: var(--text-p); }
 .sb-lesson.active {
   background: var(--violet-glow); color: var(--accent);
-  border-left: 3px solid var(--accent);
+  border-inline-start: 3px solid var(--accent);
 }
-[lang="ar"] .sb-lesson.active { border-left: none; border-right: 3px solid var(--accent); }
 .sb-lesson.completed .sb-chk { border-color: var(--success); background: var(--success); }
 .sb-lesson.completed .sb-chk i { display: flex; }
 
@@ -872,7 +824,7 @@ body {
   box-shadow: 0 8px 32px rgba(0,0,0,.4); animation: toastIn .3s ease; pointer-events: auto;
   display: flex; align-items: center; gap: 8px; min-width: 220px;
 }
-@keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
 .toast-success { background: rgba(52,211,153,.15); color: var(--success); border: 1px solid rgba(52,211,153,.3); }
 .toast-error   { background: rgba(251,113,133,.12); color: var(--danger);  border: 1px solid rgba(251,113,133,.25); }
 .toast-info    { background: rgba(139,92,246,.12);  color: var(--violet-400); border: 1px solid rgba(139,92,246,.25); }
@@ -887,7 +839,7 @@ body {
   border-top-color: currentColor; border-radius: 50%;
   animation: spin .7s linear infinite; display: inline-block;
 }
-@keyframes spin { to { transform: rotate(360deg); } }
+
 
 /* ═══ MOBILE ═════════════════════════════════════════════════════════════════ */
 .sb-fab {
@@ -898,18 +850,8 @@ body {
   align-items: center; justify-content: center; transition: var(--trans);
 }
 .sb-fab:hover { transform: scale(1.08); }
-[lang="ar"] .sb-fab { right: auto; left: 20px; }
 
 @media (max-width: 960px) {
-  .sidebar {
-    position: fixed; right: -100%; top: var(--topbar-h);
-    height: calc(100vh - var(--topbar-h)); z-index: 400;
-    box-shadow: -10px 0 40px rgba(0,0,0,.5);
-    transition: right .3s cubic-bezier(.4,0,.2,1);
-  }
-  [lang="ar"] .sidebar { right: auto; left: -100%; }
-  .sidebar.open { right: 0; }
-  [lang="ar"] .sidebar.open { left: 0; right: auto; }
   .sb-fab { display: flex; }
 }
 @media (max-width: 640px) {
@@ -917,7 +859,6 @@ body {
   .lesson-h1 { font-size: 20px; }
   .task-body, .task-footer, .task-header { padding: 16px; }
   .lesson-nav { padding: 12px 14px; }
-  .topbar { padding: 0 14px; gap: 10px; }
   .topbar-course { display: none; }
 }
 
@@ -930,53 +871,64 @@ body {
   color: var(--text-muted);
   font-size: 12px;
 }
+
+}
+
+body:has(#lesson-page) { margin:0; background:var(--academy-bg,#080b14); }
+body:has(#lesson-page) .site-main { margin:0; padding:0; background:var(--academy-bg,#080b14); }
+body:has(#lesson-page) .site-main > .container { width:100%; max-width:none; margin:0; padding:0; }
+body:has(#lesson-page) .shared-site-footer { margin-top:0; background:var(--academy-panel); color:var(--academy-secondary); }
+
+body:has(#lesson-page) .shared-site-footer :is(.footer-links,.footer-socials) a { color:var(--academy-text); }
+
+.lesson-page {
+  --bg-base:var(--academy-bg); --bg-panel:var(--academy-panel); --bg-card:var(--academy-card);
+  --border:var(--academy-line); --text-h:var(--academy-text); --text-p:var(--academy-secondary);
+  display:flex; flex-direction:column; height:100vh; height:100dvh; min-height:520px;
+  background:var(--bg-base); color:var(--text-p); font-family:var(--font-body);
+}
+html[dir="rtl"] .lesson-page { --font-display:'Cairo',sans-serif; --font-body:'Cairo',sans-serif; }
+.lesson-page :where(button,input,textarea,select) { font-family:inherit; }
+
+.lesson-page .topbar { display:flex; flex-wrap:wrap; flex-shrink:0; align-items:center; gap:10px;
+  padding:10px 16px; background:var(--bg-panel); border-bottom:1px solid var(--border); }
+
+.lesson-page .topbar-course { flex:1; min-width:0; }
+.lesson-page .topbar-actions { margin-inline-start:auto; }
+
+.lesson-page .lesson-layout { flex:1; min-height:0; height:auto; padding-top:0; }
+.lesson-page .main-area { min-height:0; scroll-behavior:smooth; }
+.lesson-page .video-shell { flex-shrink:0; }
+.lesson-page .vid-strip { direction:ltr; flex-shrink:0; }
+html[dir="rtl"] .lesson-page .video-empty-state { direction:rtl; }
+
+.lesson-page .sidebar { position:relative; top:auto; height:auto; min-height:0;
+  border:0; border-inline-start:1px solid var(--border); }
+.lesson-page .sb-lesson.active { border-left:0; border-inline-start:3px solid var(--accent); }
+.lesson-page .sb-fab { left:auto; right:auto; inset-inline-end:20px; z-index:710; }
+.lesson-page a.lesson-chat-link { display:none; }
+html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { transform:scaleX(-1); }
+
+
+@media (max-width:960px) {
+  .lesson-page a.lesson-chat-link { display:inline-flex; }
+  .lesson-page .topbar-actions { flex-wrap:wrap; }
+  .lesson-page .sidebar { position:fixed; top:0; bottom:0; inset-inline-end:0; height:auto;
+    width:min(var(--sidebar-w),86vw); z-index:700; padding-bottom:150px;
+    visibility:hidden; transform:translateX(110%);
+    box-shadow:0 0 40px rgba(0,0,0,.5); transition:transform .3s, visibility .3s; }
+  html[dir="rtl"] .lesson-page .sidebar:not(.open) { transform:translateX(-110%); }
+  .lesson-page .sidebar.open { visibility:visible; transform:none; }
+  body:has(#lesson-page) .shared-site-footer { padding-bottom:150px; }
+}
 </style>
-</head>
-<body>
+{% endblock %}
 
-{# ── JS Data Layer ───────────────────────────────────────────────────────── #}
-<script>
-const APP = {
-  lessonId:        {{ lesson.id }},
-  lessonType:      '{{ lesson.lesson_type }}',
-  videoDuration:   {{ lesson.video_duration|default:0 }} * 60,
-  savedTime:       {{ lesson_progress.current_time|default:0 }},
-  alreadyComplete: {{ lesson_progress.completed|yesno:'true,false' }},
-  isOwner:         {{ is_owner|yesno:'true,false' }},
-  csrf:            '{{ csrf_token }}',
-  courseId:        {{ course.id }},
-  courseSlug:      '{{ course_slug }}',
-  completionThreshold: 0.85,
-  /* task state injected from Django */
-  taskId:          {% if task %}{{ task.id }}{% else %}null{% endif %},
-  taskType:        '{% if task %}{{ task.task_type }}{% endif %}',
-  taskPassingScore:{% if task %}{{ task.passing_score }}{% else %}70{% endif %},
-  taskPassed:      {{ task_passed|yesno:'true,false' }},
-  /* certificate eligibility */
-  courseFinished:  {{ course.is_finished|yesno:'true,false' }},
-  allLessonsDone:  {{ all_lessons_done|yesno:'true,false' }},
-  totalLessons:    {{ total_lessons|default:0 }},
-  completedLessons:{{ completed_lessons_count|default:0 }},
-  /* cert download url */
-  certUrl:         '{% url "courses:download_certificate" course.id course_slug %}',
-  urls: {
-    progress:   '/courses/lesson/progress/{{ lesson.id }}/',
-    rate:       '/courses/lesson/{{ lesson.id }}/rate/',
-    rateStatus: '/courses/lesson/{{ lesson.id }}/rating-status/',
-    comment:    '/courses/lesson/{{ lesson.id }}/comment/',
-    attachment: '/courses/lesson/{{ lesson.id }}/attachment/upload/',
-    taskSubmit: '/courses/lesson/{{ lesson.id }}/task/submit/',
-  },
-};
-</script>
-
-{# ── TOPBAR ──────────────────────────────────────────────────────────────── #}
-<header class="topbar">
-  <span class="topbar-logo">Eduvia</span>
-  <div class="topbar-sep"></div>
+{% block content %}
+<div class="lesson-page" id="lesson-page" data-theme="dark">
+<div class="topbar lesson-toolbar">
   <span class="topbar-course">{{ course.title }}</span>
 
-  {# Progress ring #}
   {% if lesson.lesson_type == 'video' %}
   <div class="topbar-prog" id="topbar-prog">
     <div class="topbar-prog-ring">
@@ -991,28 +943,22 @@ const APP = {
   {% endif %}
 
   <div class="topbar-actions">
-    {# Dark/Light toggle #}
-    <button class="ctrl-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">
+    <button type="button" class="ctrl-btn" id="theme-btn" onclick="toggleTheme()" title="{% trans 'Toggle theme' %}" aria-label="{% trans 'Toggle theme' %}">
       <i class="fas fa-moon" id="theme-icon"></i>
     </button>
-    {# Language toggle #}
-    <button class="ctrl-btn" id="lang-btn" onclick="toggleLang()" title="Toggle language">
-      <i class="fas fa-globe"></i>
-    </button>
-    <a href="{% url 'courses:course_curriculum' course_id=course.id course_slug=course_slug %}"
-       class="tb-btn tb-btn-ghost">
-      <i class="fas fa-list-ul"></i>
-      <span data-i18n="curriculum">Curriculum</span>
+    <a href="{% url 'courses:course_curriculum' course_id=course.id course_slug=course_slug %}" class="tb-btn tb-btn-ghost">
+      <i class="fas fa-list-ul"></i> <span data-i18n="curriculum">Curriculum</span>
     </a>
     {% if is_owner %}
-    <a href="{% url 'courses:curriculum_builder' course_id=course.id course_slug=course_slug %}"
-       class="tb-btn tb-btn-accent">
-      <i class="fas fa-edit"></i>
-      <span data-i18n="edit">Edit</span>
+    <a href="{% url 'courses:curriculum_builder' course_id=course.id course_slug=course_slug %}" class="tb-btn tb-btn-accent">
+      <i class="fas fa-edit"></i> <span data-i18n="edit">Edit</span>
     </a>
     {% endif %}
+    {% if user.is_authenticated %}
+<a href="{% url 'chatbot:chatbot_course_page' course.id %}" class="tb-btn tb-btn-ghost lesson-chat-link">{% trans "Ask about the course" %}</a>
+{% endif %}
   </div>
-</header>
+</div>
 
 {# ── LAYOUT ──────────────────────────────────────────────────────────────── #}
 <div class="lesson-layout">
@@ -1051,8 +997,8 @@ const APP = {
       {% endif %}
     </div>
     <div class="vid-strip">
-      <div class="vid-strip-fill" id="vid-fill" style="width:{{ lesson_progress.progress_percentage|default:0 }}%"></div>
-      <div class="vid-strip-dot" id="vid-dot" style="left:{{ lesson_progress.progress_percentage|default:0 }}%"></div>
+      <div class="vid-strip-fill" id="vid-fill" style="width:{{ lesson_progress.progress_percentage|default:0|unlocalize }}%"></div>
+      <div class="vid-strip-dot" id="vid-dot" style="left:{{ lesson_progress.progress_percentage|default:0|unlocalize }}%"></div>
     </div>
     {% endif %}
 
@@ -1065,7 +1011,7 @@ const APP = {
           <div class="lesson-badges">
             <span class="badge badge-{{ lesson.lesson_type }}">
               <i class="{{ lesson.get_icon }}"></i>
-              {{ lesson.get_type_label }}
+              {% trans lesson.get_type_label %}
             </span>
             {% if lesson.is_preview %}<span class="badge badge-preview"><i class="fas fa-eye"></i> <span data-i18n="free_preview">Free Preview</span></span>{% endif %}
             {% if lesson_progress.completed %}<span class="badge badge-done"><i class="fas fa-check-circle"></i> <span data-i18n="completed">Completed</span></span>{% endif %}
@@ -1372,11 +1318,11 @@ const APP = {
         <div class="tab-panel active" id="tab-comments">
           <div class="comment-compose">
             <textarea id="comment-inp"
-              placeholder="Share your thoughts or ask a question…"
+              placeholder="{% trans 'Share your thoughts or ask a question…' %}"
               rows="3" maxlength="2000"
               oninput="document.getElementById('cchar-count').textContent = this.value.length + ' / 2000'"></textarea>
             <div class="comment-compose-footer">
-              <span class="cchar" id="cchar-count">0 / 2000</span>
+              <span class="cchar" dir="ltr" id="cchar-count">0 / 2000</span>
               <button class="task-submit-btn" style="padding:9px 20px;font-size:13px;box-shadow:none;" onclick="submitComment()" id="comment-btn">
                 <i class="fas fa-paper-plane"></i>
                 <span data-i18n="post">Post</span>
@@ -1428,7 +1374,7 @@ const APP = {
             </div>
             <div class="field-row">
               <label data-i18n="description">Description (optional)</label>
-              <input class="field-inp" type="text" id="att-desc" placeholder="e.g. Week 3 notes" maxlength="300">
+              <input class="field-inp" type="text" id="att-desc" placeholder="{% trans 'e.g. Week 3 notes' %}" maxlength="300">
             </div>
             <div style="display:flex;justify-content:flex-end;margin-top:10px;">
               <button class="task-submit-btn" style="padding:9px 20px;font-size:13px;box-shadow:none;" onclick="uploadAttachment()" id="att-btn">
@@ -1527,12 +1473,12 @@ const APP = {
   {# ══ SIDEBAR ═══════════════════════════════════════════════════════════ #}
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-head">
-      <h3><i class="fas fa-book-open" style="color:var(--accent);margin-right:6px;"></i><span data-i18n="course_content">Course Content</span></h3>
+      <h3><i class="fas fa-book-open" style="color:var(--accent);margin-inline-end:6px;"></i><span data-i18n="course_content">Course Content</span></h3>
       <div class="sb-prog-wrap">
         <div class="sb-prog-bar">
           <div class="sb-prog-fill" id="sb-prog-fill" style="width:{% if total_lessons %}{% widthratio completed_lessons_count total_lessons 100 %}{% else %}0{% endif %}%"></div>
         </div>
-        <span class="sb-prog-lbl">{{ completed_lessons_count }}/{{ total_lessons }}</span>
+        <span class="sb-prog-lbl" dir="ltr">{{ completed_lessons_count }}/{{ total_lessons }}</span>
       </div>
     </div>
 
@@ -1563,11 +1509,47 @@ const APP = {
 
 </div>{# /lesson-layout #}
 
-<button class="sb-fab" id="sb-fab" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
-{% if user.is_authenticated %}
-<a href="{% url 'chatbot:chatbot_course_page' course.id %}" class="sb-fab" style="margin-bottom:64px;">اسأل عن الكورس</a>
-{% endif %}
+<button type="button" class="sb-fab" id="sb-fab" onclick="toggleSidebar()" aria-expanded="false" aria-label="{% trans 'Course Curriculum' %}" aria-controls="sidebar"><i class="fas fa-bars"></i></button>
 <div class="toast-wrap" id="toast-wrap"></div>
+</div>{# /lesson-page #}
+{% endblock %}
+
+{% block extra_js %}
+{% get_current_language as LESSON_LANG %}
+<script>
+const APP = {
+  lessonId:        {{ lesson.id }},
+  lessonType:      '{{ lesson.lesson_type|escapejs }}',
+  videoDuration:   {{ lesson.video_duration|default:0|unlocalize }} * 60,
+  savedTime:       {{ lesson_progress.current_time|default:0|unlocalize }},
+  alreadyComplete: {{ lesson_progress.completed|yesno:'true,false' }},
+  isOwner:         {{ is_owner|yesno:'true,false' }},
+  csrf:            '{{ csrf_token }}',
+  courseId:        {{ course.id }},
+  courseSlug:      '{{ course_slug|escapejs }}',
+  completionThreshold: 0.85,
+  /* task state injected from Django */
+  taskId:          {% if task %}{{ task.id }}{% else %}null{% endif %},
+  taskType:        '{% if task %}{{ task.task_type|escapejs }}{% endif %}',
+  taskPassingScore:{% if task %}{{ task.passing_score|unlocalize }}{% else %}70{% endif %},
+  taskPassed:      {{ task_passed|yesno:'true,false' }},
+  /* certificate eligibility */
+  courseFinished:  {{ course.is_finished|yesno:'true,false' }},
+  allLessonsDone:  {{ all_lessons_done|yesno:'true,false' }},
+  totalLessons:    {{ total_lessons|default:0 }},
+  completedLessons:{{ completed_lessons_count|default:0 }},
+  /* cert download url */
+  certUrl:         '{% url "courses:download_certificate" course.id course_slug %}',
+  urls: {
+    progress:   '/courses/lesson/progress/{{ lesson.id }}/',
+    rate:       '/courses/lesson/{{ lesson.id }}/rate/',
+    rateStatus: '/courses/lesson/{{ lesson.id }}/rating-status/',
+    comment:    '/courses/lesson/{{ lesson.id }}/comment/',
+    attachment: '/courses/lesson/{{ lesson.id }}/attachment/upload/',
+    taskSubmit: '/courses/lesson/{{ lesson.id }}/task/submit/',
+  },
+};
+</script>
 
 <script>
 /* ── i18n strings ─────────────────────────────────────────────────────── */
@@ -1639,29 +1621,24 @@ const I18N = {
     upload_instructions:'ارفع ملف الواجب الخاص بك.',
   }
 };
-let currentLang = localStorage.getItem('lang') || 'en';
+let currentLang = '{{ LESSON_LANG|escapejs }}'.toLowerCase().startsWith('en') ? 'en' : 'ar';
 
-function applyLang(lang) {
-  currentLang = lang;
-  const root = document.getElementById('html-root');
-  root.setAttribute('lang', lang);
-  root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-  document.querySelectorAll('[data-i18n]').forEach(el => {
+function applyLang() {
+  document.querySelectorAll('#lesson-page [data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
-    if (I18N[lang] && I18N[lang][key]) el.textContent = I18N[lang][key];
+    if (I18N[currentLang] && I18N[currentLang][key]) el.textContent = I18N[currentLang][key];
   });
-  localStorage.setItem('lang', lang);
 }
-function toggleLang() { applyLang(currentLang === 'en' ? 'ar' : 'en'); }
 
-/* ── Theme ───────────────────────────────────────────────────────────── */
+/* ── Theme ── */
 function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('lesson-page').setAttribute('data-theme', theme);
   document.getElementById('theme-icon').className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
   localStorage.setItem('theme', theme);
 }
 function toggleTheme() {
-  const current = document.documentElement.getAttribute('data-theme');
+
+  const current = document.getElementById('lesson-page').getAttribute('data-theme');
   applyTheme(current === 'dark' ? 'light' : 'dark');
 }
 
@@ -1705,7 +1682,10 @@ function switchTab(name, btn) {
 }
 
 /* ── Sidebar ─────────────────────────────────────────────────────────── */
-function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+function toggleSidebar() {
+  const open = document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sb-fab').setAttribute('aria-expanded', String(open));
+}
 document.addEventListener('click', e => {
   const sb = document.getElementById('sidebar');
   const fab = document.getElementById('sb-fab');
@@ -2025,7 +2005,7 @@ function spawnConfetti() {
       animation-duration:${1.5+Math.random()*1.8}s;
       animation-delay:${Math.random()*.9}s;
     `;
-    document.body.appendChild(p);
+    document.getElementById('lesson-page').appendChild(p);
     setTimeout(() => p.remove(), 3500);
   }
 }
@@ -2208,7 +2188,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const savedTheme = localStorage.getItem('theme') || 'dark';
   applyTheme(savedTheme);
   // Lang
-  applyLang(localStorage.getItem('lang') || 'en');
+  applyLang();
   // Rating
   api(APP.urls.rateStatus, null, 'GET').then(d => { if (d.ok) updateRatingUI(d.avg_rating, d.total_ratings, d.your_rating); }).catch(()=>{});
   // Already complete → fill progress
@@ -2220,5 +2200,4 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 </script>
-</body>
-</html>
+{% endblock %}
