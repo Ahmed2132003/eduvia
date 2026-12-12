@@ -4,9 +4,15 @@ from html import unescape
 
 from django.conf import settings
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.html import strip_tags
 
+from competitions.models import Competition
 from courses.models import Lesson, LessonAttachment, LessonProgress, LessonTask, Section
+from groups.models import TeacherGroup
+from mentorship.models import MentorshipGroup
+from skills_market.models import Service
+from workshops.models import LiveSession
 
 logger = logging.getLogger(__name__)
 
@@ -122,9 +128,63 @@ def course_context(user, course):
     return '\n'.join(lines)[:settings.CHATBOT_CONTEXT_MAX_CHARS]
 
 
+def platform_context():
+    def when(value):
+        return timezone.localtime(value).strftime('%Y-%m-%d %H:%M')
+
+    workshops = [
+        (session.title, session.description, f'الموعد: {when(session.start_time)}')
+        for session in LiveSession.objects.filter(is_active=True).order_by('start_time', 'id')
+    ]
+    competitions = [
+        (
+            competition.title,
+            competition.description,
+            f'من {when(competition.start_time)} لحد {when(competition.end_time)}',
+        )
+        for competition in Competition.objects.filter(is_active=True).order_by('start_time', 'id')
+    ]
+    groups = [
+        (group.name or f'جروب {group.category}', '', f'التصنيف: {group.category}')
+        for group in TeacherGroup.objects.filter(is_active=True)
+        .select_related('category')
+        .order_by('-created_at', '-id')
+    ]
+    services = [
+        (service.title, service.description, f'السعر: {service.price_coins} كوين')
+        for service in Service.objects.filter(is_active=True).order_by('-created_at', '-id')
+    ]
+    mentorships = [
+        (mentorship.name, mentorship.description, '')
+        for mentorship in MentorshipGroup.objects.filter(is_public=True).order_by('-created_at', '-id')
+    ]
+
+    index, details = [], []
+
+    for label, items in (
+        ('الورش', workshops),
+        ('المسابقات', competitions),
+        ('جروبات المدرسين', groups),
+        ('سوق المهارات', services),
+        ('المينتورشيب', mentorships),
+    ):
+        if not items:
+            continue
+        index.append(f'{label}: {"، ".join(name for name, _, _ in items)}')
+        for name, description, extra in items:
+            parts = [name, _clip(description, 150), extra]
+            details.append(f'- {label} | {" | ".join(part for part in parts if part)}')
+
+    if not index:
+        return ''
+    # أسماء كل الأقسام الأول عشان متتقصش لو التفاصيل عدت السقف
+    lines = ['فهرس المنصة:', *index, 'التفاصيل:', *details]
+    return '\n'.join(lines)[:settings.CHATBOT_CONTEXT_MAX_CHARS]
+
+
 def build_context(user, course=None):
     if course is None:
-        return NO_COURSE_CONTEXT
+        return platform_context() or NO_COURSE_CONTEXT
     return course_context(user, course)
 
 

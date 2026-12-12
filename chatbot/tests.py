@@ -226,3 +226,140 @@ class ChatbotViewTests(ChatbotBaseTestCase):
             response = self._send()
         self.assertEqual(response.status_code, 429)
         self.assertEqual(mocked.call_count, 20)
+
+
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+from django.utils import timezone
+
+from chatbot.services import answer, build_context, platform_context
+from competitions.models import Competition
+from groups.models import TeacherGroup
+from mentorship.models import MentorshipGroup
+from skills_market.models import Service, Skill
+from workshops.models import LiveSession
+
+
+@override_settings(CHATBOT_CONTEXT_MAX_CHARS=10000)
+class PlatformContextTests(TestCase):
+    ACTIVE_NAMES = (
+        'Django Workshop',
+        'Code Contest',
+        'Physics Group',
+        'Logo Design',
+        'Career Mentors',
+    )
+    HIDDEN_NAMES = (
+        'Hidden Workshop',
+        'Hidden Contest',
+        'Hidden Group',
+        'Hidden Service',
+        'Private Mentors',
+    )
+
+
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.teacher = User.objects.create_user(
+            username='platform_teacher', email='platform_teacher@example.com', password='pass12345',
+            role='instructor',
+        )
+        other_teacher = User.objects.create_user(
+            username='platform_other', email='platform_other@example.com', password='pass12345',
+            role='instructor',
+        )
+
+        start = timezone.now() + timedelta(days=1)
+        end = start + timedelta(hours=2)
+
+        for title, active in (('Django Workshop', True), ('Hidden Workshop', False)):
+            LiveSession.objects.create(
+                title=title,
+                description='x' * 500,
+                instructor=cls.teacher,
+                start_time=start,
+                end_time=end,
+                is_active=active,
+            )
+
+        # Competition.save() بيحسب is_active من end_time، فالمسابقة المنتهية بتتحول inactive لوحدها
+        for title, (starts, ends) in (
+            ('Code Contest', (start, end)),
+            ('Hidden Contest', (start - timedelta(days=3), end - timedelta(days=3))),
+        ):
+            Competition.objects.create(
+                title=title,
+                instructor=cls.teacher,
+                start_time=starts,
+                end_time=ends,
+                question_time_limit=30,
+            )
+
+
+        Category = TeacherGroup._meta.get_field('category').related_model
+        category = Category.objects.create(country='EG', stage='secondary', grade='grade 3')
+        for name, teacher, active in (
+            ('Physics Group', cls.teacher, True),
+            ('Hidden Group', other_teacher, False),
+        ):
+            TeacherGroup.objects.create(
+                name=name, teacher=teacher, category=category, is_active=active
+            )
+
+        skill = Skill.objects.create(name='Design', user=cls.teacher)
+        for title, active in (('Logo Design', True), ('Hidden Service', False)):
+            Service.objects.create(
+                title=title,
+                description='Service description',
+                provider=cls.teacher,
+                skill=skill,
+                price_coins=75,
+                is_active=active,
+            )
+
+        for name, public in (('Career Mentors', True), ('Private Mentors', False)):
+            MentorshipGroup.objects.create(name=name, admin=cls.teacher, is_public=public)
+
+    def test_includes_item_from_every_app(self):
+        context = platform_context()
+        for name in self.ACTIVE_NAMES:
+            self.assertIn(name, context)
+        self.assertIn('السعر: 75 كوين', context)
+        self.assertIn('الموعد:', context)
+
+
+    def test_excludes_inactive_and_private_items(self):
+        context = platform_context()
+        for name in self.HIDDEN_NAMES:
+            self.assertNotIn(name, context)
+
+    def test_description_is_clipped_to_150_chars(self):
+        context = platform_context()
+        self.assertIn('x' * 150, context)
+        self.assertNotIn('x' * 151, context)
+
+    @override_settings(CHATBOT_CONTEXT_MAX_CHARS=300)
+    def test_index_survives_the_size_limit(self):
+        context = platform_context()
+        self.assertLessEqual(len(context), 300)
+        for name in self.ACTIVE_NAMES:
+            self.assertIn(name, context)
+
+    def test_build_context_without_course_uses_platform_index(self):
+        self.assertEqual(build_context(self.teacher), platform_context())
+
+    @override_settings(GEMINI_API_KEY='test-key')
+    @patch('google.generativeai.configure')
+    @patch('google.generativeai.GenerativeModel')
+    def test_answer_without_course_sends_platform_index(self, model_cls, configure):
+        model_cls.return_value.generate_content.return_value.text = 'تمام'
+
+        self.assertEqual(answer('فيه ورش إيه؟', [], self.teacher), 'تمام')
+
+        instruction = model_cls.call_args.kwargs['system_instruction']
+        self.assertIn('فهرس المنصة:', instruction)
+        self.assertIn('Django Workshop', instruction)
