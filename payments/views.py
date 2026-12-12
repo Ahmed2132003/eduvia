@@ -25,6 +25,8 @@ from courses.models import Course
 
 from . import paymob
 from .models import Payment, PaymentEvent
+from .invoices import build_invoice_pdf, ensure_invoice, invoice_description
+from django.template import engines
 from marketplace.models import Enrollment
 
 logger = logging.getLogger(__name__)
@@ -145,11 +147,20 @@ def _fulfill_group_subscription(payment):
 
 def fulfill_payment(payment):
     # التنفيذ المشترك بين الـ callback والـ webhook، لازم يتنادى جوه transaction.atomic
+    # إشعار الاسترداد من Paymob ما يعيدش تفعيل الدفعة
+    if (payment.status == Payment.Status.REFUNDED
+            or PaymentEvent.objects.filter(payment=payment, event_type='admin_refund').exists()):
+        return True
     if payment.purpose == Payment.Purpose.GROUP_SUBSCRIPTION:
-        return _fulfill_group_subscription(payment)
+        fulfilled = _fulfill_group_subscription(payment)
+        if fulfilled:
+            ensure_invoice(payment)
+        return fulfilled
     course = Course.objects.filter(id=payment.object_id).first()
     if course is None:
         return False
+
+
     transaction_id = payment.paymob_transaction_id
     payment.status = Payment.Status.PAID
     payment.save()
@@ -167,7 +178,10 @@ def fulfill_payment(payment):
         enrollment.payment_reference = transaction_id
         enrollment.save()
     _credit_instructor(payment, course, transaction_id)
+    ensure_invoice(payment)
     return True
+
+
 
 
 def _finish(request, template, payment=None, course=None):
@@ -448,3 +462,61 @@ def paymob_webhook(request):
         if event is not None:
             PaymentEvent.objects.filter(pk=event.pk).update(error=str(exc))
     return HttpResponse(status=200)
+
+
+MY_PAYMENTS_TEMPLATE = """<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Payments</title>
+<style>
+body{font-family:sans-serif;max-width:900px;margin:40px auto;padding:0 16px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{border-bottom:1px solid #ddd;padding:10px;text-align:left}
+</style>
+</head>
+<body>
+<h1>My Payments</h1>
+{% if payments %}
+<div class="wrap"><table>
+<tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th><th>Invoice</th></tr>
+{% for payment in payments %}
+<tr>
+<td>{{ payment.created_at|date:"Y-m-d" }}</td>
+<td>{{ payment.description }}</td>
+<td>{{ payment.amount }} {{ payment.currency }}</td>
+<td>{{ payment.get_status_display }}</td>
+<td>{% if payment.invoice_number %}<a href="{% url 'payments:invoice_download' payment.pk %}">{{ payment.invoice_number }}</a>{% else %}-{% endif %}</td>
+</tr>
+{% endfor %}
+</table></div>
+{% else %}
+<p>No payments yet.</p>
+{% endif %}
+</body>
+
+</html>"""
+
+
+@login_required
+def my_payments(request):
+    payments = list(Payment.objects.filter(user=request.user))
+    for payment in payments:
+        invoice = ensure_invoice(payment)
+        payment.invoice_number = invoice.number if invoice else ''
+        payment.description = invoice_description(payment)
+    template = engines['django'].from_string(MY_PAYMENTS_TEMPLATE)
+    return HttpResponse(template.render({'payments': payments}, request))
+
+
+@login_required
+def invoice_download(request, payment_id):
+    payment = get_object_or_404(Payment, pk=payment_id, user=request.user)
+    invoice = ensure_invoice(payment)
+    if invoice is None:
+        return HttpResponse('Invoice not available.', status=404)
+    response = HttpResponse(build_invoice_pdf(invoice), content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="{invoice.number}.pdf"'
+    return response

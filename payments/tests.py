@@ -459,3 +459,113 @@ class PaymobWebhookTests(TestCase):
     def test_get_not_allowed(self):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 405)
+
+
+from decimal import Decimal
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+
+from payments.invoices import ensure_invoice
+from payments.models import Invoice, Payment, PaymentEvent
+from payments.refunds import RefundError, refund_payment
+from payments.views import fulfill_payment
+
+
+def fake_wallet_entry(payment, course, reference):
+    PaymentEvent.objects.create(event_type='test_wallet', payload={'amount': str(payment.amount)})
+
+
+class InvoiceRefundBase(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username='buyer', email='buyer@example.com', password='pass12345'
+        )
+
+    def make_payment(self, status=Payment.Status.PAID):
+        return Payment.objects.create(
+            user=self.user,
+            amount=Decimal('100.00'),
+            purpose=Payment.Purpose.COURSE,
+            object_id='1',
+            status=status,
+            paymob_transaction_id='555',
+        )
+
+
+
+class InvoiceTests(InvoiceRefundBase):
+    @patch('payments.views._credit_instructor')
+    @patch('payments.views.Enrollment')
+    @patch('payments.views.Course')
+    def test_fulfill_creates_invoice_once(self, course_model, enrollment_model, credit):
+        enrollment_model.objects.get_or_create.return_value = (object(), True)
+        payment = self.make_payment(status=Payment.Status.PENDING)
+        fulfill_payment(payment)
+        fulfill_payment(payment)
+        self.assertEqual(Invoice.objects.filter(payment=payment).count(), 1)
+
+    def test_unpaid_has_no_invoice_and_numbers_are_unique(self):
+        self.assertIsNone(ensure_invoice(self.make_payment(status=Payment.Status.PENDING)))
+        first = ensure_invoice(self.make_payment())
+        second = ensure_invoice(self.make_payment())
+        self.assertTrue(first.number.startswith('INV-'))
+        self.assertLess(first.number, second.number)
+
+    def test_my_payments_and_download(self):
+        payment = self.make_payment()
+        self.client.force_login(self.user)
+        page = self.client.get(reverse('payments:my_payments'))
+        self.assertContains(page, Invoice.objects.get(payment=payment).number)
+        response = self.client.get(reverse('payments:invoice_download', args=[payment.pk]))
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+        self.assertTrue(response.content.startswith(b'%PDF'))
+
+    def test_cannot_download_another_users_invoice(self):
+        payment = self.make_payment()
+        other = get_user_model().objects.create_user(
+
+            username='other', email='other@example.com', password='pass12345'
+        )
+        self.client.force_login(other)
+        response = self.client.get(reverse('payments:invoice_download', args=[payment.pk]))
+        self.assertEqual(response.status_code, 404)
+
+
+@patch('payments.views._credit_instructor', side_effect=fake_wallet_entry)
+@patch('payments.views.Course')
+@patch('payments.refunds.call_paymob_refund', return_value={'success': True, 'pending': False})
+class RefundTests(InvoiceRefundBase):
+    def wallet_amounts(self):
+        events = PaymentEvent.objects.filter(event_type='test_wallet')
+        return sorted(Decimal(e.payload['amount']) for e in events)
+
+    def test_full_refund_changes_status_and_wallet(self, paymob, course_model, credit):
+        payment = self.make_payment()
+        refund_payment(payment, Decimal('100.00'), 'test')
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, Payment.Status.REFUNDED)
+        self.assertEqual(self.wallet_amounts(), [Decimal('-100.00')])
+        paymob.assert_called_once_with('555', 10000)
+
+    def test_partial_refunds_up_to_amount(self, paymob, course_model, credit):
+        payment = self.make_payment()
+        refund_payment(payment, '40.00', 'first')
+        self.assertEqual(payment.status, Payment.Status.PAID)
+        with self.assertRaises(RefundError):
+            refund_payment(payment, '60.01', 'too much')
+        refund_payment(payment, '60.00', 'rest')
+        self.assertEqual(payment.status, Payment.Status.REFUNDED)
+        self.assertEqual(paymob.call_count, 2)
+
+
+    def test_failed_refund_changes_nothing(self, paymob, course_model, credit):
+        paymob.return_value = {'success': False, 'pending': False}
+        payment = self.make_payment()
+        with self.assertRaises(RefundError):
+            refund_payment(payment, '100.00', 'test')
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, Payment.Status.PAID)
+        self.assertEqual(self.wallet_amounts(), [])

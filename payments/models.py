@@ -65,3 +65,15 @@ class PaymentEvent(models.Model):
 
     def __str__(self):
         return f'{self.event_type} @ {self.received_at:%Y-%m-%d %H:%M:%S}'
+
+
+class Invoice(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    payment = models.OneToOneField(Payment, on_delete=models.PROTECT, related_name='invoice')
+    number = models.CharField(max_length=32, unique=True)
+    issued_at = models.DateTimeField(auto_now_add=True)
+    total = models.DecimalField(max_digits=10, decimal_places=2)
+    tax = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+
+    def __str__(self):
+        return self.number
