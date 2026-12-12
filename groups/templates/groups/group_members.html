@@ -27,6 +27,10 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 @media (max-width: 900px) {
 }
 .grp .content-wrap { max-width: 780px; margin: 0 auto; padding: 40px 24px 80px; }
+/* The tab strip sits on the page axis, not inside the 780px reading column,
+   so it stays one row where the page has room for one and reads the same as on
+   the other converted group pages. */
+.grp .tabs-band { max-width: 1000px; margin: 0 auto; padding: 32px 24px 0; }
 .grp .breadcrumb-link {
   display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
   color: var(--text-p); text-decoration: none; margin-bottom: 20px; transition: var(--trans);
@@ -87,13 +91,18 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 
 {% block content %}
 <div class="grp">
-<div class="content-wrap">
+<div class="tabs-band">
     <a href="{% url 'groups:group_detail' group_id=group.id %}" class="breadcrumb-link">
         <i class="fas fa-arrow-right"></i> رجوع لصفحة الجروب
     </a>
 
-    {% include 'groups/_group_tabs.html' %}
+    <div class="page-title"><i class="fas fa-users"></i> أعضاء الجروب</div>
+    <div class="page-sub">{{ group.category }} — {{ members|length }} عضو منضم</div>
 
+    {% include 'groups/_group_tabs.html' %}
+</div>
+
+<div class="content-wrap">
     {% if messages %}
     <ul class="messages">
         {% for message in messages %}
@@ -104,9 +113,6 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
         {% endfor %}
     </ul>
     {% endif %}
-
-    <div class="page-title"><i class="fas fa-users"></i> أعضاء الجروب</div>
-    <div class="page-sub">{{ group.category }} — {{ members|length }} عضو منضم</div>
 
     {% if members %}
         {% for membership in members %}
