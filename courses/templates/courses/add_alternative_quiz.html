@@ -13,25 +13,41 @@
   .e23--form .e23-alert p { margin: 0; }
   .e23--form .e23-alert--error { border-color: #87434e; background: #301c28; }
   .e23--form .e23-alert--error p { color: #ffb0b7; }
+  .e23--form .e23-example { margin: .75rem 0 0; padding: 0; }
+  .e23--form .e23-example__label {
+    display: inline-block;
+    margin: 0;
+    padding: .1rem .55rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--academy-secondary);
+    font-size: .75rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
   .e23--form .e23-schema {
-    margin: 0.5rem 0 .75rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 12px;
-    background: rgba(0, 0, 0, 0.28);
+    margin: .3rem 0 0;
+    padding: .6rem .75rem;
+    border: 1px dashed rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--academy-secondary);
     overflow-x: auto;
     direction: ltr;
     text-align: left;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.875rem;
+    font-size: .8rem;
     line-height: 1.5;
   }
   .e23--form .e23-json textarea {
     direction: ltr;
     text-align: left;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    min-height: 8rem;
+    max-height: 16rem;
   }
   .e23--form[dir="rtl"] .e23-json textarea:placeholder-shown {
     direction: rtl;
@@ -49,7 +65,7 @@
   {% url 'courses:courses' as cancel_url %}
 {% endif %}
 
-{% trans "Enter the options as a JSON list. See the example above." as ph_options %}
+{% trans "Enter the options as a JSON list. See the example below." as ph_options %}
 
 <div class="e23 e23--form">
   <h1>{% trans "Add Alternative Quiz" %}</h1>
@@ -89,10 +105,12 @@
         {% trans "Options (JSON list)" %}{% if form.options.field.required %} <span class="e23-field__required" aria-hidden="true">*</span>{% endif %}
       </label>
       <p class="e23-field__hint">{% trans "A JSON list of answer options." %}</p>
-      <p class="e23-field__hint">{% trans "Example" %}</p>
-      <pre class="e23-schema" dir="ltr"><code>{% verbatim %}["option1", "option2", "option3"]{% endverbatim %}</code></pre>
       {{ form.options }}
       {% for error in form.options.errors %}<p class="e23-field__error" role="alert">{{ error }}</p>{% endfor %}
+      <figure class="e23-example">
+        <figcaption class="e23-example__label">{% trans "Example" %}</figcaption>
+        <pre class="e23-schema" dir="ltr"><code>{% verbatim %}["option1", "option2", "option3"]{% endverbatim %}</code></pre>
+      </figure>
     </div>
 
     <div class="e23-field">
