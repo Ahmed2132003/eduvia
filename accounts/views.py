@@ -14,10 +14,11 @@ from .forms import RegistrationForm, ProfileForm, MessageForm
 from courses.models import UserProfile
 from .models import UserChat, UserMessage
 from skills_market.models import ServiceOrder
-
+import hashlib
 import random
 import string
 import time
+
 import logging
 from django.core.mail import send_mail
 
@@ -147,12 +148,32 @@ def login_view(request):
     if request.method == 'POST':
         username = request.POST['username']
         password = request.POST['password']
+        max_attempts = 5
+        lock_seconds = 15 * 60
+        raw_key = f"{username.lower()}|{request.META.get('REMOTE_ADDR', '')}"
+        cache_key = 'login_attempts:' + hashlib.sha256(raw_key.encode()).hexdigest()
+
+        # المحاولة بتتحسب قبل التحقق عشان الطلبات المتوازية متعديش الحد
+        cache.add(cache_key, 0, lock_seconds)
+        try:
+            attempts = cache.incr(cache_key)
+        except ValueError:
+            cache.add(cache_key, 1, lock_seconds)
+            attempts = 1
+
+        if attempts > max_attempts:
+            messages.error(request, 'Too many failed attempts. Please try again in 15 minutes.')
+            return render(request, 'accounts/login.html')
+
         user = authenticate(request, username=username, password=password)
         if user is not None:
+            cache.delete(cache_key)
             Profile.objects.get_or_create(user=user)
             login(request, user)
             return redirect('home')
         else:
+            if attempts == max_attempts:
+                cache.touch(cache_key, lock_seconds)
             messages.error(request, 'Invalid username or password')
     return render(request, 'accounts/login.html')
 
