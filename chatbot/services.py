@@ -55,18 +55,14 @@ def course_context(user, course):
         Lesson.objects.filter(section__course=course)
         .order_by('section__order', 'section_id', 'order', 'id')
     )
-    # مرفقات المدرب ومرفقات الطالب نفسه فقط
+    # مرفقات المدرب بس: مرفقات الطالب الخاصة متطلعش بره السيرفر (docs/progress/CHATBOT_PRIVACY.md)
     attachments = LessonAttachment.objects.filter(
-        Q(is_instructor_upload=True) | Q(user=user),
+        is_instructor_upload=True,
         lesson__section__course=course,
     ).order_by('uploaded_at', 'id')
     tasks = LessonTask.objects.filter(lesson__section__course=course).order_by('id')
-    completed_ids = set(
-        LessonProgress.objects.filter(
-            user=user, completed=True, lesson__section__course=course
-        ).values_list('lesson_id', flat=True)
-    )
-    current = next((lesson for lesson in lessons if lesson.id not in completed_ids), None)
+    # تقدم الطالب (completed/current) مقصود إنه ميتحطش في الـ context: بيانات شخصية مش محتاجة للسؤال
+    current = None
 
     attachment_names = {}
 
@@ -78,13 +74,6 @@ def course_context(user, course):
     for task in tasks:
         task_titles.setdefault(task.lesson_id, []).append(task.title)
 
-    if current:
-        current_title = current.title
-    elif lessons:
-        current_title = 'كل الدروس مكتملة'
-    else:
-        current_title = 'مفيش دروس لسه'
-
     lines = [
         f'الكورس: {course.title}',
         f'الوصف: {_clip(course.description, 500)}',
@@ -93,8 +82,6 @@ def course_context(user, course):
         f'المستوى: {course.get_difficulty_display()}',
         f'السعر: {course.price}',
         f'إجمالي الدروس: {len(lessons)}',
-        f'الدروس المكتملة للطالب: {len(completed_ids)}',
-        f'الدرس الحالي: {current_title}',
         'محتويات الكورس:',
     ]
 

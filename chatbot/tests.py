@@ -363,3 +363,40 @@ class PlatformContextTests(TestCase):
         instruction = model_cls.call_args.kwargs['system_instruction']
         self.assertIn('فهرس المنصة:', instruction)
         self.assertIn('Django Workshop', instruction)
+
+
+class PrivacyBoundaryTests(ChatbotBaseTestCase):
+    """اللي بيطلع لـ Gemini: محتوى الكورس بس، مش بيانات الطالب (docs/progress/CHATBOT_PRIVACY.md)."""
+
+    def test_course_context_has_no_student_identity(self):
+        context = services.course_context(self.user, self.course)
+        self.assertNotIn(self.user.username, context)
+        self.assertNotIn(self.user.email, context)
+
+    def test_course_context_has_no_student_progress(self):
+        from courses.models import LessonProgress
+
+        LessonProgress.objects.create(user=self.user, lesson=self.lesson, completed=True)
+        context = services.course_context(self.user, self.course)
+        self.assertNotIn('مكتملة', context)
+        self.assertNotIn('الدرس الحالي', context)
+
+    def test_course_context_skips_student_own_attachments(self):
+        LessonAttachment.objects.create(
+            lesson=self.lesson,
+            user=self.user,
+            file_url='https://example.com/MY-PRIVATE-NOTE.pdf',
+            description='MY-PRIVATE-NOTE',
+            is_instructor_upload=False,
+        )
+        context = services.course_context(self.user, self.course)
+        self.assertNotIn('MY-PRIVATE-NOTE', context)
+
+    def test_platform_context_has_no_account_data(self):
+        context = services.platform_context()
+        self.assertNotIn(self.user.username, context)
+        self.assertNotIn(self.user.email, context)
+
+    def test_unenrolled_viewer_gets_no_course_context(self):
+        context = services.course_context(self.user, self.other_course)
+        self.assertNotIn(self.lesson.title, context)
