@@ -1,3 +1,5 @@
+import re
+from django.core import mail
 from django.test import TestCase, Client
 from django.contrib.auth import get_user_model
 from django.urls import reverse
@@ -225,3 +227,62 @@ class AccountsViewTests(TestCase):
         from django.urls import NoReverseMatch
         with self.assertRaises(NoReverseMatch):
             reverse('accounts:payment_callback')
+
+
+class PasswordResetFlowTests(TestCase):
+    """اختبارات دورة استرجاع كلمة المرور."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='resetuser',
+            email='reset@example.com',
+            password='OldPass!2468',
+        )
+        mail.outbox = []
+
+    def test_login_page_has_reset_link(self):
+        response = self.client.get(reverse('accounts:login'))
+        self.assertContains(response, reverse('accounts:password_reset'))
+
+    def test_existing_email_sends_one_message(self):
+        response = self.client.post(
+            reverse('accounts:password_reset'),
+            {'email': self.user.email},
+            follow=True,
+        )
+        self.assertRedirects(response, reverse('accounts:password_reset_done'))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.user.email])
+
+    def test_unknown_email_sends_nothing(self):
+        response = self.client.post(
+            reverse('accounts:password_reset'),
+            {'email': 'nobody@example.com'},
+            follow=True,
+
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_reset_link_changes_password(self):
+        new_password = 'N3w-Str0ng!Pass'
+        self.client.post(
+            reverse('accounts:password_reset'),
+            {'email': self.user.email},
+        )
+        match = re.search(r'https?://[^/\s]+(/\S+)', mail.outbox[0].body)
+        self.assertIsNotNone(match)
+
+        response = self.client.get(match.group(1), follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['validlink'])
+
+        response = self.client.post(
+            response.request['PATH_INFO'],
+            {'new_password1': new_password, 'new_password2': new_password},
+            follow=True,
+        )
+        self.assertRedirects(response, reverse('accounts:password_reset_complete'))
+        self.assertTrue(
+            self.client.login(username='resetuser', password=new_password)
+        )
