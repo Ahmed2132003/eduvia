@@ -626,7 +626,7 @@
       {
         "@type": "VideoObject",
         "name": "{{ recording.live_session.title|escapejs }}",
-        "description": "Replay of the session '{{ recording.live_session.title|escapejs }}' by {{ recording.live_session.instructor.user.username }} hosted on Eduvia.",
+        "description": "Replay of the session '{{ recording.live_session.title|escapejs }}' by {{ recording.live_session.instructor.username }} hosted on Eduvia.",
         "thumbnailUrl": "https://i.postimg.cc/GtYxPYSQ/workshops3.jpg",
         "uploadDate": "{{ recording.uploaded_at|date:'c' }}",
         "contentUrl": "{{ recording.video_file|default:'https://drive.google.com/' }}",
@@ -691,7 +691,7 @@
           <div class="meta-row">
             <span>
               <i class="fas fa-chalkboard-teacher"></i>
-              <a href="#">{{ recording.live_session.instructor.user.get_full_name|default:recording.live_session.instructor.user.username }}</a>
+              <a href="#">{{ recording.live_session.instructor.get_full_name|default:recording.live_session.instructor.username }}</a>
             </span>
             <span>
               <i class="fas fa-calendar-alt"></i>
@@ -717,7 +717,7 @@
             <div class="info-card-icon ico-violet"><i class="fas fa-user-tie"></i></div>
             <div>
               <div class="info-card-label" data-i18n="instructor">Instructor</div>
-              <div class="info-card-value">{{ recording.live_session.instructor.user.get_full_name|default:recording.live_session.instructor.user.username }}</div>
+              <div class="info-card-value">{{ recording.live_session.instructor.get_full_name|default:recording.live_session.instructor.username }}</div>
             </div>
           </div>
           <div class="info-card">
@@ -820,9 +820,9 @@
         <div class="tab-panel" id="tab-about">
           {# Instructor card #}
           <div class="instructor-card">
-            <div class="instr-avatar">{{ recording.live_session.instructor.user.username|slice:":1"|upper }}</div>
+            <div class="instr-avatar">{{ recording.live_session.instructor.username|slice:":1"|upper }}</div>
             <div>
-              <div class="instr-name">{{ recording.live_session.instructor.user.get_full_name|default:recording.live_session.instructor.user.username }}</div>
+              <div class="instr-name">{{ recording.live_session.instructor.get_full_name|default:recording.live_session.instructor.username }}</div>
               <div class="instr-role" data-i18n="instructor">Instructor</div>
             </div>
           </div>
