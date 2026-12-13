@@ -176,10 +176,8 @@ def download_certificate(request, course_id, course_slug):
     )
 
     course_title_cleaned = clean_text(course.title)
-    try:
-        full_name = clean_text(request.user.courses_profile.full_name or request.user.username)
-    except (UserProfile.DoesNotExist, AttributeError):
-        full_name = clean_text(request.user.username)
+    from .views_certificates import certificate_student_name
+    full_name = certificate_student_name(request.user)
     instructor = clean_text(course.instructor)
 
     logo_path = os.path.join(settings.STATIC_ROOT, 'images', 'logo_eduvia1.png')
@@ -228,6 +226,11 @@ def download_certificate(request, course_id, course_slug):
     elements.append(Spacer(1, 0.2*inch))
     elements.append(Paragraph(f"Certificate Number: {certificate.certificate_number}", body_style))
     elements.append(Paragraph(f"Issued on: {certificate.issued_at.strftime('%B %d, %Y')}", body_style))
+    from xml.sax.saxutils import escape as _xml_escape
+    from .views_certificates import certificate_verify_url
+    elements.append(Paragraph(
+        "Verify this certificate: " + _xml_escape(certificate_verify_url(request, certificate)),
+        body_style))
     elements.append(Spacer(1, 0.5*inch))
     elements.append(Paragraph("Certified by: Eduvia", stamp_style))
     elements.append(Paragraph("Eng. Ahmed Ibrahim", signature_style))
@@ -768,6 +771,10 @@ def course_details_view(request, course_id, course_slug):
         "total_lessons_count": total_lessons_count,
         "can_download_certificate": can_download_certificate,
         "slugified_course_title": slugified_title,
+        "my_certificate": (
+            course.certificates.filter(user=request.user).first()
+            if request.user.is_authenticated else None
+        ),
     }    
     return render(request, 'courses/course_details.html', context)
 

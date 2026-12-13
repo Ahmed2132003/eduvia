@@ -567,6 +567,11 @@ body {
                 <a href="{% url 'courses:download_certificate' course.id slugified_course_title %}" class="certificate-btn">
                     <i class="fas fa-certificate"></i> {% trans "Download Certificate" %}
                 </a>
+                {% if my_certificate %}
+                <a href="{% url 'courses:verify_certificate' my_certificate.certificate_number %}" class="certificate-btn">
+                    <i class="fas fa-shield-alt" aria-hidden="true"></i> التحقق من الشهادة
+                </a>
+                {% endif %}
             </div>
             {% endif %}
 

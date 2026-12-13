@@ -3,6 +3,7 @@ from . import views
 from . import views_curriculum
 from . import views_offline
 from . import views_analytics
+from . import views_certificates
 
 app_name = 'courses'
 
@@ -42,6 +43,8 @@ urlpatterns = [
     path('add_comment/<int:video_id>/<path:video_slug>/', views.add_comment, name='add_comment'),
     path('update_progress/<int:video_id>/<path:video_slug>/', views.update_progress, name='update_progress'),
     path('certificate/<int:course_id>/<path:course_slug>/', views.download_certificate, name='download_certificate'),
+    path('certificates/<uuid:certificate_number>/', views_certificates.verify_certificate, name='verify_certificate'),
+    path('certificates/<uuid:certificate_number>/json/', views_certificates.verify_certificate_json, name='verify_certificate_json'),
     path('get_rating/<int:video_id>/<path:video_slug>/', views.get_rating, name='get_rating'),
     path('instructor/add_alternative_quiz/<int:course_id>/<path:course_slug>/<int:video_id>/<path:video_slug>/', views.add_alternative_quiz, name='add_alternative_quiz'),
 
