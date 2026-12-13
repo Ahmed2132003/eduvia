@@ -363,6 +363,17 @@ class PlanScheduleTests(PlanBase):
         self.assertEqual(event['when'].hour, 12)             # shown in Cairo time
         self.assertEqual(set(event), {'kind', 'title', 'when', 'group'})   # no author data
 
+    def test_empty_ranges_do_not_cross_days_with_content(self):
+        days = [{'date': index, 'events': [], 'suggested': []} for index in range(1, 8)]
+        days[2]['suggested'] = ['review']
+        days[5]['events'] = ['live']
+        rows = plan._display_days(days)
+        self.assertEqual(rows, [
+            {'empty_start': 1, 'empty_end': 2}, days[2],
+            {'empty_start': 4, 'empty_end': 5}, days[5],
+            {'empty_start': 7, 'empty_end': 7},
+        ])
+
     def test_page_separates_scheduled_events_from_suggestions(self):
         with mock.patch('assistant.plan._now', return_value=FIXED):
             response = self.client.post(reverse('assistant:study_plan'))

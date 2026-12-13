@@ -12,6 +12,7 @@
 .sp-err{color:#b45309}
 .sp-days{list-style:none;padding:0;margin:1rem 0}
 .sp-day{border:1px solid var(--border,#e2e8f0);border-radius:var(--radius,.75rem);background:var(--surface,#fff);padding:1rem;margin-block:.75rem}
+.sp-empty-range{padding:.35rem .2rem;color:#475569;font-size:.9rem}
 .sp-day h3{margin:0 0 .5rem;font-size:1.05rem}
 .sp-day h4{margin:.5rem 0 .25rem;font-size:.95rem}
 .sp-day ul{margin:0;padding-inline-start:1.2rem;overflow-wrap:anywhere}
@@ -20,8 +21,8 @@
 
 {% block content %}
 <section class="sp-wrap" aria-labelledby="sp-title">
-  <h1 id="sp-title">خطة المذاكرة للأسبوع القادم</h1>
-  <p class="sp-note">تُحسب الخطة داخل المنصة، دون إرسال بياناتك إلى أي مزوّد خارجي. المواعيد المجدولة حقيقية، أما أيام المذاكرة فمجرد اقتراحات بلا أوقات محددة.</p>
+  <h1 id="sp-title">خطة المذاكرة للأيام السبعة القادمة</h1>
+  <p class="sp-note">تبدأ الخطة اليوم. تُحسب داخل المنصة، دون إرسال بياناتك إلى أي مزوّد خارجي. المواعيد المجدولة حقيقية، أما أيام المذاكرة فمجرد اقتراحات بلا أوقات محددة.</p>
   <form method="post" action="{% url 'assistant:study_plan' %}">
     {% csrf_token %}
     <button type="submit" class="sp-btn">اعرض خطة الأسبوع</button>
@@ -39,7 +40,12 @@
       <p data-testid="plan-empty" role="status">لا توجد دروس غير مكتملة ولا مواعيد مجدولة خلال الأيام السبعة القادمة.</p>
     {% else %}
       <ol class="sp-days">
-        {% for day in plan.days %}
+        {% for day in plan.display_days %}
+        {% if day.empty_start %}
+        <li class="sp-empty-range" data-testid="plan-empty-range">
+          {{ day.empty_start|date:"l j F" }}{% if day.empty_end != day.empty_start %} إلى {{ day.empty_end|date:"l j F" }}{% endif %}: لا مواعيد أو اقتراحات.
+        </li>
+        {% else %}
         <li class="sp-day">
           <h3>{{ day.date|date:"l j F" }}</h3>
           {% if day.events %}
@@ -58,10 +64,8 @@
             {% endfor %}
           </ul>
           {% endif %}
-          {% if not day.events and not day.suggested %}
-          <p class="sp-note">لا شيء مجدول لهذا اليوم.</p>
-          {% endif %}
         </li>
+        {% endif %}
         {% endfor %}
       </ol>
     {% endif %}

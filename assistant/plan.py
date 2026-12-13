@@ -81,6 +81,18 @@ def _events(user, tz, now, end):
     return events[:MAX_EVENTS]
 
 
+def _display_days(days):
+    rows = []
+    for day in days:
+        if day['suggested'] or day['events']:
+            rows.append(day)
+        elif rows and 'empty_start' in rows[-1]:
+            rows[-1]['empty_end'] = day['date']
+        else:
+            rows.append({'empty_start': day['date'], 'empty_end': day['date']})
+    return rows
+
+
 def build_plan(user, now=None):
     tz_name = settings.ASSISTANT_PLAN_TIMEZONE
     tz = ZoneInfo(tz_name)
@@ -102,5 +114,5 @@ def build_plan(user, now=None):
     empty = ''
     if not suggestions and not events:
         empty = 'no_courses' if not course_ids else 'nothing_to_do'
-    return {'tz_name': tz_name, 'days': days, 'empty': empty,
+    return {'tz_name': tz_name, 'days': days, 'display_days': _display_days(days), 'empty': empty,
             'suggestion_count': len(suggestions), 'event_count': len(events)}
