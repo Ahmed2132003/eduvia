@@ -2,6 +2,7 @@ from django.urls import path, re_path
 from . import views
 from . import views_curriculum
 from . import views_offline
+from . import views_analytics
 
 app_name = 'courses'
 
@@ -24,6 +25,8 @@ urlpatterns = [
 
     # ── Legacy video paths ───────────────────────────────────────────────────
     path('instructor/dashboard/', views.instructor_dashboard, name='instructor_dashboard'),
+    path('instructor/analytics/', views_analytics.instructor_analytics, name='instructor_analytics'),
+    path('instructor/analytics.csv', views_analytics.instructor_analytics_csv, name='instructor_analytics_csv'),
     path('instructor/add_course/', views.add_course, name='add_course'),
     path('instructor/edit_course/<int:course_id>/<path:course_slug>/', views.edit_course, name='edit_course'),
     path('instructor/delete_course/<int:course_id>/<path:course_slug>/', views.delete_course, name='delete_course'),

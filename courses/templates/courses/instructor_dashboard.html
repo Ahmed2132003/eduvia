@@ -272,6 +272,9 @@
     <header class="e23-instr-hero">
         <h1>{% trans "Instructor Dashboard" %}</h1>
         <p>{% trans "Manage your courses and curriculum with ease" %}</p>
+        <a href="{% url 'courses:instructor_analytics' %}" class="e23-instr-btn">
+            <i class="fas fa-chart-bar" aria-hidden="true"></i> {% trans "Analytics" %}
+        </a>
         {% if can_add_course %}
         <a href="{% url 'courses:add_course' %}" class="e23-instr-btn e23-instr-btn-primary">
             <i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add a new course" %}
