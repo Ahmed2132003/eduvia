@@ -1,9 +1,12 @@
 import re
+import time
 from django.core import mail
 from django.test import TestCase, Client
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
+
+from accounts import totp
 from datetime import timedelta
 from unittest.mock import patch, MagicMock
 
@@ -738,3 +741,199 @@ class RoleCallSiteAgreementTests(TestCase):
         self.assertEqual(user.role, 'student')
         self.assertFalse(user.is_staff)
         self.assertFalse(getattr(user, 'is_superuser', False))
+
+
+PASSWORD = 'pw-12345-xyz'
+
+
+class TotpUnitTests(TestCase):
+    RFC_SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'    # ASCII "12345678901234567890"
+
+    def test_rfc_6238_vectors_truncated_to_six_digits(self):
+        self.assertEqual(totp.code_for(self.RFC_SECRET, at=59), '287082')
+        self.assertEqual(totp.code_for(self.RFC_SECRET, at=1111111109), '081804')
+        self.assertEqual(totp.code_for(self.RFC_SECRET, at=1234567890), '005924')
+
+    def test_verify_returns_step_tolerates_spaces_lowercase_and_window(self):
+        self.assertEqual(totp.verify(self.RFC_SECRET, '287082', at=59), 1)
+        self.assertEqual(totp.verify(self.RFC_SECRET.lower(), ' 287 082 ', at=59), 1)
+        self.assertEqual(totp.verify(self.RFC_SECRET, '287082', at=59 + 30), 1)      # one step late
+        self.assertIsNone(totp.verify(self.RFC_SECRET, '287082', at=59 + 90))        # outside the window
+        for bad in ('', '12345', '1234567', 'abcdef', None):
+            self.assertIsNone(totp.verify(self.RFC_SECRET, bad, at=59))
+        self.assertIsNone(totp.verify('not base32 !!', '287082', at=59))
+
+    def test_generated_secret_shape(self):
+        secret = totp.generate_secret()
+
+        self.assertEqual(len(secret), 32)
+        self.assertNotIn('=', secret)
+        self.assertEqual(len(totp.code_for(secret)), 6)
+
+
+class TwoFactorTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='tf-teacher', password=PASSWORD, role='instructor')
+        self.secret = totp.generate_secret()
+        User.objects.filter(pk=self.user.pk).update(totp_secret=self.secret, totp_enabled=True)
+        self.user.refresh_from_db()
+        self.login_url = reverse('accounts:login')
+        self.code_url = reverse('accounts:2fa_code')
+        self.setup_url = reverse('accounts:2fa_setup')
+
+    def good_code(self, secret=None):
+        return totp.code_for(secret or self.secret, at=time.time())
+
+    def password_login(self, client=None):
+        client = client or self.client
+        return client.post(self.login_url, {'username': 'tf-teacher', 'password': PASSWORD})
+
+    def logged_in(self, client):
+        return '_auth_user_id' in client.session
+
+    def verified_client(self, user=None):
+        client = Client()
+        client.force_login(user or self.user)
+        session = client.session
+        session['totp_ok'] = True
+
+        session.save()
+        return client
+
+    def test_a_password_alone_does_not_log_in_and_lands_on_the_code_page(self):
+        response = self.password_login()
+        self.assertRedirects(response, self.code_url, fetch_redirect_response=False)
+        self.assertFalse(self.logged_in(self.client))
+        self.assertEqual(self.client.session['totp_user_id'], self.user.pk)
+
+    def test_the_right_code_logs_in_and_sets_totp_ok(self):
+        self.password_login()
+        response = self.client.post(self.code_url, {'code': self.good_code()})
+        self.assertRedirects(response, reverse('home'), fetch_redirect_response=False)
+        self.assertEqual(self.client.session['_auth_user_id'], str(self.user.pk))
+        self.assertTrue(self.client.session['totp_ok'])
+        self.assertNotIn('totp_user_id', self.client.session)
+        self.assertEqual(self.client.get(reverse('accounts:profile')).status_code, 200)
+
+    def test_a_wrong_code_is_refused_and_does_not_log_in(self):
+        self.password_login()
+        valid = self.good_code()
+        wrong = str((int(valid) + 1) % 10 ** 6).zfill(6)
+        response = self.client.post(self.code_url, {'code': wrong})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'رمز التحقق غير صحيح')
+        self.assertFalse(self.logged_in(self.client))
+        self.user.refresh_from_db()
+        self.assertIsNone(self.user.totp_last_step)
+
+    def test_the_same_code_is_refused_the_second_time(self):
+        code = self.good_code()
+        self.password_login()
+
+        self.client.post(self.code_url, {'code': code})
+        self.assertTrue(self.logged_in(self.client))
+        second = Client()
+        self.password_login(second)
+        response = second.post(self.code_url, {'code': code})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.logged_in(second))
+
+    def test_five_wrong_codes_lock_further_attempts(self):
+        self.password_login()
+        valid = self.good_code()
+        wrong = str((int(valid) + 1) % 10 ** 6).zfill(6)
+        for _ in range(5):
+            self.client.post(self.code_url, {'code': wrong})
+        response = self.client.post(self.code_url, {'code': valid})
+        self.assertEqual(response.status_code, 429)
+        self.assertFalse(self.logged_in(self.client))
+
+    def test_disabling_clears_the_fields_and_password_login_goes_straight_through(self):
+        client = self.verified_client()
+        response = client.post(self.setup_url, {'action': 'disable', 'code': self.good_code()})
+        self.assertRedirects(response, self.setup_url, fetch_redirect_response=False)
+        self.user.refresh_from_db()
+        self.assertEqual((self.user.totp_secret, self.user.totp_pending_secret,
+                          self.user.totp_enabled, self.user.totp_last_step), ('', '', False, None))
+        fresh = Client()
+        response = self.password_login(fresh)
+        self.assertRedirects(response, reverse('home'), fetch_redirect_response=False)
+        self.assertTrue(self.logged_in(fresh))
+
+    def test_disabling_with_a_wrong_code_changes_nothing(self):
+        client = self.verified_client()
+
+        valid = self.good_code()
+        wrong = str((int(valid) + 1) % 10 ** 6).zfill(6)
+        client.post(self.setup_url, {'action': 'disable', 'code': wrong})
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.totp_enabled)
+
+    def test_enabling_works_only_with_the_own_pending_secret(self):
+        mine = User.objects.create_user(username='tf-mine', password=PASSWORD, role='instructor')
+        client = Client()
+        client.force_login(mine)
+        page = client.get(self.setup_url)
+        self.assertEqual(page.status_code, 200)
+        mine.refresh_from_db()
+        self.assertTrue(mine.totp_pending_secret)
+        self.assertContains(page, 'data-testid="totp-secret"')
+
+        # another user's valid code (and naming that user in the request) does nothing
+        theirs = self.good_code(self.secret)
+        client.post(self.setup_url, {'action': 'enable', 'code': theirs,
+                                     'user_id': self.user.pk, 'username': 'tf-teacher'})
+        mine.refresh_from_db()
+        self.assertFalse(mine.totp_enabled)
+        before = (self.user.totp_secret, self.user.totp_last_step)
+        self.user.refresh_from_db()
+        self.assertEqual((self.user.totp_secret, self.user.totp_last_step), before)
+        self.assertTrue(self.user.totp_enabled)
+
+        # the user's own code enables it on the user's own account only
+        client.post(self.setup_url, {'action': 'enable',
+                                     'code': totp.code_for(mine.totp_pending_secret, at=time.time()),
+                                     'user_id': self.user.pk})
+        mine.refresh_from_db()
+
+        self.assertTrue(mine.totp_enabled)
+        self.assertEqual(mine.totp_pending_secret, '')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.totp_secret, self.secret)
+        self.assertTrue(client.session['totp_ok'])
+
+    def test_students_cannot_enable(self):
+        student = User.objects.create_user(username='tf-student', password=PASSWORD, role='student')
+        client = Client()
+        client.force_login(student)
+        self.assertRedirects(client.get(self.setup_url), reverse('accounts:profile'),
+                             fetch_redirect_response=False)
+        client.post(self.setup_url, {'action': 'enable', 'code': '000000'})
+        student.refresh_from_db()
+        self.assertFalse(student.totp_enabled)
+
+    def test_middleware_logs_out_an_enabled_user_without_totp_ok(self):
+        client = Client()
+        client.force_login(self.user)            # like the admin login: no code step
+        response = client.get(reverse('accounts:profile'))
+        self.assertRedirects(response, self.login_url, fetch_redirect_response=False)
+        self.assertFalse(self.logged_in(client))
+
+    def test_middleware_lets_a_user_without_2fa_through(self):
+        plain = User.objects.create_user(username='tf-plain', password=PASSWORD, role='instructor')
+        client = Client()
+        client.force_login(plain)
+        self.assertEqual(client.get(reverse('accounts:profile')).status_code, 200)
+
+    def test_code_page_without_a_pending_login_goes_back_to_login(self):
+        self.assertRedirects(self.client.get(self.code_url), self.login_url,
+                             fetch_redirect_response=False)
+
+
+    def test_privacy_page_is_public_and_arabic(self):
+        response = Client().get(reverse('privacy'))
+        self.assertEqual(response.status_code, 200)
+        for text in ('سياسة الخصوصية', 'ما الذي نحفظه', 'كيف تطلب حذف بياناتك'):
+            self.assertContains(response, text)

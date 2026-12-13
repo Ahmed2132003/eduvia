@@ -12,6 +12,12 @@ class User(AbstractUser):
     ]
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='student')
 
+    # E49: optional TOTP two-factor. totp_last_step blocks replay of a used code.
+    totp_secret = models.CharField(max_length=64, blank=True)
+    totp_enabled = models.BooleanField(default=False)
+    totp_pending_secret = models.CharField(max_length=64, blank=True)
+    totp_last_step = models.BigIntegerField(null=True, blank=True)
+
     def __str__(self):
         return f"{self.username} ({self.get_role_display()})"
 

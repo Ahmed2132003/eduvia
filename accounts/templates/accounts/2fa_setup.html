@@ -1,0 +1,61 @@
+
+{% block title %}التحقق بخطوتين{% endblock %}
+
+{% block extra_css %}
+<style>
+.ts-wrap{max-inline-size:34rem;margin-inline:auto;padding:1.25rem .75rem;color:var(--text,#1e293b)}
+.ts-card{border:1px solid var(--border,#e2e8f0);border-radius:var(--radius,.75rem);background:var(--surface,#fff);padding:1rem;margin-block-end:1rem}
+.ts-wrap h1{font-size:1.4rem;margin:0 0 .5rem}
+.ts-wrap h2{font-size:1.1rem;margin:0 0 .5rem}
+.ts-note{color:var(--text-muted,#64748b);font-size:.9rem}
+.ts-secret{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.15rem;letter-spacing:.12em;padding:.6rem;background:#f1f5f9;border-radius:.5rem;overflow-wrap:anywhere;user-select:all}
+.ts-input{inline-size:100%;box-sizing:border-box;font:inherit;font-size:1.2rem;padding:.5rem;margin-block:.5rem;border:1px solid var(--border,#cbd5e1);border-radius:.5rem;letter-spacing:.25em;text-align:center}
+.ts-btn{font:inherit;cursor:pointer;border:0;border-radius:.6rem;padding:.5rem 1.2rem;background:var(--violet-600,#7c3aed);color:#fff}
+.ts-btn--danger{background:#b91c1c}
+.ts-btn:focus-visible,.ts-input:focus-visible{outline:3px solid var(--violet-600,#7c3aed);outline-offset:2px}
+.ts-msg{margin:.5rem 0;color:#b45309}
+.ts-status{font-weight:700}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="ts-wrap" aria-labelledby="ts-title">
+  <h1 id="ts-title">التحقق بخطوتين</h1>
+  {% for message in messages %}<p class="ts-msg" role="alert">{{ message }}</p>{% endfor %}
+
+  {% if enabled %}
+  <div class="ts-card">
+    <p class="ts-status">التحقق بخطوتين مفعّل على حسابك.</p>
+    <h2>إيقاف التحقق بخطوتين</h2>
+    <p class="ts-note">لإيقافه أدخل رمزًا صالحًا حاليًا من تطبيق المصادقة. كل رمز يُقبل مرة واحدة فقط.</p>
+    <form method="post" action="{% url 'accounts:2fa_setup' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="disable">
+      <label for="ts-disable-code">رمز التحقق</label>
+      <input id="ts-disable-code" class="ts-input" type="text" name="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required>
+      <button type="submit" class="ts-btn ts-btn--danger">إيقاف التحقق بخطوتين</button>
+    </form>
+  </div>
+  {% else %}
+  <div class="ts-card">
+    <p class="ts-status">التحقق بخطوتين غير مفعّل.</p>
+    <h2>الخطوة الأولى: أضف المفتاح إلى تطبيق المصادقة</h2>
+    <p class="ts-note">افتح تطبيق مصادقة على هاتفك، واختر إضافة حساب بإدخال مفتاح يدويًا، ثم اكتب المفتاح التالي. النوع: قائم على الوقت، ستة أرقام، ثلاثون ثانية.</p>
+    <p class="ts-note">الحساب: <bdi dir="ltr">{{ account_name }}</bdi> — الجهة: <bdi dir="ltr">Eduvia</bdi></p>
+    <bdi dir="ltr" class="ts-secret" data-testid="totp-secret">{{ secret }}</bdi>
+    <p class="ts-note">لا تشارك هذا المفتاح مع أحد.</p>
+  </div>
+  <div class="ts-card">
+    <h2>الخطوة الثانية: أكّد بالرمز</h2>
+    <form method="post" action="{% url 'accounts:2fa_setup' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="enable">
+      <label for="ts-enable-code">رمز التحقق</label>
+      <input id="ts-enable-code" class="ts-input" type="text" name="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required>
+      <button type="submit" class="ts-btn">تفعيل التحقق بخطوتين</button>
+    </form>
+  </div>
+  {% endif %}
+  <p class="ts-note"><a href="{% url 'accounts:profile' %}">العودة إلى الحساب</a></p>
+</section>
+{% endblock %}

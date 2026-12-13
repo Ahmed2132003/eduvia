@@ -706,6 +706,17 @@ body {
   </div>
 
 </div><!-- /page-inner -->
+{% if user.is_authenticated and request.resolver_match.url_name == 'profile' %}
+{% if user.role == 'instructor' or user.is_staff or user.is_superuser or user.totp_enabled %}
+<section class="two-factor-card" data-testid="two-factor-card" aria-labelledby="two-factor-title"
+         style="max-width:40rem;margin:1.5rem auto;padding:1rem;border:1px solid var(--border,#e2e8f0);border-radius:.75rem;background:var(--surface,#fff)">
+  <h2 id="two-factor-title" style="font-size:1.15rem;margin:0 0 .5rem">التحقق بخطوتين</h2>
+  <p>الحالة: <strong>{% if user.totp_enabled %}مفعّل{% else %}غير مفعّل{% endif %}</strong></p>
+  <p style="color:var(--text-muted,#64748b);font-size:.9rem">يضيف رمزًا من تطبيق المصادقة على هاتفك إلى كلمة المرور، وهو اختياري.</p>
+  <p><a href="{% url 'accounts:2fa_setup' %}">{% if user.totp_enabled %}إدارة التحقق بخطوتين{% else %}تفعيل التحقق بخطوتين{% endif %}</a></p>
+</section>
+{% endif %}
+{% endif %}
 </div><!-- /page-layout -->
 {% load parents_tags %}
 {% if user.is_authenticated and user.role == 'student' %}

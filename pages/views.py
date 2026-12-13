@@ -60,3 +60,7 @@ def sitemap_xml(request):
     response['X-Robots-Tag'] = 'noindex'
     response['Cache-Control'] = 'max-age=3600'
     return response
+
+
+def privacy_view(request):
+    return render(request, 'pages/privacy.html')
