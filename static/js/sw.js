@@ -6,18 +6,23 @@
  */
 const RELEASE = '__PWA_RELEASE__';
 const SHELL_CACHE = 'eduvia-shell-' + RELEASE;
-const OFFLINE_URL = '/static/offline.html';
+const STATIC_BASE = '__PWA_STATIC_URL__';
+const OFFLINE_URL = STATIC_BASE + 'offline.html';
 const SHELL_ASSETS = [
   OFFLINE_URL,
-  '/static/css/app.css',
-  '/static/css/rtl.css',
-  '/static/images/logo_eduvia1.png',
-  '/static/images/pwa-icon-192.png',
+  STATIC_BASE + 'css/app.css',
+  STATIC_BASE + 'css/rtl.css',
+  STATIC_BASE + 'images/logo_eduvia1.png',
+  STATIC_BASE + 'images/pwa-icon-192.png',
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_ASSETS))
+    caches.open(SHELL_CACHE).then((cache) =>
+      /* cache: 'reload' so a shell file already in the HTTP cache cannot make
+       * the new worker install with an old copy of itself. */
+      cache.addAll(SHELL_ASSETS.map((url) => new Request(url, { cache: 'reload' })))
+    )
   );
 });
 
@@ -34,7 +39,7 @@ self.addEventListener('activate', (event) => {
 });
 
 function isOwnStatic(url) {
-  return url.origin === self.location.origin && url.pathname.startsWith('/static/');
+  return url.origin === self.location.origin && url.pathname.startsWith(STATIC_BASE);
 }
 
 function isNeverCached(url) {
@@ -72,7 +77,9 @@ self.addEventListener('fetch', (event) => {
           return cached;
         }
         return fetch(request).then((response) => {
-          if (response && response.ok && response.type === 'basic') {
+          /* redirected means the request landed somewhere else, most likely a
+           * login page: that response must never be stored as a static asset. */
+          if (response && response.ok && response.type === 'basic' && !response.redirected) {
             const copy = response.clone();
             caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
           }

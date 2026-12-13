@@ -46,7 +46,7 @@ class ManifestTests(TestCase):
         self.assertIn('192x192', sizes)
         self.assertIn('512x512', sizes)
         for icon in data['icons']:
-            path = STATIC_DIR / icon['src'].replace('/static/', '', 1)
+            path = STATIC_DIR / icon['src'].replace(settings.STATIC_URL, '', 1)
             self.assertTrue(path.exists(), f'{icon["src"]} is not on disk')
 
 
@@ -72,7 +72,10 @@ class ServiceWorkerTests(TestCase):
         self.assertIn("'eduvia-shell-' + RELEASE", body)
         # الصفحات بتتخدم network-first وبترجع صفحة offline، مش نسخة متخزنة
         self.assertIn("request.mode === 'navigate'", body)
-        self.assertIn('/static/offline.html', body)
+        self.assertIn("const STATIC_BASE = '/static/';", body)
+        self.assertIn("cache: 'reload'", body)
+        # الرد المعاد توجيهه (صفحة login مثلًا) مابيتخزنش كأنه ملف static
+        self.assertIn('!response.redirected', body)
 
 
 class RegistrationTests(TestCase):
