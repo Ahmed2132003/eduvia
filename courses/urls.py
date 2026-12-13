@@ -4,12 +4,13 @@ from . import views_curriculum
 from . import views_offline
 from . import views_analytics
 from . import views_certificates
+from . import views_catalog
 
 app_name = 'courses'
 
 urlpatterns = [
-    path('', views.courses_view, name='courses'),
-    path('search/', views.search_courses, name='search_courses'),
+    path('', views_catalog.courses_view, name='courses'),
+    path('search/', views_catalog.search_courses, name='search_courses'),
     path('access-denied/', views.access_denied, name='access_denied'),
     path('enroll/<int:course_id>/<path:course_slug>/', views.enroll_course, name='enroll_course'),
     path('details/<int:course_id>/<path:course_slug>/', views.course_details_view, name='course_details'),

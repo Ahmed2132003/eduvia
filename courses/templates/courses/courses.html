@@ -413,6 +413,8 @@ body {
 <form style="display:none;">{% csrf_token %}</form>
 
 <div class="page-wrap" id="course-catalog">
+{% include "courses/_catalog_filters.html" %}
+{% include "courses/_catalog_resume.html" %}
     <div class="course-tools">
         {% if user.is_authenticated %}
             {% if user.courses_profile %}
