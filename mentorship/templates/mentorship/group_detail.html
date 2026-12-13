@@ -619,14 +619,6 @@ function applyLang(lang) {
 
 
 
-/* ── Mobile menu ────────────────────────────────────────────────────────── */
-
-document.addEventListener('click', e => {
-  const drawer = document.getElementById('mobile-drawer');
-  const btn = document.getElementById('hamburger-btn');
-  if (drawer && btn && !drawer.contains(e.target) && !btn.contains(e.target)) drawer.classList.remove('open');
-});
-
 /* ── Toast ──────────────────────────────────────────────────────────────── */
 function toast(msg, type = 'info', dur = 3200) {
   const wrap = document.getElementById('toast-wrap');
