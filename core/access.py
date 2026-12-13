@@ -184,7 +184,11 @@ def can_access(user, feature, course=None):
     policy = get_access_policy()
     requirements = policy['features'].get(feature)
     if not requirements:
+        # ميزة مش معروفة = رفض، حتى للسوبر يوزر: مفيش سطح يعني مفيش قرار
         return False
+    # السوبر يوزر بيعدّي على كل سطح النهاردة، فده جزء من السلوك المحفوظ مش استثناء جديد
+    if getattr(user, 'is_superuser', False):
+        return True
     days = policy['window_days']
     for name in requirements:
         check = _REQUIREMENTS.get(name)
@@ -287,3 +291,53 @@ def can_access_skills_market(user) -> bool:
 
 def can_access_workshops(user) -> bool:
     return can_access(user, 'workshops')
+
+
+
+# ── E36: فحص إعدادات السياسة وقت الـ deploy ────────────────────────────────
+KNOWN_REQUIREMENTS = frozenset(_REQUIREMENTS)
+
+
+def check_access_policy(app_configs=None, **kwargs):
+    """سياسة غلط لازم تفشل الـ deploy بدل ما تقفل الوصول على الكل في صمت."""
+    from django.conf import settings
+    from django.core.checks import Error, Warning
+
+    problems = []
+    configured = getattr(settings, 'ACCESS_POLICY', None)
+    if configured is None:
+        return problems
+    if not isinstance(configured, dict):
+        return [Error('ACCESS_POLICY must be a dict.', id='access.E001')]
+
+    window = configured.get('window_days', DEFAULT_ACCESS_POLICY['window_days'])
+    if isinstance(window, bool) or not isinstance(window, int) or window <= 0:
+        problems.append(Error(
+            'ACCESS_POLICY["window_days"] must be a positive int (got %r).' % (window,),
+            id='access.E002',
+        ))
+
+    features = configured.get('features', {})
+    if not isinstance(features, dict):
+        problems.append(Error('ACCESS_POLICY["features"] must be a dict.', id='access.E003'))
+        return problems
+    for name, requirements in features.items():
+        if not isinstance(requirements, (list, tuple)):
+            problems.append(Error(
+                'ACCESS_POLICY feature %r must be a list of requirement names.' % name,
+                id='access.E004',
+            ))
+            continue
+        for requirement in requirements:
+            if requirement not in KNOWN_REQUIREMENTS:
+                problems.append(Error(
+                    'ACCESS_POLICY feature %r names an unknown requirement %r.'
+                    % (name, requirement),
+                    id='access.E005',
+                ))
+        if not requirements:
+            problems.append(Warning(
+                'ACCESS_POLICY feature %r has no requirements, so it denies everyone.' % name,
+                id='access.W001',
+            ))
+    return problems

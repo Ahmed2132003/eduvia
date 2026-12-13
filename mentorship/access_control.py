@@ -3,7 +3,17 @@ from datetime import timedelta
 
 
 ACCESS_DENIED_MESSAGE = "يجب الاشتراك في كورس واحد على الأقل خلال آخر شهرين لاستخدام هذه الخدمة."
-ACCESS_WINDOW_DAYS = 60
+def __getattr__(name):
+    if name == 'ACCESS_WINDOW_DAYS':
+        from core.access import get_access_policy
+        return get_access_policy()['window_days']
+    raise AttributeError(name)
+
+
+def _window_days():
+    from core.access import get_access_policy
+    return get_access_policy()['window_days']
+
 
 
 def has_recent_course_access(user) -> bool:
@@ -17,7 +27,7 @@ def has_recent_course_access(user) -> bool:
     if user.is_superuser or user.is_staff:
         return True
 
-    cutoff_date = timezone.now() - timedelta(days=ACCESS_WINDOW_DAYS)
+    cutoff_date = timezone.now() - timedelta(days=_window_days())
 
     try:
         from courses.models import Enrollment, Purchase, CourseAccess

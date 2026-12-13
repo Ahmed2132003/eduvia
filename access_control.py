@@ -4,8 +4,9 @@ from datetime import timedelta
 
 
 def _get_cutoff_date():
-    """إرجاع تاريخ الحد (آخر 60 يوم)"""
-    return timezone.now() - timedelta(days=60)
+    """تاريخ الحد — المدة نفسها بقت في ACCESS_POLICY (E36)."""
+    from core.access import get_access_policy
+    return timezone.now() - timedelta(days=get_access_policy()['window_days'])
 
 
 def is_instructor_with_course(user) -> bool:

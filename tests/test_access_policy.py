@@ -114,3 +114,44 @@ class AccessPolicyTests(TestCase):
         self.assertTrue(access_denied_message())
         with override_settings(ACCESS_POLICY={'message': 'رسالة تجريبية'}):
             self.assertEqual(access_denied_message(), 'رسالة تجريبية')
+
+    def test_a_superuser_passes_even_if_the_policy_forgets_them(self):
+        """السلوك المحفوظ: السوبر يوزر بيدخل كل سطح، حتى لو السياسة ما ذكرتهوش."""
+        from django.test import override_settings
+        with override_settings(ACCESS_POLICY={'features': {'projects': ['recent_course_enrollment']}}):
+            self.assertTrue(can_access(self.superuser, 'projects'))
+
+    def test_the_window_boundary_is_inclusive_at_59_and_excludes_at_61_days(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from courses.models import CourseEnrollment
+        User = self.User
+        near = User.objects.create_user(username='p-59', password='x')
+        row = CourseEnrollment.objects.create(user=near, course=self.course)
+        CourseEnrollment.objects.filter(pk=row.pk).update(
+            enrolled_at=timezone.now() - timedelta(days=59))
+        self.assertTrue(can_access(near, 'projects'), '59 days old must still count')
+
+        far = User.objects.create_user(username='p-61', password='x')
+        row2 = CourseEnrollment.objects.create(user=far, course=self.course)
+        CourseEnrollment.objects.filter(pk=row2.pk).update(
+            enrolled_at=timezone.now() - timedelta(days=61))
+        self.assertFalse(can_access(far, 'projects'), '61 days old must not count')
+
+    def test_a_bad_policy_is_reported_by_the_system_check(self):
+        from django.test import override_settings
+        from core.access import check_access_policy
+        with override_settings(ACCESS_POLICY={'window_days': 'sixty',
+                                              'features': {'projects': ['not_a_requirement']}}):
+            problems = check_access_policy()
+        ids = {p.id for p in problems}
+        self.assertIn('access.E002', ids)
+        self.assertIn('access.E005', ids)
+
+    def test_the_window_value_is_not_duplicated_outside_the_policy(self):
+        """مفيش 60 مدفون في الموديولات القديمة — الرقم بيتقرأ من السياسة."""
+        import pathlib
+        for path in ('access_control.py', 'mentorship/access_control.py'):
+            text = pathlib.Path(path).read_text(encoding='utf-8')
+            self.assertNotIn('timedelta(days=60)', text, path)
+            self.assertNotIn('= 60', text, path)

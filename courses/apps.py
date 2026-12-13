@@ -6,5 +6,9 @@ class CoursesConfig(AppConfig):
 
     def ready(self):
         import courses.signals  # استيراد الـ signals
+        # E36: سياسة وصول غلط تفشل الـ deploy بدل ما تقفل الوصول في صمت
+        from django.core.checks import register
+        from core.access import check_access_policy
+        register(check_access_policy)
         
         
