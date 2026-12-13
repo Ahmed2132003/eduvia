@@ -972,7 +972,10 @@ def watch_video(request, course_id, course_slug, video_id, video_slug):
         'is_owner': owner,
         'is_instructor': owner,   # backward-compat alias
     }
-    return render(request, 'courses/watch_video.html', context)
+    response = render(request, 'courses/watch_video.html', context)
+    # التوكن في الـ URL؛ مانبعتوش كـ Referer لأي موقع تاني
+    response['Referrer-Policy'] = 'same-origin'
+    return response
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1431,7 +1434,8 @@ def lesson_media(request, token):
     if record is None:
         raise Http404('Unknown video token')
     if record.user_id != request.user.id:
-        return HttpResponseForbidden('This link belongs to another account.')
+        # نفس الرد للتوكن المجهول ولتوكن حساب تاني: مفيش تأكيد إن التوكن موجود
+        raise Http404('Unknown video token')
 
     # الرفض بيرجّع صفحة مفهومة للطالب بدل نص خام جوه الـ iframe
     from django.utils.translation import gettext as _gt
@@ -1474,10 +1478,12 @@ def lesson_media(request, token):
         return _ranged_file_response(request, local_file, download_name=local_file.name)
 
     # فيديو خارجي: بنرجّع صفحة صغيرة بتضمّن الفيديو، واللينك الأصلي مش في صفحة الدرس
-    return _render(request, 'courses/lesson_media.html', {
+    response = _render(request, 'courses/lesson_media.html', {
         'embed_url': _embed_url(video_url),
         'target_title': getattr(target, 'title', ''),
     })
+    response['Referrer-Policy'] = 'same-origin'
+    return response
 
 
 def _embed_url(url):

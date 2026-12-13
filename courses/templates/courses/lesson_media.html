@@ -17,6 +17,7 @@
   {% elif embed_url %}
     <iframe class="frame" src="{{ embed_url }}" title="{{ target_title }}"
             allow="autoplay; fullscreen; encrypted-media" allowfullscreen
+            {# يوتيوب بيرفض الإمبيد (Error 153) لو الإمبيد مبعوت من غير referrer — متغيّرهاش لـ no-referrer #}
             referrerpolicy="strict-origin-when-cross-origin"></iframe>
   {% else %}
     <p class="missing">{% trans "No video is attached to this lesson." %}</p>

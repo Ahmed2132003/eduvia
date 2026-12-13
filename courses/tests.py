@@ -225,8 +225,9 @@ class VideoTokenTests(TestCase):
     def test_another_user_cannot_use_someone_elses_token(self):
         token = self._issue()
         self.client.force_login(self.other)
+        # نفس الرد للتوكن المجهول: مفيش تأكيد إن التوكن موجود
         self.assertEqual(
-            self.client.get('/courses/media/lesson/%s/' % token.raw_token).status_code, 403,
+            self.client.get('/courses/media/lesson/%s/' % token.raw_token).status_code, 404,
         )
 
     def test_view_count_increments_once_and_seeking_does_not_burn_views(self):
@@ -381,3 +382,58 @@ class VideoTokenTests(TestCase):
             bad = self.client.get(url, HTTP_RANGE='bytes=5000-6000')
             self.assertEqual(bad.status_code, 416)
             self.assertEqual(bad['Content-Range'], 'bytes */1000')
+
+    def test_delivery_headers_are_set_not_just_the_status_code(self):
+        """اللاعب كان بيطلع فاضي والاختبار عدي لأننا كنا بنتأكد من الكود بس."""
+        token = self._issue()
+        self.client.force_login(self.student)
+        page = self.client.get('/courses/media/lesson/%s/' % token.raw_token)
+        self.assertEqual(page['X-Frame-Options'], 'SAMEORIGIN')
+        self.assertEqual(page['Referrer-Policy'], 'same-origin')
+        self.assertIn('noindex', page.content.decode())
+
+    def test_the_lesson_page_never_sends_the_token_as_a_referer(self):
+        from django.urls import reverse
+        from courses.models import CourseEnrollment
+        CourseEnrollment.objects.get_or_create(user=self.student, course=self.course)
+        url = reverse('courses:lesson_view', kwargs={
+            'course_id': self.course.id, 'course_slug': 'vt-course', 'lesson_id': self.lesson.id,
+        })
+        self.client.force_login(self.student)
+        response = self.client.get(url)
+        self.assertEqual(response['Referrer-Policy'], 'same-origin')
+
+    def test_suffix_and_open_ended_ranges_are_handled(self):
+        import tempfile
+        from django.core.files.base import ContentFile
+        from django.test import override_settings
+        from courses.models import Video, VideoAccessToken as VAT, VideoFile
+
+        media = tempfile.mkdtemp()
+        with override_settings(MEDIA_ROOT=media):
+            video = Video.objects.create(course=self.course, title='Ranges', description='d', order=3,
+                                         video_url='https://example.com/r.mp4')
+            VideoFile.objects.create(video=video, user=self.student,
+                                     file=ContentFile(b'abcdefghij', name='r.mp4'))
+            token = VAT.issue(self.student, video=video)
+            self.client.force_login(self.student)
+            url = '/courses/media/lesson/%s/' % token.raw_token
+
+            suffix = self.client.get(url, HTTP_RANGE='bytes=-4')
+            self.assertEqual(suffix.status_code, 206)
+            self.assertEqual(suffix['Content-Range'], 'bytes 6-9/10')
+            self.assertEqual(suffix.content, b'ghij')
+
+            open_ended = self.client.get(url, HTTP_RANGE='bytes=7-')
+            self.assertEqual(open_ended.status_code, 206)
+            self.assertEqual(open_ended['Content-Range'], 'bytes 7-9/10')
+
+            clamped = self.client.get(url, HTTP_RANGE='bytes=5-99')
+            self.assertEqual(clamped['Content-Range'], 'bytes 5-9/10')
+
+            multi = self.client.get(url, HTTP_RANGE='bytes=0-1,4-5')
+            self.assertEqual(multi.status_code, 206)
+            self.assertEqual(len(multi.content), 2)
+
+            malformed = self.client.get(url, HTTP_RANGE='bytes=abc')
+            self.assertEqual(malformed.status_code, 200)

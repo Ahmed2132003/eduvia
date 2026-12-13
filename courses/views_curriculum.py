@@ -601,7 +601,7 @@ def lesson_view(request, course_id, course_slug, lesson_id):
     if lesson.video_url and enrolled:
         video_token = VideoAccessToken.issue(request.user, lesson=lesson)
 
-    return render(request, 'courses/lesson_view.html', {
+    response = render(request, 'courses/lesson_view.html', {
         'course':           course,
         'lesson':           lesson,
         'video_token':      video_token,
@@ -627,6 +627,9 @@ def lesson_view(request, course_id, course_slug, lesson_id):
         'comments':    comments,
         'attachments': attachments,
     })
+    # التوكن في الـ URL؛ مانبعتوش كـ Referer لأي موقع تاني
+    response['Referrer-Policy'] = 'same-origin'
+    return response
 
 
 # ─────────────────────────────────────────────────────────────────────────────
