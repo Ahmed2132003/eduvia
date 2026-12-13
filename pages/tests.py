@@ -147,3 +147,49 @@ class SeoTests(TestCase):
             if expect_offers:
                 # سعر JSON-LD لازم يكون بنقطة، مش بالفاصلة العربية
                 self.assertRegex(data['offers']['price'], r'^\d+\.\d+$')
+
+    def test_every_sitemap_url_answers_an_anonymous_client_with_200(self):
+        """أي لينك في الخريطة لازم يفتح لزائر مجهول من غير تحويل — ده الاختبار اللي بيمسك الكورسات."""
+        import re as _re
+        body = self.client.get('/sitemap.xml').content.decode()
+        locs = _re.findall(r'<loc>([^<]+)</loc>', body)
+        self.assertTrue(locs)
+        for loc in locs:
+            path = loc.split('https://eduvia-learn.online', 1)[-1]
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200, 'sitemap URL not publicly reachable: %s' % path)
+
+    def test_sitemap_is_valid_xml_and_marks_itself_noindex(self):
+        from xml.etree import ElementTree
+        response = self.client.get('/sitemap.xml')
+        self.assertEqual(response['Content-Type'], 'application/xml')
+        self.assertEqual(response['X-Robots-Tag'], 'noindex')
+        tree = ElementTree.fromstring(response.content)
+        ns = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
+        self.assertTrue(tree.findall(ns + 'url'))
+
+    def test_course_pages_are_login_only_while_the_sitemap_flag_is_off(self):
+        """الناحية التانية للحماية: طول ما العلم False، الزائر المجهول لازم يترحّل."""
+        from courses.models import Course
+        course = Course.objects.create(title='Gated Course', description='d', instructor='inst')
+        url = '/courses/details/%d/%s/' % (course.id, course.get_slug())
+        response = self.client.get(url)
+        self.assertIn(response.status_code, (301, 302), 'course page is not login-gated any more')
+
+    def test_jsonld_price_keeps_a_dot_with_tricky_prices(self):
+        import json as _json
+        import re as _re
+        from django.contrib.auth import get_user_model
+        from courses.models import Course
+        user = get_user_model().objects.create_user(username='e33-price', role='student')
+        user.is_superuser = True
+        user.is_staff = True
+        user.save()
+        self.client.force_login(user)
+        for price, expected in (('199.50', '199.50'), ('1250.00', '1250.00')):
+            course = Course.objects.create(title='Priced %s' % price, description='d', instructor='inst', price=price)
+            url = '/courses/details/%d/%s/' % (course.id, course.get_slug())
+            body = self.client.get(url, follow=True).content.decode()
+            match = _re.search(r'<script type="application/ld\+json">(.*?)</script>', body, _re.S)
+            data = _json.loads(match.group(1))
+            self.assertEqual(data['offers']['price'], expected)

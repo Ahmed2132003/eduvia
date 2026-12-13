@@ -30,10 +30,13 @@ def robots_txt(request):
         'Disallow: /notifications/',
         'Disallow: /admin/',
         'Disallow: /api/',
+        'Disallow: /payment/',
         '',
         'Sitemap: %s/sitemap.xml' % settings.SITE_URL.rstrip('/'),
     ]
-    return HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')
+    response = HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')
+    response['Cache-Control'] = 'max-age=3600'
+    return response
 
 
 def sitemap_xml(request):
@@ -52,4 +55,8 @@ def sitemap_xml(request):
     for cls in (CourseSitemap, StaticViewSitemap):
         urls.extend(cls().get_urls(site=site, protocol='https'))
     xml = render_to_string('pages/sitemap.xml', {'urlset': urls})
-    return HttpResponse(xml, content_type='application/xml')
+    response = HttpResponse(xml, content_type='application/xml')
+    # نفس اللي بتعمله view الإطار: الخريطة نفسها مش صفحة تُفهرس
+    response['X-Robots-Tag'] = 'noindex'
+    response['Cache-Control'] = 'max-age=3600'
+    return response
