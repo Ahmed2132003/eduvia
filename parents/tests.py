@@ -322,3 +322,64 @@ class ProfileBlockTests(Base):
         self.assertContains(self.client.get(reverse('accounts:profile')), pending.code)
         self.client.force_login(self.other)
         self.assertNotContains(self.client.get(reverse('accounts:profile')), pending.code)
+
+class ConsentTests(TestCase):
+    """Both sides can withdraw, and a withdrawn link stops everything."""
+
+    def setUp(self):
+        from parents.models import ParentLink
+        self.ParentLink = ParentLink
+        self.student = User.objects.create_user(username='cs-student', role='student')
+        self.mom = User.objects.create_user(username='cs-mom', role='student', email='mom@example.com')
+        self.other = User.objects.create_user(username='cs-other', role='student')
+        self.link = ParentLink.objects.create(
+            parent=self.mom, student=self.student, status='active',
+            code='CS234567', linked_at=timezone.now())
+
+    def test_the_student_can_revoke_and_the_dashboard_and_reports_stop(self):
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.post(reverse('parents:revoke', args=[self.link.pk])).status_code, 302)
+        self.link.refresh_from_db()
+        self.assertEqual(self.link.status, 'revoked')
+        self.client.force_login(self.mom)
+        self.assertRedirects(self.client.get(reverse('parents:dashboard')),
+                             reverse('parents:link'), fetch_redirect_response=False)
+        with mock.patch('parents.tasks._send_email', return_value=True) as sent, \
+                mock.patch('parents.tasks._send_whatsapp', return_value=True):
+            counts = tasks.send_weekly_parent_reports()
+        sent.assert_not_called()
+        self.assertEqual(counts['links'], 0)
+
+    def test_the_parent_can_unlink_themselves(self):
+        self.client.force_login(self.mom)
+        self.client.post(reverse('parents:revoke', args=[self.link.pk]))
+        self.link.refresh_from_db()
+        self.assertEqual(self.link.status, 'revoked')
+
+    def test_a_stranger_cannot_revoke_someone_elses_link(self):
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.post(reverse('parents:revoke', args=[self.link.pk])).status_code, 404)
+        self.link.refresh_from_db()
+        self.assertEqual(self.link.status, 'active')
+
+    def test_opt_out_stops_the_email_and_whatsapp(self):
+        self.client.force_login(self.mom)
+        self.client.post(reverse('parents:preferences', args=[self.student.pk]))
+        self.link.refresh_from_db()
+        self.assertFalse(self.link.weekly_email_enabled)
+        self.assertFalse(self.link.weekly_whatsapp_enabled)
+        with mock.patch('parents.tasks.whatsapp.send_template') as wa:
+            counts = tasks.send_weekly_parent_reports()
+        self.assertEqual(counts['emails_sent'], 0)
+        self.assertEqual(counts['whatsapp_sent'], 0)
+        self.assertEqual(len(mail.outbox), 0)
+        wa.assert_not_called()
+
+    def test_one_parent_cannot_change_another_parents_link(self):
+        self.client.force_login(self.other)
+        self.assertEqual(
+            self.client.post(reverse('parents:preferences', args=[self.student.pk])).status_code, 404)
+        self.link.refresh_from_db()
+        self.assertTrue(self.link.weekly_email_enabled)
+
+

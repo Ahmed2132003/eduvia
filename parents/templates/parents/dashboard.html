@@ -120,5 +120,19 @@
     <p class="pd-empty">لا توجد إشعارات.</p>
     {% endif %}
   </section>
+
+  <section id="pd-settings" aria-labelledby="pd-s-title">
+    <h2 id="pd-s-title">إعدادات المتابعة</h2>
+    <form method="post" action="{% url 'parents:preferences' selected_id %}">
+      {% csrf_token %}
+      <label><input type="checkbox" name="weekly_email" value="1" {% if prefs.weekly_email_enabled %}checked{% endif %}> أرسل لي الملخص الأسبوعي على البريد</label>
+      <label><input type="checkbox" name="weekly_whatsapp" value="1" {% if prefs.weekly_whatsapp_enabled %}checked{% endif %}> أرسل لي الملخص الأسبوعي على واتساب</label>
+      <button type="submit" class="btn">حفظ الإعدادات</button>
+    </form>
+    <form method="post" action="{% url 'parents:revoke' prefs.link_id %}">
+      {% csrf_token %}
+      <button type="submit" class="btn">إلغاء الربط بهذا الطالب</button>
+    </form>
+  </section>
 </div>
 {% endblock %}

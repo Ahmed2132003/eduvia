@@ -2,8 +2,9 @@ import re
 
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
-from django.http import HttpResponseForbidden
+from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
@@ -83,6 +84,35 @@ def invite(request):
 
 
 @login_required
+@require_POST
+def preferences(request, student_id):
+    """The parent's own weekly-report choices for one linked student."""
+    link = ParentLink.objects.filter(
+        parent=request.user, student_id=student_id,
+        status=ParentLink.Status.ACTIVE).first()
+    if link is None:
+        raise Http404
+    link.weekly_email_enabled = request.POST.get('weekly_email') == '1'
+    link.weekly_whatsapp_enabled = request.POST.get('weekly_whatsapp') == '1'
+    link.save(update_fields=['weekly_email_enabled', 'weekly_whatsapp_enabled'])
+    return redirect('%s?student=%s' % (reverse('parents:dashboard'), link.student_id))
+
+
+@login_required
+@require_POST
+def revoke(request, link_id):
+    """Either side of a link can withdraw it; nobody else can touch it."""
+    link = ParentLink.objects.filter(pk=link_id).first()
+    if link is None or request.user.pk not in (link.student_id, link.parent_id):
+        raise Http404
+    link.status = ParentLink.Status.REVOKED
+    link.save(update_fields=['status'])
+    if request.user.pk == link.student_id:
+        return redirect('accounts:profile')
+    return redirect('parents:dashboard')
+
+
+@login_required
 @never_cache
 def dashboard(request):
     links = list(ParentLink.objects.filter(parent=request.user, status=ParentLink.Status.ACTIVE)
@@ -97,6 +127,9 @@ def dashboard(request):
     return render(request, 'parents/dashboard.html', {
         'data': summary.build_dashboard(selected.student),
         'selected_id': selected.student_id,
+        'prefs': {'link_id': selected.pk,
+                  'weekly_email_enabled': selected.weekly_email_enabled,
+                  'weekly_whatsapp_enabled': selected.weekly_whatsapp_enabled},
         'students': [{'id': l.student_id, 'name': summary.certificate_student_name(l.student)}
                      for l in links],
     })

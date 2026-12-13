@@ -24,6 +24,7 @@ class ParentLink(models.Model):
     class Status(models.TextChoices):
         PENDING = 'pending', 'معلّق'
         ACTIVE = 'active', 'نشط'
+        REVOKED = 'revoked', 'ملغي'
 
     # NULL until a parent redeems the student's invite code.
     parent = models.ForeignKey(
@@ -35,6 +36,11 @@ class ParentLink(models.Model):
     code = models.CharField(max_length=12, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
     linked_at = models.DateTimeField(null=True, blank=True)
+    # The parent's own choice about the weekly report. Email is on by default
+    # because it is the channel that works with the current settings; WhatsApp
+    # stays off until the parent asks for it.
+    weekly_email_enabled = models.BooleanField(default=True)
+    weekly_whatsapp_enabled = models.BooleanField(default=True)
 
     class Meta:
         constraints = [

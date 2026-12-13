@@ -12,7 +12,7 @@ def parent_invite_info(user):
         return {'parents': [], 'code': None}
     parents = list(
         ParentLink.objects.filter(student=user, status='active')
-        .order_by('linked_at', 'id').values_list('parent__username', flat=True)[:20])
+        .order_by('linked_at', 'id').values('id', 'parent__username')[:20])
     invite = (ParentLink.objects
               .filter(student=user, status='pending', parent__isnull=True,
                       created_at__gte=invite_cutoff())

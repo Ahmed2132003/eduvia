@@ -716,7 +716,11 @@ body {
   <p style="color:var(--text-muted,#64748b);font-size:.9rem">يستطيع ولي الأمر متابعة الجلسات والدرجات والتقدم بعد إدخال رمز الدعوة في صفحة الربط. الرمز يُستخدم مرة واحدة وصالح لمدة سبعة أيام.</p>
   {% if pinfo.parents %}
   <p>أولياء الأمور المرتبطون:</p>
-  <ul>{% for name in pinfo.parents %}<li><bdi>{{ name }}</bdi></li>{% endfor %}</ul>
+  <ul>{% for link in pinfo.parents %}<li><bdi>{{ link.parent__username }}</bdi>
+    <form method="post" action="{% url 'parents:revoke' link.id %}" style="display:inline">
+      {% csrf_token %}
+      <button type="submit" class="btn">إلغاء الوصول</button>
+    </form></li>{% endfor %}</ul>
   {% else %}
   <p>لا يوجد ولي أمر مرتبط بحسابك حاليًا.</p>
   {% endif %}
