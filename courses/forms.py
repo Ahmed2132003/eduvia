@@ -55,7 +55,7 @@ class VideoForm(forms.ModelForm):
 
     class Meta:
         model = Video
-        fields = ['title', 'video_url', 'description', 'order', 'duration']
+        fields = ['title', 'video_url', 'source_file', 'watermark_enabled', 'description', 'order', 'duration']
         widgets = {
             'title': forms.TextInput(attrs={'placeholder': 'Enter video title'}),
             'description': forms.Textarea(attrs={'placeholder': 'Enter video description'}),
