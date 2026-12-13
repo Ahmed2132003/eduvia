@@ -719,7 +719,7 @@ body {
   <ul style="list-style:none;padding:0;margin:.25rem 0">
   {% for link in pinfo.parents %}
     <li style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;justify-content:space-between;padding:.35rem .35rem;border-top:1px solid var(--border,#e2e8f0)">
-      <bdi style="overflow-wrap:anywhere">{{ link.parent__username }}</bdi>
+      <bdi style="overflow-wrap:anywhere">{{ link.name }}</bdi>
       <form method="post" action="{% url 'parents:revoke' link.id %}" style="margin:0">
         {% csrf_token %}
         <button type="submit" class="btn">إلغاء الوصول</button>

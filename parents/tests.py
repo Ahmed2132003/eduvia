@@ -382,6 +382,14 @@ class ConsentTests(TestCase):
         self.assertEqual(len(mail.outbox), 0)
         wa.assert_not_called()
 
+    def test_the_row_names_the_parent_and_falls_back_to_the_username(self):
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(reverse('accounts:profile')), 'cs-mom')
+        Profile.objects.filter(user=self.mom).update(full_name='منى إبراهيم')
+        page = self.client.get(reverse('accounts:profile'))
+        self.assertContains(page, 'منى إبراهيم')
+        self.assertNotContains(page, 'cs-mom')
+
     def test_one_parent_cannot_change_another_parents_link(self):
         self.client.force_login(self.other)
         self.assertEqual(
