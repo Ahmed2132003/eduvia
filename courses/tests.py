@@ -437,3 +437,225 @@ class VideoTokenTests(TestCase):
 
             malformed = self.client.get(url, HTTP_RANGE='bytes=abc')
             self.assertEqual(malformed.status_code, 200)
+
+
+class VideoUploadTests(TestCase):
+    """E35 — رفع فيديو + معالجة + watermark، والحالة لازم تمنع التشغيل قبل الجاهزية."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from courses.models import Course, Video
+        User = get_user_model()
+        self.instructor = User.objects.create_user(username='e35-instructor', password='x')
+        self.student = User.objects.create_user(username='e35-student', password='x')
+        self.course = Course.objects.create(
+            title='E35 Course', description='d', instructor='i', owner=self.instructor,
+        ) if 'owner' in [f.name for f in Course._meta.get_fields()] else Course.objects.create(
+            title='E35 Course', description='d', instructor='i',
+        )
+        self.video = Video.objects.create(
+            course=self.course, title='Uploaded', description='d', order=1,
+            video_url='https://youtu.be/abc123',
+        )
+
+    def _upload(self, name='clip.mp4', content=b'\x00\x00\x00\x18ftypmp42' + b'\x00' * 64):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        return SimpleUploadedFile(name, content, content_type='video/mp4')
+
+    def test_a_new_upload_starts_pending_and_keeps_the_source_private(self):
+        import tempfile
+        from django.test import override_settings
+        media = tempfile.mkdtemp()
+        with override_settings(MEDIA_ROOT=media):
+            from courses.models import Video
+            video = Video.objects.get(pk=self.video.pk)
+            video.source_file.save('clip.mp4', self._upload(), save=True)
+            revision = video.start_new_revision()
+            video.refresh_from_db()
+            self.assertEqual(video.processing_status, Video.STATUS_PENDING)
+            self.assertEqual(video.processing_revision, revision)
+            self.assertTrue(video.source_file.name.startswith('course_videos/source/'))
+            self.assertFalse(video.processed_file)
+            self.assertFalse(video.is_upload_ready)
+
+    def test_processing_moves_pending_to_ready_and_publishes_the_processed_file(self):
+        import tempfile
+        from unittest import mock
+        from django.test import override_settings
+        from courses.models import Video
+
+        media = tempfile.mkdtemp()
+        with override_settings(MEDIA_ROOT=media):
+            video = Video.objects.get(pk=self.video.pk)
+            video.source_file.save('clip.mp4', self._upload(), save=True)
+            revision = video.start_new_revision()
+
+            probe = {'duration': 12.0, 'width': 640, 'height': 360, 'has_audio': False}
+            with mock.patch('courses.tasks._tool_path', return_value='/usr/bin/ffmpeg'), \
+                 mock.patch('courses.tasks._probe', return_value=probe), \
+                 mock.patch('courses.tasks._run_ffmpeg') as run:
+                def fake_run(ffmpeg, source, output, watermark, p):
+                    with open(output, 'wb') as fh:
+                        fh.write(b'processed-bytes' * 200)
+                run.side_effect = fake_run
+                from courses.tasks import process_video_watermark
+                result = process_video_watermark(video.pk, revision)
+
+            self.assertEqual(result, 'ready')
+            video.refresh_from_db()
+            self.assertEqual(video.processing_status, Video.STATUS_READY)
+            self.assertTrue(video.processed_file.name.startswith('course_videos/processed/'))
+            self.assertTrue(video.is_upload_ready)
+            self.assertTrue(run.called)
+
+    def test_missing_ffmpeg_marks_the_video_failed_with_a_clear_message(self):
+        import tempfile
+        from unittest import mock
+        from django.test import override_settings
+        from courses.models import Video
+
+        media = tempfile.mkdtemp()
+        with override_settings(MEDIA_ROOT=media):
+            video = Video.objects.get(pk=self.video.pk)
+            video.source_file.save('clip.mp4', self._upload(), save=True)
+            revision = video.start_new_revision()
+            with mock.patch('courses.tasks._tool_path',
+                            side_effect=__import__('courses.tasks', fromlist=['x']).ProcessingError(
+                                'Video processing tools are not available on this server.')):
+                from courses.tasks import process_video_watermark
+                result = process_video_watermark(video.pk, revision)
+            video.refresh_from_db()
+            self.assertIn('failed', result)
+            self.assertEqual(video.processing_status, Video.STATUS_FAILED)
+            self.assertIn('not available', video.processing_error)
+
+    def test_a_stale_revision_cannot_publish_over_a_newer_upload(self):
+        import tempfile
+        from unittest import mock
+        from django.test import override_settings
+        from courses.models import Video
+
+        media = tempfile.mkdtemp()
+        with override_settings(MEDIA_ROOT=media):
+            video = Video.objects.get(pk=self.video.pk)
+            video.source_file.save('clip.mp4', self._upload(), save=True)
+            old_revision = video.start_new_revision()
+            new_revision = video.start_new_revision()  # رفع أحدث
+            self.assertNotEqual(old_revision, new_revision)
+
+            from courses.tasks import process_video_watermark
+            self.assertEqual(process_video_watermark(video.pk, old_revision), 'stale')
+            video.refresh_from_db()
+            self.assertEqual(video.processing_revision, new_revision)
+            self.assertEqual(video.processing_status, Video.STATUS_PENDING)
+            self.assertFalse(video.processed_file)
+
+    def test_a_processing_video_gets_no_playback_token_and_shows_preparing(self):
+        import tempfile
+        from django.test import override_settings
+        from django.urls import reverse
+        from courses.models import CourseEnrollment, VideoAccessToken
+
+        media = tempfile.mkdtemp()
+        with override_settings(MEDIA_ROOT=media):
+            video = self.video
+            video.source_file.save('clip.mp4', self._upload(), save=True)
+            video.video_url = ''  # فيديو مرفوع عندنا بس، مفيش لينك خارجي
+            video.processing_status = video.STATUS_PROCESSING
+            video.save(update_fields=['processing_status', 'video_url'])
+            CourseEnrollment.objects.create(user=self.student, course=self.course)
+            self.client.force_login(self.student)
+            url = reverse('courses:watch_video', args=[
+                self.course.pk, self.course.slug, video.pk, 'uploaded',
+            ])
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertIsNone(response.context.get('video_token'))
+            self.assertFalse(VideoAccessToken.objects.filter(user=self.student).exists())
+            self.assertIn('being prepared', response.content.decode())
+
+    def test_the_media_endpoint_never_serves_the_original_upload(self):
+        import tempfile
+        from django.test import override_settings
+        from courses.models import CourseEnrollment, Video, VideoAccessToken
+
+        media = tempfile.mkdtemp()
+        with override_settings(MEDIA_ROOT=media):
+            video = Video.objects.get(pk=self.video.pk)
+            video.source_file.save('clip.mp4', self._upload(), save=True)
+            video.processing_status = Video.STATUS_READY  # الحالة جاهزة بس الناتج لسه مش موجود
+            video.save(update_fields=['processing_status'])
+            CourseEnrollment.objects.create(user=self.student, course=self.course)
+            token = VideoAccessToken.issue(self.student, video=video)
+            self.client.force_login(self.student)
+            response = self.client.get('/courses/media/lesson/%s/' % token.raw_token)
+            body = response.content
+            self.assertNotIn(b'ftypmp42', body, 'the original upload must never be served')
+            self.assertIn('not available', body.decode().lower())
+
+    def test_a_ready_processed_file_is_served_with_ranges(self):
+        import tempfile
+        from django.core.files.base import ContentFile
+        from django.test import override_settings
+        from courses.models import CourseEnrollment, Video, VideoAccessToken
+
+        media = tempfile.mkdtemp()
+        with override_settings(MEDIA_ROOT=media):
+            video = Video.objects.get(pk=self.video.pk)
+            video.processed_file.save('out.mp4', ContentFile(b'0123456789' * 50), save=True)
+            video.processing_status = Video.STATUS_READY
+            video.save(update_fields=['processing_status'])
+            CourseEnrollment.objects.create(user=self.student, course=self.course)
+            token = VideoAccessToken.issue(self.student, video=video)
+            self.client.force_login(self.student)
+            url = '/courses/media/lesson/%s/' % token.raw_token
+            full = self.client.get(url)
+            self.assertEqual(full.status_code, 200)
+            self.assertEqual(full.content, b'0123456789' * 50)
+            part = self.client.get(url, HTTP_RANGE='bytes=0-9')
+            self.assertEqual(part.status_code, 206)
+            self.assertEqual(part.content, b'0123456789')
+
+    def test_a_new_revision_revokes_the_previous_tokens(self):
+        import tempfile
+        from django.test import override_settings
+        from courses.models import Video, VideoAccessToken
+
+        media = tempfile.mkdtemp()
+        with override_settings(MEDIA_ROOT=media):
+            video = Video.objects.get(pk=self.video.pk)
+            token = VideoAccessToken.issue(self.student, video=video)
+            from courses.views import _queue_video_processing
+            _queue_video_processing(video, self._upload())
+            token.refresh_from_db()
+            self.assertTrue(token.is_revoked)
+
+    def test_the_processing_task_is_queued_after_the_transaction_commits(self):
+        """on_commit مش بيشتغل جوه TestCase عادي، فالاختبار بيثبت إنه بيتسجّل فعلًا."""
+        import tempfile
+        from unittest import mock
+        from django.test import override_settings
+        from courses.models import Video
+        from courses.views import _queue_video_processing
+
+        media = tempfile.mkdtemp()
+        with override_settings(MEDIA_ROOT=media):
+            video = Video.objects.get(pk=self.video.pk)
+            # الـ mock بره الـ capture: الـ callbacks بتتنفّذ عند خروج الـ capture block
+            with mock.patch('courses.tasks.process_video_watermark.delay') as delay:
+                with self.captureOnCommitCallbacks(execute=True) as callbacks:
+                    _queue_video_processing(video, self._upload())
+            self.assertEqual(len(callbacks), 1, 'the enqueue must be deferred to on_commit')
+            self.assertTrue(delay.called, 'the task must actually be queued')
+            args = delay.call_args[0]
+            self.assertEqual(args[0], video.pk)
+
+    def test_a_video_cannot_have_a_link_and_an_upload_at_once(self):
+        from django.core.exceptions import ValidationError
+        from courses.models import Video
+        video = Video.objects.get(pk=self.video.pk)
+        video.source_file = 'course_videos/source/x.mp4'
+        with self.assertRaises(ValidationError):
+            video.full_clean(exclude=['course', 'title', 'description', 'order', 'duration',
+                                      'processing_status', 'watermark_enabled',
+                                      'processing_revision', 'source_duration_seconds'])

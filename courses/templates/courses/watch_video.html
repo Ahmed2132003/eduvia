@@ -648,7 +648,7 @@ body:has(.watch-video) .shared-site-footer :is(.footer-links,.footer-socials) a 
 
   <div class="content">
     <article class="video-card">
-{% if video.video_url %}
+{% if video_available %}
   <div class="watch-video__player">
     {% if video_token %}
       {# E34: اللينك الأصلي مش في الصفحة — التوكن المؤقت هو اللي بيخدم الفيديو #}
@@ -662,7 +662,7 @@ body:has(.watch-video) .shared-site-footer :is(.footer-links,.footer-socials) a 
   <p class="watch-video__fallback"><a href="{% url 'courses:lesson_media' video_token.raw_token %}" target="_blank" rel="noopener noreferrer">{% trans 'Video not showing? Open it directly' %}</a></p>
   {% endif %}
 {% else %}
-  <div class="watch-video__player"><p role="status">{% trans "Video not available for this lesson." %}</p></div>
+  <div class="watch-video__player"><p role="status">{% if video_preparing %}{% trans "This video is being prepared. Try again in a few minutes." %}{% else %}{% trans "Video not available for this lesson." %}{% endif %}</p></div>
 {% endif %}
             <p class="description"><bdi>{{ video.description }}</bdi></p>
             

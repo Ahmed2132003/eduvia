@@ -192,6 +192,35 @@ class Video(models.Model):
         help_text="Duration of the video in minutes (to be entered manually by the instructor)"
     )
 
+    # ── E35: فيديو مرفوع عندنا + watermark ──────────────────────────────────
+    STATUS_PENDING = 'pending'
+    STATUS_PROCESSING = 'processing'
+    STATUS_READY = 'ready'
+    STATUS_FAILED = 'failed'
+    PROCESSING_STATUS_CHOICES = [
+        (STATUS_PENDING, 'Pending'),
+        (STATUS_PROCESSING, 'Processing'),
+        (STATUS_READY, 'Ready'),
+        (STATUS_FAILED, 'Failed'),
+    ]
+
+    source_file = models.FileField(
+        upload_to='course_videos/source/', null=True, blank=True,
+        help_text='الملف الأصلي اللي المدرس رفعه — مش بيتقدّم للطلبة أبدًا.',
+    )
+    processed_file = models.FileField(
+        upload_to='course_videos/processed/', null=True, blank=True,
+        help_text='الملف النهائي بعد المعالجة (بـ watermark) — ده اللي بيتقدّم للطلبة.',
+    )
+    processing_status = models.CharField(
+        max_length=16, choices=PROCESSING_STATUS_CHOICES, default=STATUS_PENDING, db_index=True,
+    )
+    watermark_enabled = models.BooleanField(default=True)
+    processing_error = models.TextField(blank=True, help_text='ملخص آمن للخطأ، من غير تفاصيل ffmpeg.')
+    processing_revision = models.CharField(max_length=40, blank=True, db_index=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+    source_duration_seconds = models.FloatField(null=True, blank=True)
+
     class Meta:
         ordering = ['order']
 
@@ -200,8 +229,35 @@ class Video(models.Model):
 
     def clean(self):
         from django.core.exceptions import ValidationError
-        if not self.video_url:
-            raise ValidationError("يجب إدخال رابط الفيديو.")
+        has_file = bool(self.source_file)
+        if not self.video_url and not has_file:
+            raise ValidationError("يجب إدخال رابط الفيديو أو رفع ملف فيديو.")
+        if self.video_url and has_file:
+            raise ValidationError("اختار مصدر واحد: رابط فيديو أو ملف مرفوع، مش الاتنين.")
+
+    # ── E35 helpers ─────────────────────────────────────────────────────────
+    @property
+    def has_upload(self):
+        return bool(self.source_file)
+
+    @property
+    def is_upload_ready(self):
+        """الفيديو المرفوع بيتقدّم بس لو المعالجة خلصت والملف النهائي موجود."""
+        return bool(self.processed_file) and self.processing_status == self.STATUS_READY
+
+    def start_new_revision(self, ffmpeg_pending=True):
+        """كل رفع جديد = نسخة جديدة. أي مهمة قديمة بترجع من غير ما تلمس الصف."""
+        import uuid
+        self.processing_revision = uuid.uuid4().hex
+        self.processing_status = self.STATUS_PENDING
+        self.processing_error = ''
+        self.processed_file = ''
+        self.processed_at = None
+        self.save(update_fields=[
+            'processing_revision', 'processing_status', 'processing_error',
+            'processed_file', 'processed_at',
+        ])
+        return self.processing_revision
 
     def get_absolute_url(self):
         from django.urls import reverse

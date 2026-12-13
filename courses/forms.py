@@ -41,6 +41,18 @@ class VideoForm(forms.ModelForm):
         widget=forms.NumberInput(attrs={'placeholder': 'Enter task order (optional)'})
     )
 
+    video_url = forms.URLField(
+        required=False, label='Video URL',
+        widget=forms.URLInput(attrs={'placeholder': 'Enter video URL (e.g., Google Drive link)'}),
+    )
+    source_file = forms.FileField(
+        required=False,
+        label='Upload a video file',
+        help_text='MP4, MOV or WebM. The file is processed and watermarked before students can watch it.',
+    )
+    watermark_enabled = forms.BooleanField(required=False, initial=True,
+                                           label='Add the platform watermark')
+
     class Meta:
         model = Video
         fields = ['title', 'video_url', 'description', 'order', 'duration']
@@ -62,8 +74,9 @@ class VideoForm(forms.ModelForm):
     def clean(self):
         cleaned_data = super().clean()
         video_url = cleaned_data.get('video_url')
-        if not video_url:
-            raise forms.ValidationError("يجب إدخال رابط الفيديو.")
+        has_file = cleaned_data.get('source_file') or getattr(self.instance, 'source_file', None)
+        if not video_url and not has_file:
+            raise forms.ValidationError("يجب إدخال رابط الفيديو أو رفع ملف فيديو.")
         return cleaned_data
 
     def clean_questions_json(self):

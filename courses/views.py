@@ -494,6 +494,20 @@ def delete_course(request, course_id, course_slug=None):
     return render(request, 'courses/delete_course.html', {'course': course})
 
 
+def _queue_video_processing(video, uploaded_file):
+    """رفع جديد = نسخة جديدة + إلغاء توكنات النسخة القديمة + مهمة بعد الـ commit."""
+    from django.db import transaction
+    from django.utils import timezone as _tz
+
+    from .models import VideoAccessToken
+    from .tasks import process_video_watermark
+
+    revision = video.start_new_revision()
+    VideoAccessToken.objects.filter(video=video, revoked_at__isnull=True).update(revoked_at=_tz.now())
+    transaction.on_commit(lambda: process_video_watermark.delay(video.pk, revision))
+    return revision
+
+
 @login_required
 @instructor_required
 def add_video(request, course_id, course_slug):
@@ -518,6 +532,12 @@ def add_video(request, course_id, course_slug):
             video = form.save(commit=False)
             video.course = course
             video.save()
+
+            # E35: ملف مرفوع => نسخة جديدة ومهمة معالجة
+            if form.cleaned_data.get('source_file'):
+                video.watermark_enabled = bool(form.cleaned_data.get('watermark_enabled', True))
+                video.save(update_fields=['watermark_enabled'])
+                _queue_video_processing(video, form.cleaned_data['source_file'])
 
             questions = form.cleaned_data.get('questions_json')
             if questions:
@@ -613,9 +633,16 @@ def edit_video(request, course_id, course_slug, video_id, video_slug):
         }))
 
     if request.method == 'POST':
-        form = VideoForm(request.POST, instance=video)
+        form = VideoForm(request.POST, request.FILES, instance=video)
         if form.is_valid():
-            form.save()
+            watermark_before = video.watermark_enabled
+            video = form.save()
+            uploaded = form.cleaned_data.get('source_file')
+            if uploaded:
+                _queue_video_processing(video, uploaded)
+            elif video.source_file and video.watermark_enabled != watermark_before and video.is_upload_ready:
+                # العلم اتغيّر: الملف الحالي اتعمل بإعداد تاني، لازم يتعالج تاني
+                _queue_video_processing(video, None)
             messages.success(request, 'Video updated successfully!')
             return redirect('courses:course_videos', course_id=course.id, course_slug=slugified_course_title)
         else:
@@ -946,12 +973,18 @@ def watch_video(request, course_id, course_slug, video_id, video_slug):
 
     # E34: توكن مؤقت للفيديو بدل اللينك الدائم
     from .models import VideoAccessToken
-    video_token = VideoAccessToken.issue(request.user, video=video) if video.video_url else None
+    video_available = bool(video.video_url) or video.is_upload_ready
+    video_preparing = bool(video.source_file) and video.processing_status in (
+        video.STATUS_PENDING, video.STATUS_PROCESSING,
+    )
+    video_token = VideoAccessToken.issue(request.user, video=video) if video_available else None
 
     context = {
         'course': course,
         'video': video,
         'video_token': video_token,
+        'video_available': video_available,
+        'video_preparing': video_preparing,
         'videos': videos,
         'completed_videos_count': completed_videos_count,
         'total_videos_count': total_videos_count,
@@ -1268,6 +1301,12 @@ def add_video(request, course_id, course_slug):
             video = form.save(commit=False)
             video.course = course
             video.save()
+
+            # E35: ملف مرفوع => نسخة جديدة ومهمة معالجة
+            if form.cleaned_data.get('source_file'):
+                video.watermark_enabled = bool(form.cleaned_data.get('watermark_enabled', True))
+                video.save(update_fields=['watermark_enabled'])
+                _queue_video_processing(video, form.cleaned_data['source_file'])
  
             # ── Task من الـ JSON لو موجود ─────────────────────────────────
             questions = form.cleaned_data.get('questions_json')
@@ -1461,12 +1500,24 @@ def lesson_media(request, token):
     target = record.lesson or record.video
     video_url = getattr(target, 'video_url', '') or ''
 
-    # ملف مرفوع عندنا؟ نخدمه من السيرفر بدعم Range
+    # ملف مرفوع عندنا؟ بنخدم الملف النهائي بعد المعالجة بس — الأصلي عمره ما بيتقدّم
     local_file = None
     if record.video_id:
-        first_file = record.video.files.exclude(file='').first()
-        if first_file and first_file.file:
-            local_file = first_file.file
+        video = record.video
+        if video.is_upload_ready:
+            local_file = video.processed_file
+        elif video.source_file:
+            if video.processing_status in (video.STATUS_PENDING, video.STATUS_PROCESSING):
+                return _render(request, 'courses/lesson_media.html', {
+                    'reason': _gt('This video is being prepared. Try again in a few minutes.'),
+                })
+            return _render(request, 'courses/lesson_media.html', {
+                'reason': _gt('This video is not available right now.'),
+            })
+        else:
+            first_file = video.files.exclude(file='').first()
+            if first_file and first_file.file:
+                local_file = first_file.file
 
     # العدد: أول طلب في جلسة التشغيل بس
     range_header = request.META.get('HTTP_RANGE', '')
