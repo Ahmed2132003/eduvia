@@ -11,7 +11,6 @@ from .models import (
     GroupChat, GroupMessage, MentorRating, Post, Comment
 )
 from .forms import MentorshipGroupForm, GroupMessageForm, MentorRatingForm, AddMemberForm
-from courses.models import UserProfile
 from .access_control import (
     can_access_mentorship,
     ACCESS_DENIED_MESSAGE,
@@ -47,12 +46,11 @@ def become_mentor(request):
     if not can_access_mentorship(request.user):
         return _deny_access(request)
 
-    user = request.user
-    profile, _ = UserProfile.objects.get_or_create(user=user)
-    if profile.role == 'student':
-        profile.role = 'instructor'
-        profile.save()
-        messages.success(request, "أنت الآن مرشد!")
+    # E37: البروفايل مش مصدر دور خلاص. الكتابة اللي كانت هنا بتغيّر حقل
+    # deprecated من غير ما تدّي أي صلاحية (الوصول بيقرا User.role و is_staff)،
+    # وبتخلي صاحبها مايقدرش ينضم لمهام المشاريع (projects/views.py:202
+    # بيتشرط courses_profile.role == 'student'). معنى "تبقى مرشد" محتاج
+    # تعريف من صاحب المنتج، فالـ view بتوجّه للداشبورد ومش بتكتب أي حاجة.
     return redirect('mentorship:mentor_dashboard')
 
 
