@@ -161,39 +161,39 @@ class HasRecentCourseAccessTests(TestCase):
     # ------------------------------------------------------------------
 
     def test_can_access_performance_analysis_delegates(self):
-        """can_access_performance_analysis تفوِّض لـ has_recent_course_access."""
+        """can_access_performance_analysis تفوِّض للسياسة الواحدة بمفتاح الميزة (E36)."""
         from core.access import can_access_performance_analysis
 
-        with patch('core.access.has_recent_course_access', return_value=True) as mock:
+        with patch('core.access.can_access', return_value=True) as mock:
             result = can_access_performance_analysis(self.user)
-            mock.assert_called_once_with(self.user)
+            mock.assert_called_once_with(self.user, 'performance_analysis')
         self.assertTrue(result)
 
     def test_can_access_projects_delegates(self):
-        """can_access_projects تفوِّض لـ has_recent_course_access."""
+        """can_access_projects تفوِّض للسياسة الواحدة بمفتاح الميزة (E36)."""
         from core.access import can_access_projects
 
-        with patch('core.access.has_recent_course_access', return_value=False) as mock:
+        with patch('core.access.can_access', return_value=False) as mock:
             result = can_access_projects(self.user)
-            mock.assert_called_once_with(self.user)
+            mock.assert_called_once_with(self.user, 'projects')
         self.assertFalse(result)
 
     def test_can_access_skills_market_delegates(self):
-        """can_access_skills_market تفوِّض لـ has_recent_course_access."""
+        """can_access_skills_market تفوِّض للسياسة الواحدة بمفتاح الميزة (E36)."""
         from core.access import can_access_skills_market
 
-        with patch('core.access.has_recent_course_access', return_value=True) as mock:
+        with patch('core.access.can_access', return_value=True) as mock:
             result = can_access_skills_market(self.user)
-            mock.assert_called_once_with(self.user)
+            mock.assert_called_once_with(self.user, 'skills_market')
         self.assertTrue(result)
 
     def test_can_access_workshops_delegates(self):
-        """can_access_workshops تفوِّض لـ has_recent_course_access."""
+        """can_access_workshops تفوِّض للسياسة الواحدة بمفتاح الميزة (E36)."""
         from core.access import can_access_workshops
 
-        with patch('core.access.has_recent_course_access', return_value=False) as mock:
+        with patch('core.access.can_access', return_value=False) as mock:
             result = can_access_workshops(self.user)
-            mock.assert_called_once_with(self.user)
+            mock.assert_called_once_with(self.user, 'workshops')
         self.assertFalse(result)
 
 

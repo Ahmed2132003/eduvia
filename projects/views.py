@@ -15,7 +15,7 @@ from django.utils.text import slugify
 from django.utils.timezone import now
 import re
 
-from core.access import can_access_projects, ACCESS_DENIED_MESSAGE
+from core.access import can_access, access_denied_message, ACCESS_DENIED_MESSAGE
 from courses.models import UserProfile
 from courses.views import instructor_required
 
@@ -94,7 +94,7 @@ def projects_view(request):
 @login_required
 def project_details(request, project_id, project_title):
     """تفاصيل المشروع - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     project = get_object_or_404(Project, id=project_id)
@@ -128,7 +128,7 @@ def project_details(request, project_id, project_title):
 @instructor_required
 def add_project(request):
     """إضافة مشروع - للمدرسين الذين لديهم كورس نشط."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     if request.method == 'POST':
@@ -158,7 +158,7 @@ def add_project(request):
 @instructor_required
 def add_task(request, project_id, project_title):
     """إضافة مهمة لمشروع - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     project = get_object_or_404(Project, id=project_id)
@@ -192,7 +192,7 @@ def add_task(request, project_id, project_title):
 @login_required
 def join_task(request, task_id, task_title=None):
     """الانضمام إلى مهمة - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     task = get_object_or_404(Task, id=task_id)
@@ -224,7 +224,7 @@ def join_task(request, task_id, task_title=None):
 @login_required
 def submit_task(request, task_id, task_title):
     """تقديم حل لمهمة - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     task = get_object_or_404(Task, id=task_id)
@@ -270,7 +270,7 @@ def submit_task(request, task_id, task_title):
 @instructor_required
 def approve_submission(request, submission_id):
     """الموافقة على تقديم - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     submission = get_object_or_404(TaskSubmission, id=submission_id)
@@ -306,7 +306,7 @@ def approve_submission(request, submission_id):
 @login_required
 def add_project_comment(request, project_id, project_title):
     """إضافة تعليق على مشروع - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     project = get_object_or_404(Project, id=project_id)
@@ -343,7 +343,7 @@ def add_project_comment(request, project_id, project_title):
 @login_required
 def task_submissions(request, task_id, task_title):
     """عرض حلول المهمة - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     task = get_object_or_404(Task, id=task_id)
@@ -373,7 +373,7 @@ def task_submissions(request, task_id, task_title):
 @login_required
 def add_submission_comment(request, submission_id):
     """إضافة تعليق على حل - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     submission = get_object_or_404(TaskSubmission, id=submission_id)
@@ -395,7 +395,7 @@ def add_submission_comment(request, submission_id):
 @login_required
 def rate_submission(request, submission_id):
     """تقييم حل - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     submission = get_object_or_404(TaskSubmission, id=submission_id)
@@ -418,7 +418,7 @@ def rate_submission(request, submission_id):
 @login_required
 def distinguish_submission(request, submission_id):
     """تمييز حل - للمدرس فقط، يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     submission = get_object_or_404(TaskSubmission, id=submission_id)
@@ -445,7 +445,7 @@ def distinguish_submission(request, submission_id):
 @login_required
 def create_room(request):
     """إنشاء غرفة تعاون - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     if request.method == 'POST':
@@ -467,7 +467,7 @@ def create_room(request):
 @login_required
 def join_room(request, room_id, room_title):
     """الانضمام إلى غرفة - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     room = get_object_or_404(CollaborationRoom, id=room_id)
@@ -503,7 +503,7 @@ def room_list(request):
 @login_required
 def room_detail(request, room_id, room_title):
     """تفاصيل غرفة التعاون - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     room = get_object_or_404(CollaborationRoom, id=room_id)
@@ -576,7 +576,7 @@ def room_detail(request, room_id, room_title):
 @login_required
 def request_join_room(request, room_id, room_title=None):
     """طلب الانضمام إلى غرفة - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     room = get_object_or_404(CollaborationRoom, id=room_id)
@@ -606,7 +606,7 @@ def request_join_room(request, room_id, room_title=None):
 @login_required
 def manage_join_requests(request, room_id, room_title):
     """إدارة طلبات الانضمام - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     room = get_object_or_404(CollaborationRoom, id=room_id)
@@ -654,7 +654,7 @@ def manage_join_requests(request, room_id, room_title):
 @login_required
 def invite_user(request, room_id, room_title):
     """دعوة مستخدم إلى غرفة - يتطلب كورسًا نشطًا."""
-    if not can_access_projects(request.user):
+    if not can_access(request.user, 'projects'):
         return _access_denied(request)
 
     room = get_object_or_404(CollaborationRoom, id=room_id)

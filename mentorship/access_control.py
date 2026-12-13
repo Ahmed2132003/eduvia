@@ -90,17 +90,14 @@ def has_recent_course_access(user) -> bool:
     return False
 
 
+# E36: رابر رقيق — القرار بقى في core.access.can_access (موديول ده deprecated)
 def can_access_mentorship(user) -> bool:
-    """
-    يرجع True إذا كان المستخدم مؤهلاً للوصول لخدمات Mentorship.
-    المعيار: كورس واحد على الأقل خلال آخر 60 يوم.
-    """
-    return has_recent_course_access(user)
+    """Deprecated: بيستدعي core.access.can_access(user, 'mentorship')."""
+    from core.access import can_access
+    return can_access(user, 'mentorship')
 
 
 def can_access_protected_features(user) -> bool:
-    """
-    يرجع True إذا كان المستخدم مؤهلاً للوصول للميزات المحمية في Accounts.
-    المعيار: كورس واحد على الأقل خلال آخر 60 يوم.
-    """
-    return has_recent_course_access(user)
+    """Deprecated: بيستدعي core.access.can_access(user, 'mentorship')."""
+    from core.access import can_access
+    return can_access(user, 'mentorship')

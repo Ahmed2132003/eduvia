@@ -16,7 +16,7 @@ from django.conf import settings
 from django.core.mail import send_mail
 from django.db.models import Q
 
-from core.access import can_access_skills_market, ACCESS_DENIED_MESSAGE
+from core.access import can_access, access_denied_message, ACCESS_DENIED_MESSAGE
 
 from .forms import (
     MessageForm,
@@ -55,7 +55,7 @@ def _access_denied(request):
 @login_required
 def skills_list(request):
     """قائمة المهارات - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     query = request.POST.get('search_query', '')
@@ -75,7 +75,7 @@ def skills_list(request):
 @login_required
 def add_skill(request):
     """إضافة مهارة - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     if request.method == 'POST':
@@ -99,7 +99,7 @@ def add_skill(request):
 @login_required
 def services_list(request):
     """قائمة الخدمات - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     query = request.POST.get('search_query', '')
@@ -122,7 +122,7 @@ def services_list(request):
 @login_required
 def add_service(request):
     """إضافة خدمة - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     if request.method == 'POST':
@@ -143,7 +143,7 @@ def add_service(request):
 @transaction.atomic
 def order_service(request, service_id, slugified_title):
     """طلب خدمة - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     service = get_object_or_404(Service, id=service_id)
@@ -194,7 +194,7 @@ def order_service(request, service_id, slugified_title):
 @login_required
 def opportunities_list(request):
     """قائمة الفرص - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     opportunities = Opportunity.objects.filter(is_open=True)
@@ -206,7 +206,7 @@ def opportunities_list(request):
 @login_required
 def add_opportunity(request):
     """إضافة فرصة - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     if request.method == 'POST':
@@ -227,7 +227,7 @@ def add_opportunity(request):
 @login_required
 def apply_opportunity(request, opportunity_id):
     """التقدم لفرصة - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     opportunity = get_object_or_404(Opportunity, id=opportunity_id)
@@ -252,7 +252,7 @@ def apply_opportunity(request, opportunity_id):
 @login_required
 def opportunity_applications(request):
     """طلبات الفرص - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     applications = OpportunityApplication.objects.filter(
@@ -267,7 +267,7 @@ def opportunity_applications(request):
 @login_required
 def application_detail(request, application_id):
     """تفاصيل طلب فرصة - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     application = get_object_or_404(OpportunityApplication, id=application_id)
@@ -285,7 +285,7 @@ def application_detail(request, application_id):
 @transaction.atomic
 def accept_application(request, application_id):
     """قبول طلب فرصة - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     application = get_object_or_404(
@@ -354,7 +354,7 @@ def accept_application(request, application_id):
 @login_required
 def applicant_messages(request):
     """رسائل المتقدم - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     orders = ServiceOrder.objects.filter(
@@ -369,7 +369,7 @@ def applicant_messages(request):
 @login_required
 def applicant_chat(request, order_id):
     """دردشة المتقدم - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     order = get_object_or_404(ServiceOrder, id=order_id)
@@ -396,7 +396,7 @@ def applicant_chat(request, order_id):
 @login_required
 def track_service(request, order_id):
     """تتبع خدمة - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     order = get_object_or_404(ServiceOrder, id=order_id, buyer=request.user)
@@ -441,7 +441,7 @@ def track_service(request, order_id):
 @login_required
 def provider_messages(request):
     """رسائل المزود - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     orders = ServiceOrder.objects.filter(
@@ -456,7 +456,7 @@ def provider_messages(request):
 @login_required
 def provider_chat(request, order_id):
     """دردشة المزود - يتطلب كورسًا نشطًا."""
-    if not can_access_skills_market(request.user):
+    if not can_access(request.user, 'skills_market'):
         return _access_denied(request)
 
     order = get_object_or_404(ServiceOrder, id=order_id)

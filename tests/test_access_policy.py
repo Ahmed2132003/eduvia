@@ -1,0 +1,116 @@
+"""E36 — السياسة الواحدة: كل سطح بيدي نفس الإجابات اللي كان بيديها قبل التوحيد."""
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.utils import timezone
+
+from core.access import can_access, get_access_policy, access_denied_message
+
+SURFACES = ['performance_analysis', 'projects', 'skills_market', 'workshops',
+            'chatbot', 'competitions', 'mentorship']
+CORE_SURFACES = ['performance_analysis', 'projects', 'skills_market', 'workshops']
+LEGACY_SURFACES = ['chatbot', 'competitions']
+
+
+class AccessPolicyTests(TestCase):
+    def setUp(self):
+        from courses.models import Course, CourseEnrollment
+        User = get_user_model()
+        self.User = User
+        self.course = Course.objects.create(title='Policy Course', description='d', instructor='someone')
+        self.superuser = User.objects.create_user(username='p-super', password='x', is_superuser=True)
+        self.staff = User.objects.create_user(username='p-staff', password='x', is_staff=True)
+        self.student = User.objects.create_user(username='p-student', password='x')
+        self.outsider = User.objects.create_user(username='p-outsider', password='x')
+        self.owner = User.objects.create_user(username='p-owner', password='x')
+        Course.objects.create(title='Owned Course', description='d', instructor='p-owner')
+        CourseEnrollment.objects.create(user=self.student, course=self.course)
+        # طالب عنده تسجيل قديم جدًا (أكتر من 60 يوم) — مفيش أي نشاط حديث
+        self.stale = User.objects.create_user(username='p-stale', password='x')
+        old = CourseEnrollment.objects.create(user=self.stale, course=self.course)
+        CourseEnrollment.objects.filter(pk=old.pk).update(
+            enrolled_at=timezone.now() - timedelta(days=400))
+        # طالب عنده نشاط مشاهدة بس (المسار اللي بيقرأ VideoProgress.last_watched)
+        self.watcher = User.objects.create_user(username='p-watcher', password='x')
+
+    def answers(self, user):
+        return {s: can_access(user, s) for s in SURFACES}
+
+    def test_superuser_gets_every_surface(self):
+        self.assertEqual(set(self.answers(self.superuser).values()), {True})
+
+    def test_staff_gets_the_core_surfaces_and_mentorship_but_not_chatbot_or_competitions(self):
+        """الفروق دي موجودة في الكود النهاردة، ومقصود تثبيتها مش توحيدها."""
+        a = self.answers(self.staff)
+        for s in CORE_SURFACES + ['mentorship']:
+            self.assertTrue(a[s], s)
+        for s in LEGACY_SURFACES:
+            self.assertFalse(a[s], s)
+
+    def test_an_enrolled_student_gets_everything_except_mentorship(self):
+        a = self.answers(self.student)
+        for s in CORE_SURFACES + LEGACY_SURFACES:
+            self.assertTrue(a[s], s)
+        self.assertFalse(a['mentorship'], 'mentorship today only reads the profile relation')
+
+    def test_a_stale_enrollment_gets_nothing(self):
+        self.assertEqual(set(self.answers(self.stale).values()), {False})
+
+    def test_the_video_progress_branch_grants_nothing_today(self):
+        """مهم: الفحص بيقرأ VideoProgress.last_watched، والحقل ده مش موجود في الموديل،
+        فالخطأ بيتاكل في except والمسار عمره ما بيدّي وصول. ده سلوك النهاردة ومثبّت هنا
+        بالحرف — تغييره قرار منتج، مش إصلاح صامت جوه بارت توحيد السياسة."""
+        self.assertEqual(set(self.answers(self.watcher).values()), {False})
+        from courses.models import VideoProgress
+        self.assertFalse(any(f.name == 'last_watched' for f in VideoProgress._meta.get_fields()),
+                         'لو الحقل اتضاف، الاختبار ده لازم يتغيّر مع قرار منتج')
+
+    def test_an_instructor_owner_gets_the_feature_surfaces(self):
+        a = self.answers(self.owner)
+        for s in CORE_SURFACES + LEGACY_SURFACES:
+            self.assertTrue(a[s], s)
+
+    def test_a_user_with_nothing_gets_nothing(self):
+        self.assertEqual(set(self.answers(self.outsider).values()), {False})
+
+    def test_anonymous_and_none_are_refused_everywhere(self):
+        from django.contrib.auth.models import AnonymousUser
+        for user in (None, AnonymousUser()):
+            for s in SURFACES:
+                self.assertFalse(can_access(user, s), s)
+
+    def test_an_unknown_feature_is_refused_not_granted(self):
+        self.assertFalse(can_access(self.superuser, 'no_such_feature'))
+
+    def test_the_legacy_wrappers_give_the_same_answers_as_the_policy(self):
+        import access_control
+        import mentorship.access_control as mentorship_access
+
+        for user in (self.superuser, self.staff, self.student, self.stale,
+                     self.watcher, self.outsider, self.owner):
+            self.assertEqual(access_control.can_access_chatbot(user), can_access(user, 'chatbot'))
+            self.assertEqual(access_control.can_access_competitions(user), can_access(user, 'competitions'))
+            self.assertEqual(mentorship_access.can_access_mentorship(user), can_access(user, 'mentorship'))
+            self.assertEqual(mentorship_access.can_access_protected_features(user),
+                             can_access(user, 'mentorship'))
+
+    def test_a_malformed_policy_setting_falls_back_to_the_default_window(self):
+        from django.test import override_settings
+        with override_settings(ACCESS_POLICY={'window_days': 'not-a-number', 'features': {}}):
+            self.assertEqual(get_access_policy()['window_days'], 60)
+        with override_settings(ACCESS_POLICY={'window_days': -5}):
+            self.assertEqual(get_access_policy()['window_days'], 60)
+
+    def test_a_policy_change_takes_effect_on_the_next_call(self):
+        from django.test import override_settings
+        self.assertTrue(can_access(self.student, 'projects'))
+        with override_settings(ACCESS_POLICY={'features': {'projects': ['none_requirement']}}):
+            self.assertFalse(can_access(self.student, 'projects'),
+                             'a changed policy must apply immediately, not from a cached decision')
+
+    def test_the_rejection_message_comes_from_the_same_source(self):
+        from django.test import override_settings
+        self.assertTrue(access_denied_message())
+        with override_settings(ACCESS_POLICY={'message': 'رسالة تجريبية'}):
+            self.assertEqual(access_denied_message(), 'رسالة تجريبية')

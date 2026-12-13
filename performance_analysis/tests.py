@@ -21,7 +21,7 @@ class PerformanceReportTests(TestCase):
         )
         self.client.force_login(self.user)
 
-    @patch('performance_analysis.views.can_access_performance_analysis', return_value=True)
+    @patch('performance_analysis.views.can_access', return_value=True)
     def test_download_report_returns_pdf(self, mock_access):
         report = PerformanceReport.objects.create(
             user=self.user,

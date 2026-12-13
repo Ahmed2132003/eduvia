@@ -61,13 +61,13 @@ class AccessControlTests(TestCase):
             from mentorship.access_control import has_recent_course_access as hrc
             self.assertTrue(hrc(self.user))
 
-    def test_can_access_mentorship_delegates_to_has_recent_course_access(self):
-        """can_access_mentorship يجب أن يعود بنفس نتيجة has_recent_course_access."""
-        from mentorship.access_control import can_access_mentorship, has_recent_course_access
+    def test_can_access_mentorship_delegates_to_the_policy(self):
+        """can_access_mentorship بيستدعي السياسة الواحدة بمفتاح mentorship (E36)."""
+        from mentorship.access_control import can_access_mentorship
 
-        with patch('mentorship.access_control.has_recent_course_access', return_value=True) as mock_fn:
+        with patch('core.access.can_access', return_value=True) as mock_fn:
             result = can_access_mentorship(self.user)
-            mock_fn.assert_called_once_with(self.user)
+            mock_fn.assert_called_once_with(self.user, 'mentorship')
             self.assertTrue(result)
 
         with patch('mentorship.access_control.has_recent_course_access', return_value=False) as mock_fn:

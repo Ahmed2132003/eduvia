@@ -144,6 +144,41 @@ AUTH_PASSWORD_VALIDATORS = [
 TIME_ZONE = 'Africa/Cairo'
 USE_TZ = True
 
+# ── E36: سياسة الوصول صريحة في مكان واحد ────────────────────────────────
+# window_days: مدة اعتبار الكورس "حديث" — نفس الرقم اللي كان متكرر في تلات موديولات.
+# features: القاعدة الفعلية لكل ميزة. الفروق بين الميزات هنا هي اللي الكود بيعمله
+# النهاردة بالحرف، مش قرار منتج جديد.
+ACCESS_POLICY = {
+    'window_days': 60,
+    'features': {
+        'performance_analysis': [
+            'superuser', 'staff', 'instructor_owner',
+            'recent_course_enrollment', 'recent_marketplace_enrollment', 'recent_video_progress',
+        ],
+        'projects': [
+            'superuser', 'staff', 'instructor_owner',
+            'recent_course_enrollment', 'recent_marketplace_enrollment', 'recent_video_progress',
+        ],
+        'skills_market': [
+            'superuser', 'staff', 'instructor_owner',
+            'recent_course_enrollment', 'recent_marketplace_enrollment', 'recent_video_progress',
+        ],
+        'workshops': [
+            'superuser', 'staff', 'instructor_owner',
+            'recent_course_enrollment', 'recent_marketplace_enrollment', 'recent_video_progress',
+        ],
+        'chatbot': [
+            'superuser', 'instructor_owner',
+            'recent_course_enrollment', 'recent_marketplace_enrollment',
+        ],
+        'competitions': [
+            'superuser', 'instructor_owner',
+            'recent_course_enrollment', 'recent_marketplace_enrollment',
+        ],
+        'mentorship': ['superuser', 'staff', 'profile_enrollment'],
+    },
+}
+
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
