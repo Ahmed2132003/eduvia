@@ -228,6 +228,18 @@ ASSISTANT_DAILY_USER_LIMIT = config('ASSISTANT_DAILY_USER_LIMIT', default=10, ca
 ASSISTANT_TIMEOUT_SECONDS = config('ASSISTANT_TIMEOUT_SECONDS', default=20, cast=int)
 ASSISTANT_SOURCE_MAX_CHARS = config('ASSISTANT_SOURCE_MAX_CHARS', default=12000, cast=int)
 
+# E43. Essay draft suggestions send student work to a third-party model provider.
+# Keep this OFF until all of these exist: an approved provider and data-processing
+# agreement, a notice to students that teachers may use such a tool, and a written
+# school policy. When off, the endpoint answers 404 and the grading page shows
+# nothing extra.
+ASSISTANT_ESSAY_DRAFTS_ENABLED = config('ASSISTANT_ESSAY_DRAFTS_ENABLED', default=False, cast=bool)
+# The local study plan never calls a provider; this is its own per-user daily gate.
+ASSISTANT_PLAN_DAILY_LIMIT = config('ASSISTANT_PLAN_DAILY_LIMIT', default=10, cast=int)
+ASSISTANT_PLAN_TIMEZONE = 'Africa/Cairo'
+# Usage events (metadata only) older than this are deleted on the next write.
+ASSISTANT_EVENT_RETENTION_DAYS = config('ASSISTANT_EVENT_RETENTION_DAYS', default=90, cast=int)
+
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587

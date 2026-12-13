@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 
@@ -43,3 +44,18 @@ class LessonAIUsage(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['day', 'scope'], name='uniq_ai_usage_day_scope'),
         ]
+
+
+class AssistantUsageEvent(models.Model):
+    """E43: usage metadata only (who, which feature, rough size, when).
+    Never stores prompts, essay text, drafts or responses."""
+
+    class Kind(models.TextChoices):
+        ESSAY_DRAFT = 'essay_draft', 'Essay draft'
+        STUDY_PLAN = 'study_plan', 'Study plan'
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    kind = models.CharField(max_length=24, choices=Kind.choices)
+    approx_tokens = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)

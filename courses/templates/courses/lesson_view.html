@@ -1078,6 +1078,11 @@ html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { tran
         </section>
         {% endif %}
 
+        {# E43: local study plan, enrolled students only (never the owner/instructor view). #}
+        {% if is_enrolled and not is_owner %}
+        <p><a class="ai-btn ai-btn--ghost" href="{% url 'assistant:study_plan' %}">خطة المذاكرة للأسبوع القادم</a></p>
+        {% endif %}
+
         {# Rich content for text/article #}
         {% if lesson.lesson_type != 'video' and lesson.content %}
         <div class="rich-content">{{ lesson.content|safe }}</div>

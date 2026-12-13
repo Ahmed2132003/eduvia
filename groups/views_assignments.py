@@ -15,6 +15,7 @@ class-based views، ومفيش Django Form/ModelForm جديد — قراءة req
 يدويًا (نفس نمط create_live_session/upload_group_lesson).
 """
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -319,4 +320,5 @@ def grade_submissions(request, assignment_id):
         'group': group,
         'assignment': assignment,
         'submissions': submissions,
+        'assistant_essay_enabled': settings.ASSISTANT_ESSAY_DRAFTS_ENABLED,
     })
