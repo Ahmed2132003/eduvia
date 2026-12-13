@@ -1,6 +1,7 @@
 from django.urls import path, re_path
 from . import views
 from . import views_curriculum
+from . import views_offline
 
 app_name = 'courses'
 
@@ -12,6 +13,14 @@ urlpatterns = [
     path('details/<int:course_id>/<path:course_slug>/', views.course_details_view, name='course_details'),
     path('details/<int:course_id>/', views.redirect_old_course_url, name='redirect_old_course_url'),
     path('media/lesson/<str:token>/', views.lesson_media, name='lesson_media'),
+
+    # ── E41: explicit offline lessons (text / article only) ──────────────────
+    path('offline/', views_offline.offline_library, name='offline_library'),
+    path('offline/session/', views_offline.offline_session, name='offline_session'),
+    path('offline/lesson/<int:lesson_id>/package/',
+         views_offline.offline_package, name='offline_package'),
+    path('offline/lesson/<int:lesson_id>/attachment/<int:attachment_id>/',
+         views_offline.offline_attachment, name='offline_attachment'),
 
     # ── Legacy video paths ───────────────────────────────────────────────────
     path('instructor/dashboard/', views.instructor_dashboard, name='instructor_dashboard'),

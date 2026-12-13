@@ -64,6 +64,7 @@
                     {% if user.is_superuser or user.courses_profile and user.courses_profile.role == 'instructor' %}
                         <a href="{% url 'courses:instructor_dashboard' %}" data-i18n="nav_dashboard">{% trans 'لوحة التحكم' %}</a>
                     {% endif %}
+                    {% if PWA_ENABLED %}<a href="{% url 'courses:offline_library' %}">{% if LANGUAGE_CODE == 'en' %}Saved lessons{% else %}الدروس المحفوظة{% endif %}</a>{% endif %}
                     <a href="{{ account_url|default:'/accounts/profile/' }}" data-i18n="nav_profile">{% trans 'الحساب' %}</a>
                     <a href="/accounts/logout/" data-i18n="nav_logout">{% trans 'خروج' %}</a>
                 {% else %}

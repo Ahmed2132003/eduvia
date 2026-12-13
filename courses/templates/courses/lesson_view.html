@@ -1044,6 +1044,16 @@ html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { tran
         <div class="desc-card">{{ lesson.description }}</div>
         {% endif %}
 
+        {# E41: explicit offline copy, text and article lessons only. Hidden until the script confirms a service worker and a signed-in account. #}
+        {% if is_enrolled and lesson.lesson_type != 'video' %}
+        <div class="ol-panel" id="offline-panel" data-lesson-id="{{ lesson.id }}" hidden>
+          <button type="button" class="ol-btn" data-offline-save></button>
+          <button type="button" class="ol-btn ol-btn--ghost" data-offline-remove hidden></button>
+          <a class="ol-link" data-offline-library href="{% url 'courses:offline_library' %}"></a>
+          <span class="ol-status" data-offline-status role="status" aria-live="polite"></span>
+        </div>
+        {% endif %}
+
         {# Rich content for text/article #}
         {% if lesson.lesson_type != 'video' and lesson.content %}
         <div class="rich-content">{{ lesson.content|safe }}</div>
@@ -1524,6 +1534,7 @@ html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { tran
 
 {% block extra_js %}
 {% get_current_language as LESSON_LANG %}
+<script src="{% static 'js/offline-library.js' %}" defer></script>
 <script>
 const APP = {
   lessonId:        {{ lesson.id }},

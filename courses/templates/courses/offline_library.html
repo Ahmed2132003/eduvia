@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Offline lessons | Eduvia{% endblock %}
+
+{% block content %}
+<div id="offline-root" data-mode="online" data-partition="{{ offline_partition }}"></div>
+<noscript><p>JavaScript is required to open saved lessons.</p></noscript>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/offline-library.js' %}"></script>
+{% endblock %}

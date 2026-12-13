@@ -105,7 +105,7 @@ def verify_code_view(request):
         del request.session['temp_user_data']
         login(request, user)
         messages.success(request, 'Registration successful! Your profile has been created.')
-        return redirect('home')
+        return _offline_session_reset_redirect()
     return redirect('accounts:register')
 
 
@@ -170,7 +170,7 @@ def login_view(request):
             cache.delete(cache_key)
             Profile.objects.get_or_create(user=user)
             login(request, user)
-            return redirect('home')
+            return _offline_session_reset_redirect()
         else:
             if attempts == max_attempts:
                 cache.touch(cache_key, lock_seconds)
@@ -178,9 +178,17 @@ def login_view(request):
     return render(request, 'accounts/login.html')
 
 
+def _offline_session_reset_redirect():
+    response = redirect('home')
+    # This is a local display marker, never an authentication credential.
+    response.delete_cookie('eduvia_offline_partition', samesite='Strict')
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
 def logout_view(request):
     logout(request)
-    return redirect('home')
+    return _offline_session_reset_redirect()
 
 
 # ─────────────────────────────────────────────
