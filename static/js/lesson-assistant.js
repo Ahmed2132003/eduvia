@@ -100,7 +100,10 @@
       '.ai-status--spoken{position:absolute;inline-size:1px;block-size:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}',
       '.ai-output{margin-block-start:.75rem;overflow-wrap:anywhere;line-height:1.9}',
       '.ai-output p{margin:0 0 .75rem}',
-      '.ai-output ul,.ai-output ol{padding-inline-start:1.4rem;margin:0 0 .75rem}',
+      '.ai-output ul{padding-inline-start:1.4rem;margin:0 0 .75rem}',
+      '.ai-output .ai-questions{list-style:none;counter-reset:study-question;padding:0;margin:0 0 .75rem}',
+      '.ai-questions > li{counter-increment:study-question}',
+      '.ai-q legend::before{content:counter(study-question) ".";unicode-bidi:isolate;display:inline-block;margin-inline-end:.4em}',
       '.ai-q{border:1px solid var(--border,#e2e8f0);border-radius:.6rem;padding:.75rem;margin-block:.75rem}',
       '.ai-q legend{font-weight:600;padding-inline:.25rem}',
       '.ai-opt{display:flex;gap:.5rem;align-items:flex-start;margin-block:.3rem}',
@@ -123,12 +126,12 @@
   function renderQuestions(data) {
     if (!data || !Array.isArray(data.questions)) { return false; }
     clear(output);
-    var list = h('ol');
+    var list = h('ol', { class: 'ai-questions', dir: lang === 'ar' ? 'rtl' : 'ltr', role: 'list' });
     data.questions.forEach(function (q, qi) {
       if (!q || !isStr(q.question) || !Array.isArray(q.options) || !Number.isInteger(q.answer_index)
           || !isStr(q.explanation)) { return; }
       var name = 'ai-q' + qi;
-      var set = h('fieldset', { class: 'ai-q' }, [h('legend', { dir: 'auto', text: q.question })]);
+      var set = h('fieldset', { class: 'ai-q' }, [h('legend', {}, [h('bdi', { dir: 'auto', text: q.question })])]);
       var radios = [];
       q.options.forEach(function (opt, oi) {
         if (!isStr(opt)) { return; }
