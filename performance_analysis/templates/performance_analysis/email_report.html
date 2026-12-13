@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" dir="rtl">
 <head>
     <style>
         body { font-family: Arial, sans-serif; color: #333; }
@@ -10,14 +10,14 @@
     </style>
 </head>
 <body>
-    <div class="container">
+    <div class="container" dir="rtl" style="direction:rtl;text-align:right;">
         <h1>Performance Report</h1>
         <p>Dear {{ user.username }},</p>
         <div class="summary">
             <h2>Performance Summary</h2>
-            <p><strong>Total Courses:</strong> {{ performance_data.total_courses }}</p>
-            <p><strong>Completed Videos:</strong> {{ performance_data.completed_videos }}</p>
-            <p><strong>Total Coins:</strong> {{ performance_data.total_coins }}</p>
+            <p><strong>Total Courses:</strong> <bdi dir="ltr">{{ performance_data.total_courses }}</bdi></p>
+            <p><strong>Completed Videos:</strong> <bdi dir="ltr">{{ performance_data.completed_videos }}</bdi></p>
+            <p><strong>Total Coins:</strong> <bdi dir="ltr">{{ performance_data.total_coins }}</bdi></p>
             <p><strong>Strength Areas:</strong> {{ performance_data.strength_areas|join:", " }}</p>
             <p><strong>Weakness Areas:</strong> {{ performance_data.weakness_areas|join:", " }}</p>
         </div>
