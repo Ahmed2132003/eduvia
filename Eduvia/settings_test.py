@@ -40,3 +40,7 @@ PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
 MEDIA_ROOT = tempfile.mkdtemp(prefix='eduvia_test_media_')
 atexit.register(shutil.rmtree, MEDIA_ROOT, ignore_errors=True)
+
+
+# E38: طبقة قنوات في الذاكرة للاختبارات
+CHANNEL_LAYERS = {'default': {'BACKEND': 'channels.layers.InMemoryChannelLayer'}}

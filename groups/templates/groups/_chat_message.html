@@ -1,0 +1,30 @@
+{% load i18n %}<div class="chat-bubble-row {% if message.sender_id == request.user.id %}mine{% else %}theirs{% endif %}" data-message-id="{{ message.id }}">
+    {% if message.sender_id != request.user.id %}
+    <div class="chat-avatar">{{ message.sender.username|slice:":1"|upper }}</div>
+    {% endif %}
+    <div class="chat-bubble">
+        {% if message.sender_id != request.user.id %}
+        <div class="chat-sender">
+            {{ message.sender.get_full_name|default:message.sender.username }}
+            {% if message.sender_id == message.group.teacher_id %}<span class="chat-sender-badge">مدرس</span>{% endif %}
+        </div>
+        {% endif %}
+        {% if message.content %}
+        <div class="chat-content">{{ message.content|linebreaksbr }}</div>
+        {% endif %}
+        {% if message.message_type == 'image' and message.attachment_image %}
+        <a href="{{ message.attachment_image.url }}" target="_blank" rel="noopener">
+            <img src="{{ message.attachment_image.url }}" alt="صورة مرفقة" class="chat-attachment-image">
+        </a>
+        {% elif message.message_type == 'file' and message.attachment_file %}
+        <a href="{{ message.attachment_file.url }}" target="_blank" rel="noopener" class="chat-attachment-file">
+            <div class="chat-attachment-file-icon"><i class="fas fa-file-arrow-down"></i></div>
+            <div class="chat-attachment-file-info">
+                <div class="chat-attachment-file-name">{{ message.attachment_file_name }}</div>
+                <div class="chat-attachment-file-download">اضغط للتحميل</div>
+            </div>
+        </a>
+        {% endif %}
+        <div class="chat-time">{{ message.sent_at|date:"H:i" }}</div>
+    </div>
+</div>
