@@ -618,16 +618,23 @@ class RoleSourceOfTruthTests(TestCase):
             self.assertEqual(user.role, 'student')
             self.assertEqual(user.courses_profile.role, 'student')
 
-    def test_a_role_change_moves_exactly_one_field(self):
-        """لو الدور بقى instructor في نفس الحفظة: is_staff بيت رفع، ومفيش حقل تاني بيتغيّر."""
+    def test_changing_the_role_on_an_existing_user_does_not_move_is_staff(self):
+        """الإشارة القديمة مكانتش بترفع is_staff لما User.role يتغيّر — فمفيش ترقية جديدة."""
         user = self.User.objects.create_user(username='role-raise', password='x')
         self.assertFalse(user.is_staff)
         user.role = 'instructor'
         user.save()
         user.refresh_from_db()
-        self.assertTrue(user.is_staff, 'a role that becomes instructor may raise is_staff')
+        self.assertFalse(user.is_staff, 'a role edit must not hand out staff, which E36 ties to five surfaces')
         self.assertEqual(user.role, 'instructor')
         self.assertEqual(user.courses_profile.role, 'student', 'the profile is not written by the signal')
+
+    def test_creating_an_instructor_account_still_marks_them_staff(self):
+        """ده سلوك الإشارة القديمة عند الإنشاء، ومنقول زي ما هو."""
+        user = self.User.objects.create_user(username='born-instructor', password='x', role='instructor')
+        user.refresh_from_db()
+        self.assertTrue(user.is_staff)
+        self.assertTrue(user.is_active)
 
     def test_is_staff_alone_never_makes_someone_an_instructor(self):
         from accounts.access import is_instructor

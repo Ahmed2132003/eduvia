@@ -1,20 +1,9 @@
-from django.db.models.signals import post_save, pre_save
+from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.contrib.auth import get_user_model
 from .models import UserProfile, LessonRating
 
 User = get_user_model()
-
-@receiver(pre_save, sender=User)
-def remember_role_before_save(sender, instance, **kwargs):
-    """بنسجّل الدور القديم قبل الحفظة عشان نعرف إذا الدور اتغيّر فعلًا."""
-    if not instance.pk:
-        instance._role_before_save = None
-        return
-    instance._role_before_save = (
-        User.objects.filter(pk=instance.pk).values_list('role', flat=True).first()
-    )
-
 
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
@@ -36,12 +25,11 @@ def create_user_profile(sender, instance, created, **kwargs):
             instance.save(update_fields=['is_staff', 'is_active'])
         return
 
-    previous_role = getattr(instance, '_role_before_save', None)
-    # السطر الوحيد المسموح: الدور بقى instructor في الحفظة دي => نرفع is_staff
-    if (previous_role != 'instructor' and getattr(instance, 'role', None) == 'instructor'
-            and not instance.is_superuser and not instance.is_staff):
-        instance.is_staff = True
-        instance.save(update_fields=['is_staff'])
+    # مفيش أي كتابة على is_staff في التحديث.
+    # الإشارة القديمة كانت بتقرأ profile.role في الحفظة دي: لو instructor ترفع is_staff،
+    # ولو مش instructor تنزّله. الحفظة اللي بتغيّر User.role لـ instructor مكانتش
+    # بتلمس is_staff خالص (لأن البروفايل بيفضل student)، فمفيش ترقية جديدة هنا.
+    return
 
 
 from django.db.models.signals import post_save, post_delete
