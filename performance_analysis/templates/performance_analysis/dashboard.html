@@ -443,6 +443,9 @@
 
 @media (max-width: 480px) {
   .grp .charts-grid { grid-template-columns: 1fr; }
+  /* the completion chart carries an inline grid-column: span 2 for the wide grid;
+     on one column that span invents a second, empty track and squeezes every other card */
+  .grp .charts-grid > .chart-card { grid-column: auto !important; }
 
   .grp .list-cards-row { grid-template-columns: 1fr; }
 }
