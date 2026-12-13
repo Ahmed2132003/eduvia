@@ -9,7 +9,7 @@ SECRET_KEY = config('SECRET_KEY')
 
 # Public origin of the site, used for canonical links, Open Graph and JSON-LD.
 # Override with SITE_URL in the environment; never hardcode the host in templates.
-SITE_URL = config('SITE_URL', default='https://eduvia-learn.online').rstrip('/')
+SITE_URL = (config('SITE_URL', default='') or 'https://eduvia-learn.online').rstrip('/')
 
 DEBUG = config('DEBUG', default=False, cast=bool)
 

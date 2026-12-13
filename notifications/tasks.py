@@ -80,8 +80,8 @@ def send_notification_email(notification_id):
 
     link = notification.url
     if link.startswith('/'):
-        site_url = config('SITE_URL', default='https://eduvia-learn.online')
-        link = site_url.rstrip('/') + link
+        from django.conf import settings as django_settings
+        link = django_settings.SITE_URL.rstrip('/') + link
 
     text = '\n\n'.join(part for part in (notification.title, notification.body, link) if part)
     html = render_to_string(
