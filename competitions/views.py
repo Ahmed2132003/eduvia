@@ -345,11 +345,8 @@ def answer_question(request, competition_id, competition_title, question_id):
             else:
                 is_correct = answer_text.lower() == question.correct_answer.lower().strip()
 
-            if is_correct and hasattr(request.user, 'courses_profile'):
-                request.user.courses_profile.xp = (
-                    getattr(request.user.courses_profile, 'xp', 0) or 0
-                ) + question.points
-                request.user.courses_profile.save()
+            # E47: XP is awarded once, inside Answer.save, through the gamification
+            # service with a per-question key. Awarding here too doubled it.
 
             messages.success(
                 request,
@@ -440,12 +437,8 @@ def download_certificate(request, competition_id, competition_title):
     )
 
     competition_title_cleaned = clean_text(competition.title)
-    try:
-        full_name = clean_text(
-            request.user.courses_profile.full_name or request.user.username
-        )
-    except AttributeError:
-        full_name = clean_text(request.user.username)
+    from courses.views_certificates import certificate_student_name
+    full_name = certificate_student_name(request.user)
     instructor = clean_text(competition.instructor.username)
 
     logo_path = os.path.join(settings.STATIC_ROOT, 'images', 'logo_eduvia1.png')

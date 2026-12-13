@@ -150,8 +150,14 @@ def _grant_group_attendance_xp(user, session):
         return
 
     profile, _ = Profile.objects.get_or_create(user=user)
-    profile.xp += LIVE_SESSION_ATTENDANCE_XP
-    profile.save(update_fields=['xp'])
+    # E47: النقاط تُمنح عبر خدمة gamification (تسجّل الحدث والسلسلة) بدل الزيادة المباشرة
+    try:
+        from gamification.services import award_xp
+        award_xp(user, LIVE_SESSION_ATTENDANCE_XP, 'live', source_key='live:%d' % session.pk)
+        profile.refresh_from_db(fields=['xp'])
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception('gamification: live session xp failed')
 
 
 # ---------------------------------------------------------------------------

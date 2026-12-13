@@ -730,6 +730,9 @@ body {
   <p><a href="{% url 'parents:link' %}">صفحة ربط ولي الأمر</a></p>
 </section>
 {% endif %}
+{% if user.is_authenticated and request.resolver_match.url_name == 'profile' %}
+{% include "gamification/_badges.html" %}
+{% endif %}
 <div class="toast-wrap" id="toast-wrap"></div>
 {% endblock %}
 

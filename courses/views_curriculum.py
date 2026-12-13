@@ -697,6 +697,12 @@ def lesson_progress_update(request, lesson_id):
             request.user.courses_profile.add_coins(30)
         except Exception:
             pass
+        # E47: نقاط الخبرة. أي فشل هنا لا يكسر حفظ التقدم.
+        try:
+            from gamification.services import award_xp
+            award_xp(request.user, 30, 'lesson', source_key='lesson:%d' % lesson.pk)
+        except Exception:
+            logger.exception('gamification: lesson xp failed')
 
     lesson_progress.save()
 

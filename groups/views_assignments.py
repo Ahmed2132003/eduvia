@@ -246,7 +246,15 @@ def submit_group_assignment(request, assignment_id):
         submission.content = content
         if attachment:
             submission.attachment = attachment
+        first_submission = submission.pk is None      # E47: التعديل لا يمنح نقاطًا مرة ثانية
         submission.save()
+        if first_submission:
+            try:
+                from gamification.services import award_xp
+                award_xp(request.user, 20, 'assignment', source_key='assignment:%d' % assignment.pk)
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception('gamification: assignment xp failed')
 
         messages.success(request, 'تم تسليم الواجب بنجاح.')
         return redirect('groups:group_assignments_list', group_id=group.id)

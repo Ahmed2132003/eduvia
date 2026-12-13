@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     'payments',
     'notifications.apps.NotificationsConfig',
     'parents.apps.ParentsConfig',
+    'gamification.apps.GamificationConfig',
 ]
 
 ASGI_APPLICATION = 'Eduvia.asgi.application'
