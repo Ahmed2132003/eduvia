@@ -916,7 +916,14 @@ html[dir="rtl"] .lesson-page .video-empty-state { direction:rtl; }
 html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { transform:scaleX(-1); }
 
 
+@media (min-width:961px) {
+  .lesson-page:has(#ai-panel) .sidebar { width:clamp(235px,20vw,280px); }
+  .lesson-page:has(#ai-panel) .lesson-body-inner { max-width:780px; }
+}
 @media (max-width:960px) {
+  /* The shared sticky navigation can be more than 200px tall on a phone.
+     Let it scroll out in lesson pages so it cannot cover the lesson tools. */
+  body:has(#lesson-page) .site-header { position:relative; }
   .lesson-page a.lesson-chat-link { display:inline-flex; }
   .lesson-page .topbar-actions { flex-wrap:wrap; }
   .lesson-page .topbar-actions .sb-fab { position:relative; inset:auto; z-index:auto; width:36px; height:36px; font-size:14px; box-shadow:none; }
