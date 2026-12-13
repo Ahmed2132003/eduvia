@@ -84,11 +84,9 @@ def get_access_policy():
         features = configured.get('features')
         if isinstance(features, dict):
             policy['features'].update(features)
-    try:
-        policy['window_days'] = int(policy['window_days'])
-        if policy['window_days'] <= 0:
-            raise ValueError
-    except (TypeError, ValueError):
+    window = policy['window_days']
+    # bool هو int في بايثون: True كانت هتبقى نافذة يوم واحد
+    if isinstance(window, bool) or not isinstance(window, int) or window <= 0:
         policy['window_days'] = DEFAULT_ACCESS_POLICY['window_days']
     return policy
 

@@ -155,3 +155,20 @@ class AccessPolicyTests(TestCase):
             text = pathlib.Path(path).read_text(encoding='utf-8')
             self.assertNotIn('timedelta(days=60)', text, path)
             self.assertNotIn('= 60', text, path)
+
+    def test_a_malformed_policy_can_never_grant_access_to_someone_with_nothing(self):
+        """الرجوع للافتراضي = قاعدة اليوم بالحرف، ومش بيدّي وصول لحد مالوش حاجة."""
+        from django.test import override_settings
+        cases = [None, 'garbage', {'window_days': 30}, {'features': {'projects': ['nope']}},
+                 {'features': {'projects': []}}, {'features': ['projects']},
+                 {'window_days': -1}, {'window_days': True}]
+        for value in cases:
+            with override_settings(ACCESS_POLICY=value):
+                for feature in SURFACES:
+                    self.assertFalse(can_access(self.outsider, feature),
+                                     '%r granted %s to a user with nothing' % (value, feature))
+
+    def test_a_bool_window_falls_back_to_the_default_at_runtime(self):
+        from django.test import override_settings
+        with override_settings(ACCESS_POLICY={'window_days': True}):
+            self.assertEqual(get_access_policy()['window_days'], 60)
