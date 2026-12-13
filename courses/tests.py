@@ -660,9 +660,8 @@ class VideoUploadTests(TestCase):
                                       'processing_status', 'watermark_enabled',
                                       'processing_revision', 'source_duration_seconds'])
 
-    @__import__('unittest').expectedFailure
     def test_the_upload_form_renders_a_file_input_and_the_watermark_flag(self):
-        """معلوم إنه فاشل دلوقتي: الفورم فيه الحقول، بس الصفحة اللي بتترسم مش بتعرضهم."""
+        """الحقول لازم تظهر للمدرس الحقيقي — كان فيه VideoForm تاني في views.py هو اللي بيتستخدم."""
         """الخانة موجودة في الفورم اللي المدرس بيشوفه، مش في الفورم بس."""
         from django.urls import reverse
         from courses.models import Course
@@ -670,10 +669,9 @@ class VideoUploadTests(TestCase):
         # الملكية بتتحسب من instructor (اسم المستخدم) أو instructor_user
         course.instructor = self.instructor.username
         course.save(update_fields=['instructor'])
-        # السوبر يوزر بيعدي من decorator المدرس من غير ما نبني بروفايل كامل
-        self.instructor.is_superuser = True
-        self.instructor.is_staff = True
-        self.instructor.save(update_fields=['is_superuser', 'is_staff'])
+        # مدرس حقيقي بالدور، مش سوبر يوزر
+        self.instructor.role = 'instructor'
+        self.instructor.save(update_fields=['role'])
         self.client.force_login(self.instructor)
         url = reverse('courses:add_video', args=[course.pk, course.slug])
         response = self.client.get(url)

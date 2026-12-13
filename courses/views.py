@@ -313,9 +313,21 @@ class CourseForm(forms.ModelForm):
         return cleaned_data
 
 class VideoForm(forms.ModelForm):
+    # ملاحظة: فيه VideoForm تاني في courses/forms.py — الفيوهات بتستخدم ده، فالحقول لازم هنا كمان
+    video_url = forms.URLField(
+        required=False, label='Video URL',
+        widget=forms.URLInput(attrs={'placeholder': 'Enter video URL (e.g., Google Drive link)'}),
+    )
+    source_file = forms.FileField(
+        required=False, label='Upload a video file',
+        help_text='MP4, MOV or WebM. The file is processed and watermarked before students can watch it.',
+    )
+    watermark_enabled = forms.BooleanField(required=False, initial=True,
+                                           label='Add the platform watermark')
+
     class Meta:
         model = Video
-        fields = ['title', 'video_url', 'description', 'order']
+        fields = ['title', 'video_url', 'source_file', 'watermark_enabled', 'description', 'order']
         widgets = {
             'title': forms.TextInput(attrs={'placeholder': 'Enter video title'}),
             'description': forms.Textarea(attrs={'placeholder': 'Enter video description'}),
@@ -331,8 +343,9 @@ class VideoForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        if not cleaned_data.get('video_url'):
-            raise forms.ValidationError("يجب إدخال رابط فيديو.")
+        has_file = cleaned_data.get('source_file') or getattr(self.instance, 'source_file', None)
+        if not cleaned_data.get('video_url') and not has_file:
+            raise forms.ValidationError("يجب إدخال رابط فيديو أو رفع ملف فيديو.")
         return cleaned_data
 
 
