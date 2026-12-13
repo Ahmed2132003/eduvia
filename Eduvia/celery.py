@@ -58,4 +58,9 @@ app.conf.beat_schedule = {
         'task': 'groups.tasks.send_todo_reminders',
         'schedule': crontab(minute='*/10'),
     },
+    # التقرير الأسبوعي لأولياء الأمور: كل جمعة الساعة 8 صباحًا
+    'send-weekly-parent-reports': {
+        'task': 'parents.tasks.send_weekly_parent_reports',
+        'schedule': crontab(day_of_week='friday', hour=8, minute=0),
+    },
 }
