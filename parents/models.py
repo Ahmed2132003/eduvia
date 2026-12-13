@@ -40,7 +40,7 @@ class ParentLink(models.Model):
     # because it is the channel that works with the current settings; WhatsApp
     # stays off until the parent asks for it.
     weekly_email_enabled = models.BooleanField(default=True)
-    weekly_whatsapp_enabled = models.BooleanField(default=True)
+    weekly_whatsapp_enabled = models.BooleanField(default=False)
 
     class Meta:
         constraints = [

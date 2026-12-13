@@ -275,6 +275,7 @@ class WeeklyTaskTests(Base):
 
     @override_settings(WHATSAPP_ENABLED=True)
     def test_whatsapp_is_skipped_without_a_valid_phone(self):
+        ParentLink.objects.filter(parent=self.mom).update(weekly_whatsapp_enabled=True)
         with mock.patch('notifications.whatsapp.send_template') as send:
             self.run_task()
             Profile.objects.update_or_create(user=self.mom, defaults={'phone_number': 'abc'})
@@ -284,6 +285,7 @@ class WeeklyTaskTests(Base):
     @override_settings(WHATSAPP_ENABLED=True)
     def test_phone_is_read_from_the_profile_phone_number_field_only(self):
         self.assertFalse(hasattr(self.mom, 'phone'))
+        ParentLink.objects.filter(parent=self.mom).update(weekly_whatsapp_enabled=True)
         Profile.objects.update_or_create(user=self.mom, defaults={'phone_number': '010 1234 5678'})
         with mock.patch('notifications.whatsapp.send_template', return_value=(True, '')) as send:
             result = self.run_task()
@@ -296,6 +298,11 @@ class WeeklyTaskTests(Base):
         self.assertEqual(args[2][0], 'kid-student')
         self.assertEqual(kwargs, {'language_code': 'ar'})
         self.assertTrue(NotificationDelivery.objects.filter(channel='whatsapp', ok=True).exists())
+
+    def test_a_new_link_gets_email_by_default_and_no_whatsapp(self):
+        link = ParentLink.objects.create(parent=self.dad, student=self.other, status='active')
+        self.assertTrue(link.weekly_email_enabled)
+        self.assertFalse(link.weekly_whatsapp_enabled)
 
     def test_phone_normalisation(self):
         self.assertEqual(tasks.normalize_phone('+20 101-234-5678'), '201012345678')
