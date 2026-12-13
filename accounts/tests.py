@@ -724,21 +724,17 @@ class RoleCallSiteAgreementTests(TestCase):
             self.assertEqual(passed, is_instructor(user),
                              'the decorator and the helper disagree for %r' % ((account_role, profile_role),))
 
-    def test_self_service_signup_currently_accepts_the_instructor_role(self):
-        """مثبّت دلوقتي عشان يبان: التسجيل الذاتي بياخد role من الفورم.
-
-        ده تصعيد صلاحيات: أي حد يقدر يعمل حساب instructor، والإشارة بتخليه
-        is_staff=True و is_active=True (بيتخطى تأكيد الإيميل). مش بيتصلّح هنا —
-        القرار للمستخدم، والاختبار ده بيتغيّر لما يتقفل.
-        """
+    def test_posting_the_instructor_role_to_signup_creates_a_student(self):
+        """E37: التسجيل العام مبياخدش دور. كان بياخده، وده كان تصعيد صلاحيات."""
         from accounts.forms import RegistrationForm
         form = RegistrationForm(data={
             'username': 'self-service-instructor', 'email': 'x@example.com',
             'role': 'instructor', 'password1': 'Zx9!passw0rd', 'password2': 'Zx9!passw0rd',
         })
-        self.assertTrue(form.is_valid(), 'the signup form accepts role=instructor today')
+        self.assertTrue(form.is_valid(), 'the extra role field must be ignored, not rejected')
+        self.assertNotIn('role', form.cleaned_data)
         user = form.save()
         user.refresh_from_db()
-        self.assertEqual(user.role, 'instructor')
-        self.assertTrue(user.is_staff)
-        self.assertTrue(user.is_active, 'an unverified signup becomes an active staff account')
+        self.assertEqual(user.role, 'student')
+        self.assertFalse(user.is_staff)
+        self.assertFalse(getattr(user, 'is_superuser', False))
