@@ -3,6 +3,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from django.http import HttpResponse
+from pages.views import robots_txt, sitemap_xml
 
 def health_check(request):
     return HttpResponse("OK")
@@ -12,6 +13,8 @@ urlpatterns = [
     path('admin/', admin.site.urls, name='admin_dashboard'),
     path('accounts/', include('accounts.urls', namespace='accounts')),
     path('healthcheck/', health_check),
+    path('sitemap.xml', sitemap_xml, name='sitemap'),
+    path('robots.txt', robots_txt, name='robots_txt'),
     path('', include('pages.urls')),
     path('courses/', include('courses.urls')),
     path("competitions/", include("competitions.urls")),

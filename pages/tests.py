@@ -73,3 +73,77 @@ class SiteUrlTests(TestCase):
         body = response.content.decode()
         self.assertNotIn('fly.dev', body)
         self.assertIn(settings.SITE_URL, body)
+
+
+class SeoTests(TestCase):
+    """robots.txt و sitemap.xml والميتا."""
+
+    def test_robots_txt_returns_200_and_points_at_the_sitemap(self):
+        from django.conf import settings
+        response = self.client.get('/robots.txt')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('text/plain', response['Content-Type'])
+        body = response.content.decode()
+        self.assertIn('Sitemap: %s/sitemap.xml' % settings.SITE_URL.rstrip('/'), body)
+        # robots.txt مش حائط حماية، بس لازم يمنع المناطق الخاصة
+        self.assertIn('Disallow: /accounts/', body)
+        self.assertIn('Disallow: /notifications/', body)
+
+    def test_sitemap_returns_200_with_site_url_hosts_only(self):
+        from django.conf import settings
+        response = self.client.get('/sitemap.xml')
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode()
+        locs = __import__('re').findall(r'<loc>([^<]+)</loc>', body)
+        self.assertTrue(locs)
+        for loc in locs:
+            self.assertTrue(
+                loc.startswith(settings.SITE_URL + '/'),
+                'sitemap entry does not use SITE_URL: %s' % loc,
+            )
+        self.assertNotIn('testserver', body)
+
+    def test_sitemap_lists_only_pages_a_crawler_can_reach(self):
+        """صفحات الكورسات محمية بتسجيل الدخول، فمكانها مش في الـ sitemap."""
+        from courses.models import Course
+        Course.objects.create(title='SEO Course', description='d', instructor='inst')
+        body = self.client.get('/sitemap.xml').content.decode()
+        self.assertNotIn('/courses/details/', body)
+
+    def test_sitemap_uses_the_real_course_route_when_courses_are_public(self):
+        from courses.models import Course
+        from pages import sitemaps as pages_sitemaps
+        Course.objects.create(title='SEO Course', description='d', instructor='inst')
+        original = pages_sitemaps.COURSE_PAGES_ARE_PUBLIC
+        pages_sitemaps.COURSE_PAGES_ARE_PUBLIC = True
+        try:
+            body = self.client.get('/sitemap.xml').content.decode()
+        finally:
+            pages_sitemaps.COURSE_PAGES_ARE_PUBLIC = original
+        self.assertIn('/courses/details/', body)
+
+    def test_course_page_has_a_description_from_the_course_and_valid_jsonld(self):
+        import json as _json
+        from django.contrib.auth import get_user_model
+        from courses.models import Course
+        user = get_user_model().objects.create_user(username='e33-seo', role='student')
+        user.is_superuser = True
+        user.is_staff = True
+        user.save()
+        paid = Course.objects.create(title='Paid Course', description='كورس مدفوع بوصف حقيقي', instructor='inst', price=250)
+        free = Course.objects.create(title='Free Course', description='كورس مجاني', instructor='inst', price=0)
+        self.client.force_login(user)
+        for course, expect_offers in ((paid, True), (free, False)):
+            url = '/courses/details/%d/%s/' % (course.id, course.get_slug())
+            body = self.client.get(url, follow=True).content.decode()
+            self.assertIn('name="description"', body)
+            import re as _re
+            match = _re.search(r'<script type="application/ld\+json">(.*?)</script>', body, _re.S)
+            self.assertIsNotNone(match, 'no JSON-LD on the course page')
+            data = _json.loads(match.group(1))
+            self.assertEqual(data['@type'], 'Course')
+            self.assertEqual(data['name'], course.title)
+            self.assertEqual('offers' in data, expect_offers)
+            if expect_offers:
+                # سعر JSON-LD لازم يكون بنقطة، مش بالفاصلة العربية
+                self.assertRegex(data['offers']['price'], r'^\d+\.\d+$')

@@ -3,8 +3,12 @@
 
 {% block title %}{{ course.title }} - Eduvia{% endblock %}
 
+{% block meta_description %}{% if course.description %}<meta name="description" content="{{ course.description|striptags|truncatechars:160 }}">{% endif %}{% endblock %}
+
+{% block og_title %}{{ course.title }} - Eduvia{% endblock %}
+
 {% block extra_css %}
-    <meta name="description" content="Explore {{ course.title }} on Eduvia.">
+    <meta property="og:type" content="article">
     <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -650,5 +654,26 @@ function toggleCurrSection(el) {
 document.addEventListener('DOMContentLoaded', () => {    
     applyTheme(localStorage.getItem('theme') || 'dark');
 });
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "{{ course.title|escapejs }}",
+  "description": "{{ course.description|default:''|striptags|escapejs }}",
+  "provider": {
+    "@type": "Organization",
+    "name": "Eduvia",
+    "sameAs": "{{ SITE_URL }}"
+  }{% if course.price and course.price > 0 %},
+  "offers": {
+    "@type": "Offer",
+    "price": "{{ course.price|stringformat:'s' }}",
+    "priceCurrency": "EGP",
+    "availability": "https://schema.org/InStock",
+    "url": "{{ SITE_URL }}{{ request.path }}"
+  }{% endif %}
+}
 </script>
 {% endblock %}

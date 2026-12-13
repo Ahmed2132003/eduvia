@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Eduvia{% endblock %}</title>
 
+    {# الوصف والـ Open Graph: الصفحة اللي عندها وصف حقيقي تملأ البلوك، وغير كده مفيش tag #}
+    {% block meta_description %}{% endblock %}
+    {% block og_tags %}
+    <meta property="og:site_name" content="Eduvia">
+    <meta property="og:title" content="{% block og_title %}Eduvia{% endblock %}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ SITE_URL }}{{ request.path }}">
+    <meta property="og:locale" content="{% if LANGUAGE_CODE == 'en' %}en_US{% else %}ar_AR{% endif %}">
+    {% endblock %}
+
     <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
