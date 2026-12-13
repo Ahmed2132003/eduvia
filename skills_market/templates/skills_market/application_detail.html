@@ -527,10 +527,10 @@
     "@graph": [
       {
         "@type": "Organization",
-        "@id": "https://eduvia-ai.fly.dev/#organization",
+        "@id": "{{ SITE_URL }}/#organization",
         "name": "Eduvia",
-        "url": "https://eduvia-ai.fly.dev",
-        "logo": { "@type": "ImageObject", "url": "https://eduvia-ai.fly.dev/static/images/logo_eduvia1.jpg" },
+        "url": "{{ SITE_URL }}",
+        "logo": { "@type": "ImageObject", "url": "{{ SITE_URL }}/static/images/logo_eduvia1.jpg" },
         "sameAs": [
           "https://www.facebook.com/share/18iRSctdxN/",
           "https://x.com/Eduvia7",
@@ -539,7 +539,7 @@
       },
       {
         "@type": "WebPage",
-        "url": "https://eduvia-ai.fly.dev/skills_market/opportunities/applications/{{ application.id }}/",
+        "url": "{{ SITE_URL }}/skills_market/opportunities/applications/{{ application.id }}/",
         "name": "Application Details",
         "description": "Detailed view of an applicant profile including skills, CV, LinkedIn, and contact info.",
         "inLanguage": "en"

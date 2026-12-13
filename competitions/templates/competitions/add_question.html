@@ -459,9 +459,9 @@
         "@graph": [
             {
                 "@type": "Organization",
-                "@id": "https://eduvia-ai.fly.dev/#organization",
+                "@id": "{{ SITE_URL }}/#organization",
                 "name": "Eduvia",
-                "url": "https://eduvia-ai.fly.dev",
+                "url": "{{ SITE_URL }}",
                 "logo": {
                     "@type": "ImageObject",
                     "url": "https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png"
@@ -474,8 +474,8 @@
             },
             {
                 "@type": "WebPage",
-                "@id": "https://eduvia-ai.fly.dev/competitions/{{ competition.id }}/{{ competition.title|custom_slugify }}/add_question/#webpage",
-                "url": "https://eduvia-ai.fly.dev/competitions/{{ competition.id }}/{{ competition.title|custom_slugify }}/add_question/",
+                "@id": "{{ SITE_URL }}/competitions/{{ competition.id }}/{{ competition.title|custom_slugify }}/add_question/#webpage",
+                "url": "{{ SITE_URL }}/competitions/{{ competition.id }}/{{ competition.title|custom_slugify }}/add_question/",
                 "name": "Add Question | Eduvia",
                 "description": "Add new questions to educational competitions on the Eduvia platform.",
                 "inLanguage": "en"

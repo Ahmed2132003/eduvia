@@ -526,10 +526,10 @@
     "@graph": [
       {
         "@type": "Organization",
-        "@id": "https://eduvia-ai.fly.dev/#organization",
+        "@id": "{{ SITE_URL }}/#organization",
         "name": "Eduvia",
-        "url": "https://eduvia-ai.fly.dev",
-        "logo": { "@type": "ImageObject", "url": "https://eduvia-ai.fly.dev/static/images/logo_eduvia1.jpg" },
+        "url": "{{ SITE_URL }}",
+        "logo": { "@type": "ImageObject", "url": "{{ SITE_URL }}/static/images/logo_eduvia1.jpg" },
         "sameAs": [
           "https://www.facebook.com/share/18iRSctdxN/",
           "https://x.com/Eduvia7",
@@ -538,7 +538,7 @@
       },
       {
         "@type": "WebPage",
-        "url": "https://eduvia-ai.fly.dev/skills_market/opportunities/apply/{{ opportunity.id }}/",
+        "url": "{{ SITE_URL }}/skills_market/opportunities/apply/{{ opportunity.id }}/",
         "name": "Apply for Opportunity",
         "description": "Fill out the application form and apply for exciting projects on Eduvia's Skills Market.",
         "inLanguage": "en"
