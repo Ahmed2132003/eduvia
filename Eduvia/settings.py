@@ -66,6 +66,18 @@ INSTALLED_APPS = [
 
 ASGI_APPLICATION = 'Eduvia.asgi.application'
 
+# E38: طبقة القنوات الحقيقية (Redis) كافتراضي. طبقة الذاكرة موجودة في
+# settings_test بس — لو استخدمناها في الإنتاج الشات هيشتغل جوه process واحد
+# ويفقد الرسائل بين الـ workers في صمت.
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            'hosts': [config('REDIS_URL', default='redis://localhost:6379')],
+        },
+    },
+}
+
 CELERY_BROKER_URL = config('REDIS_URL', default='redis://localhost:6379')
 CELERY_RESULT_BACKEND = config('REDIS_URL', default='redis://localhost:6379')
 CELERY_ACCEPT_CONTENT = ['json']
