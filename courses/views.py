@@ -1,7 +1,7 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.http import JsonResponse, HttpResponse, HttpResponsePermanentRedirect
+from django.http import JsonResponse, HttpResponse, HttpResponseForbidden, HttpResponsePermanentRedirect
 from django.urls import reverse
 from django import forms
 from django.utils.timezone import now
@@ -1327,32 +1327,118 @@ def add_video(request, course_id, course_slug):
 # E34 — تسليم الفيديو بتوكن مؤقت (مفيش لينك دائم في الصفحة)
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _may_watch(user, course):
+    """صلاحية المشاهدة الحالية — بتتأكد مع كل طلب مش وقت إصدار الاعتماد بس."""
+    if not user or not getattr(user, 'is_authenticated', False) or course is None:
+        return False
+    from .models import CourseEnrollment
+    if has_full_course_access(user, course):
+        return True
+    if CourseEnrollment.objects.filter(user=user, course=course).exists():
+        return True
+    try:
+        from marketplace.models import Enrollment as ME
+        if ME.objects.filter(student=user, course=course, is_active=True).exists():
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def _token_course(record):
+    if record.lesson_id:
+        return record.lesson.section.course
+    if record.video_id:
+        return record.video.course
+    return None
+
+
+def _ranged_file_response(request, file_field, download_name=None):
+    """
+    بيخدم ملف محلي بدعم Range حقيقي (206 + Content-Range + 416).
+    FileResponse لوحده بيرجع الملف كله 200، والسيك في الفيديو بيحتاج 206.
+    """
+    import mimetypes
+    import os
+
+    from django.http import HttpResponse, HttpResponseNotModified
+
+    try:
+        fh = file_field.open('rb')
+    except FileNotFoundError:
+        from django.http import HttpResponseGone
+        return HttpResponseGone('The video file is missing on the server.')
+
+    size = getattr(file_field, 'size', None) or os.path.getsize(file_field.path)
+    content_type = mimetypes.guess_type(download_name or file_field.name)[0] or 'video/mp4'
+    range_header = request.META.get('HTTP_RANGE', '').strip()
+    start, end = 0, size - 1
+    partial = False
+
+    if range_header.startswith('bytes='):
+        spec = range_header[len('bytes='):].split(',')[0].strip()
+        first, _, last = spec.partition('-')
+        try:
+            if first == '' and last:
+                start = max(0, size - int(last))
+            else:
+                start = int(first)
+                if last:
+                    end = min(int(last), size - 1)
+        except ValueError:
+            start, end, partial = 0, size - 1, False
+        else:
+            if start >= size or start > end:
+                response = HttpResponse(status=416)
+                response['Content-Range'] = 'bytes */%d' % size
+                fh.close()
+                return response
+            partial = True
+
+    length = end - start + 1
+    fh.seek(start)
+    data = fh.read(length)
+    fh.close()
+
+    response = HttpResponse(data, content_type=content_type, status=206 if partial else 200)
+    response['Accept-Ranges'] = 'bytes'
+    response['Content-Length'] = str(len(data))
+    if partial:
+        response['Content-Range'] = 'bytes %d-%d/%d' % (start, end, size)
+    response['Cache-Control'] = 'private, no-store'
+    response['Content-Disposition'] = 'inline'
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
+
+
 @login_required
 @xframe_options_sameorigin  # صفحة الفيديو بتتحمّل جوه iframe من نفس الموقع
 def lesson_media(request, token):
     """
-    بيخدم الفيديو بتوكن مؤقت بدل ما الصفحة تحمل اللينك الأصلي.
-    - التوكن مربوط بصاحبه: مستخدم تاني مبيستخدمهوش.
-    - منتهي الصلاحية أو استهلك عدد المشاهدات => رفض.
-    - العدد بيتحسب مرة واحدة لكل تحميل، مش لكل range request (السيك للفيديو بيعمل كذا طلب).
+    بيخدم الفيديو باعتماد مؤقت بدل ما الصفحة تحمل اللينك الأصلي.
+    - الاعتماد مربوط بصاحبه ومربوط بدرس واحد.
+    - الصلاحية بتتأكد مع كل طلب: إلغاء التسجيل بيمنع التشغيل فورًا.
+    - منتهي أو ملغي أو استهلك عدده => رفض.
+    - العدد بيتحسب مرة واحدة لكل جلسة تشغيل: طلب من غير Range أو Range من أول الملف.
+      طلبات الـ Range اللي بعد كده (سيك) والـ HEAD مش بيتحسبوا.
     """
-    from django.http import FileResponse, Http404, HttpResponseForbidden, HttpResponseGone
+    from django.http import Http404
     from django.shortcuts import render as _render
 
     from .models import VideoAccessToken
 
-    record = (
-        VideoAccessToken.objects
-        .select_related('lesson', 'video')
-        .filter(token=token)
-        .first()
-    )
+    record = VideoAccessToken.lookup(token)
     if record is None:
         raise Http404('Unknown video token')
     if record.user_id != request.user.id:
         return HttpResponseForbidden('This link belongs to another account.')
+
     # الرفض بيرجّع صفحة مفهومة للطالب بدل نص خام جوه الـ iframe
     from django.utils.translation import gettext as _gt
+    if record.is_revoked:
+        return _render(request, 'courses/lesson_media.html', {
+            'reason': _gt('This video link was replaced. Reload the lesson page to continue.'),
+        }, status=403)
     if record.is_expired:
         return _render(request, 'courses/lesson_media.html', {
             'reason': _gt('This video link has expired. Reload the lesson page to continue.'),
@@ -1362,30 +1448,30 @@ def lesson_media(request, token):
             'reason': _gt('This video link has reached its view limit. Reload the lesson page to continue.'),
         }, status=403)
 
-    # الهدف: درس أو فيديو
+    # الصلاحية الحالية: لو التسجيل اتلغى بعد إصدار الاعتماد، مفيش تشغيل
+    if not _may_watch(request.user, _token_course(record)):
+        return _render(request, 'courses/lesson_media.html', {
+            'reason': _gt('You no longer have access to this course.'),
+        }, status=403)
+
     target = record.lesson or record.video
     video_url = getattr(target, 'video_url', '') or ''
 
-    # ملف مرفوع عندنا؟ نخدمه من السيرفر
+    # ملف مرفوع عندنا؟ نخدمه من السيرفر بدعم Range
     local_file = None
     if record.video_id:
         first_file = record.video.files.exclude(file='').first()
         if first_file and first_file.file:
             local_file = first_file.file
 
-    # العدد: التحميل الأولي بس (من غير Range)
-    if 'HTTP_RANGE' not in request.META:
+    # العدد: أول طلب في جلسة التشغيل بس
+    range_header = request.META.get('HTTP_RANGE', '')
+    starts_at_zero = range_header.startswith('bytes=0-') or range_header.startswith('bytes=-')
+    if request.method == 'GET' and (not range_header or starts_at_zero):
         record.register_view()
 
     if local_file:
-        try:
-            response = FileResponse(local_file.open('rb'), content_type='video/mp4')
-        except FileNotFoundError:
-            return HttpResponseGone('The video file is missing on the server.')
-        response['Accept-Ranges'] = 'bytes'
-        response['Cache-Control'] = 'private, no-store'
-        response['Content-Disposition'] = 'inline'
-        return response
+        return _ranged_file_response(request, local_file, download_name=local_file.name)
 
     # فيديو خارجي: بنرجّع صفحة صغيرة بتضمّن الفيديو، واللينك الأصلي مش في صفحة الدرس
     return _render(request, 'courses/lesson_media.html', {

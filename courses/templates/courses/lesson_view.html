@@ -986,7 +986,7 @@ html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { tran
       {% if lesson.video_url %}
         {% if video_token %}
           {# E34: الفيديو بيتحمّل بتوكن مؤقت، مش بلينك دائم #}
-          <iframe title="{{ lesson.title }}" src="{% url 'courses:lesson_media' video_token.token %}"
+          <iframe title="{{ lesson.title }}" src="{% url 'courses:lesson_media' video_token.raw_token %}"
                   allowfullscreen allow="autoplay; fullscreen" id="lesson-iframe"></iframe>
         {% else %}
           <div class="video-empty-state" role="status">
@@ -1009,7 +1009,7 @@ html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { tran
     {% if lesson.video_url %}
     <div class="video-help">
       <span>{% trans "Video not showing?" %}</span>
-      <a href="{% if video_token %}{% url 'courses:lesson_media' video_token.token %}{% else %}#{% endif %}" target="_blank" rel="noopener noreferrer">{% trans "Open video in a new tab" %}</a>
+      <a href="{% if video_token %}{% url 'courses:lesson_media' video_token.raw_token %}{% else %}#{% endif %}" target="_blank" rel="noopener noreferrer">{% trans "Open video in a new tab" %}</a>
     </div>
     {% endif %}
     </div>

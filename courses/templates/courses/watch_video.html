@@ -87,7 +87,7 @@
                 "description": "{{ video.description|truncatewords:30|escapejs }}",
                 "thumbnailUrl": "https://i.postimg.cc/j5TYfFdj/course-video.jpg",
                 "uploadDate": "{{ video.created_at|date:'c'|escapejs }}",
-                {% if video_token %}"contentUrl": "{{ SITE_URL }}{% url 'courses:lesson_media' video_token.token %}",{% endif %}
+                {% if video_token %}"contentUrl": "{{ SITE_URL }}{% url 'courses:lesson_media' video_token.raw_token %}",{% endif %}
                 "isPartOf": {
                     "@type": "Course",
                     "name": "{{ course.title|escapejs }}",
@@ -652,14 +652,14 @@ body:has(.watch-video) .shared-site-footer :is(.footer-links,.footer-socials) a 
   <div class="watch-video__player">
     {% if video_token %}
       {# E34: اللينك الأصلي مش في الصفحة — التوكن المؤقت هو اللي بيخدم الفيديو #}
-      <iframe src="{% url 'courses:lesson_media' video_token.token %}" allowfullscreen
+      <iframe src="{% url 'courses:lesson_media' video_token.raw_token %}" allowfullscreen
               title="{% blocktrans with title=video.title %}Video: {{ title }}{% endblocktrans %}"></iframe>
     {% else %}
       <div role="status">{% trans "You need access to this course to watch the video." %}</div>
     {% endif %}
   </div>
   {% if video_token %}
-  <p class="watch-video__fallback"><a href="{% url 'courses:lesson_media' video_token.token %}" target="_blank" rel="noopener noreferrer">{% trans 'Video not showing? Open it directly' %}</a></p>
+  <p class="watch-video__fallback"><a href="{% url 'courses:lesson_media' video_token.raw_token %}" target="_blank" rel="noopener noreferrer">{% trans 'Video not showing? Open it directly' %}</a></p>
   {% endif %}
 {% else %}
   <div class="watch-video__player"><p role="status">{% trans "Video not available for this lesson." %}</p></div>

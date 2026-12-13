@@ -195,6 +195,7 @@ class VideoTokenTests(TestCase):
         self.lesson = Lesson.objects.create(
             section=self.section, title='L1', video_url='https://youtu.be/abc123',
         )
+        CourseEnrollment.objects.create(user=self.student, course=self.course)
 
     def _issue(self, **kwargs):
         from courses.models import VideoAccessToken
@@ -203,7 +204,7 @@ class VideoTokenTests(TestCase):
     def test_a_valid_token_serves_the_video_without_leaking_the_source_url(self):
         token = self._issue()
         self.client.force_login(self.student)
-        response = self.client.get('/courses/media/lesson/%s/' % token.token)
+        response = self.client.get('/courses/media/lesson/%s/' % token.raw_token)
         self.assertEqual(response.status_code, 200)
         body = response.content.decode()
         self.assertIn('youtube.com/embed/abc123', body)
@@ -218,31 +219,37 @@ class VideoTokenTests(TestCase):
         token.save(update_fields=['expires_at'])
         self.client.force_login(self.student)
         self.assertEqual(
-            self.client.get('/courses/media/lesson/%s/' % token.token).status_code, 410,
+            self.client.get('/courses/media/lesson/%s/' % token.raw_token).status_code, 410,
         )
 
     def test_another_user_cannot_use_someone_elses_token(self):
         token = self._issue()
         self.client.force_login(self.other)
         self.assertEqual(
-            self.client.get('/courses/media/lesson/%s/' % token.token).status_code, 403,
+            self.client.get('/courses/media/lesson/%s/' % token.raw_token).status_code, 403,
         )
 
-    def test_view_count_increments_once_and_range_requests_do_not_burn_views(self):
-        token = self._issue(max_views=2)
+    def test_view_count_increments_once_and_seeking_does_not_burn_views(self):
+        token = self._issue(max_views=3)
         self.client.force_login(self.student)
-        self.client.get('/courses/media/lesson/%s/' % token.token)
+        url = '/courses/media/lesson/%s/' % token.raw_token
+        self.client.get(url)
         token.refresh_from_db()
         self.assertEqual(token.views_used, 1)
-        self.client.get('/courses/media/lesson/%s/' % token.token, HTTP_RANGE='bytes=0-1023')
+        # سيك في النص: نفس جلسة التشغيل، مش مشاهدة جديدة
+        self.client.get(url, HTTP_RANGE='bytes=500-1023')
         token.refresh_from_db()
-        self.assertEqual(token.views_used, 1, 'a range request must not consume a view')
+        self.assertEqual(token.views_used, 1, 'seeking inside the file must not consume a view')
+        # طلب جديد من أول الملف = تشغيل جديد (ده اللي Safari بيعمله)
+        self.client.get(url, HTTP_RANGE='bytes=0-')
+        token.refresh_from_db()
+        self.assertEqual(token.views_used, 2, 'a fresh playback from byte 0 counts as a new view')
 
     def test_an_exhausted_token_is_refused(self):
         token = self._issue(max_views=1)
         self.client.force_login(self.student)
-        self.assertEqual(self.client.get('/courses/media/lesson/%s/' % token.token).status_code, 200)
-        refused = self.client.get('/courses/media/lesson/%s/' % token.token)
+        self.assertEqual(self.client.get('/courses/media/lesson/%s/' % token.raw_token).status_code, 200)
+        refused = self.client.get('/courses/media/lesson/%s/' % token.raw_token)
         self.assertEqual(refused.status_code, 403)
         # الرفض صفحة مفهومة للطالب، مش نص خام جوه الـ iframe
         self.assertIn('text/html', refused['Content-Type'])
@@ -272,7 +279,7 @@ class VideoTokenTests(TestCase):
     def test_an_enrolled_student_gets_a_token_on_the_lesson_page(self):
         from django.urls import reverse
         from courses.models import CourseEnrollment
-        CourseEnrollment.objects.create(user=self.student, course=self.course)
+        CourseEnrollment.objects.get_or_create(user=self.student, course=self.course)
         url = reverse('courses:lesson_view', kwargs={
             'course_id': self.course.id, 'course_slug': 'vt-course',
             'lesson_id': self.lesson.id,
@@ -283,5 +290,94 @@ class VideoTokenTests(TestCase):
         token = response.context['video_token']
         self.assertIsNotNone(token)
         body = response.content.decode()
-        self.assertIn('/courses/media/lesson/%s/' % token.token, body)
+        self.assertIn('/courses/media/lesson/%s/' % token.raw_token, body)
         self.assertNotIn('youtu.be/abc123', body)
+
+    def test_a_revoked_token_is_refused(self):
+        token = self._issue()
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get('/courses/media/lesson/%s/' % token.raw_token).status_code, 200)
+        from django.utils import timezone
+        token.revoked_at = timezone.now()
+        token.save(update_fields=['revoked_at'])
+        self.assertEqual(self.client.get('/courses/media/lesson/%s/' % token.raw_token).status_code, 403)
+
+    def test_losing_enrollment_stops_playback_even_for_a_live_token(self):
+        """إلغاء التسجيل بعد إصدار الاعتماد بيمنع التشغيل فورًا."""
+        from courses.models import CourseEnrollment
+        CourseEnrollment.objects.get_or_create(user=self.student, course=self.course)
+        token = self._issue()
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get('/courses/media/lesson/%s/' % token.raw_token).status_code, 200)
+        CourseEnrollment.objects.filter(user=self.student, course=self.course).delete()
+        self.assertEqual(self.client.get('/courses/media/lesson/%s/' % token.raw_token).status_code, 403)
+
+    def test_only_a_hash_of_the_token_is_stored(self):
+        from courses.models import VideoAccessToken
+        token = self._issue()
+        stored = VideoAccessToken.objects.get(pk=token.pk).token_hash
+        self.assertNotEqual(stored, token.raw_token)
+        self.assertEqual(stored, VideoAccessToken.hash_token(token.raw_token))
+        self.assertEqual(len(token.raw_token), 43)
+
+    def test_a_head_request_does_not_consume_a_view(self):
+        token = self._issue(max_views=1)
+        self.client.force_login(self.student)
+        self.client.head('/courses/media/lesson/%s/' % token.raw_token)
+        token.refresh_from_db()
+        self.assertEqual(token.views_used, 0)
+        self.assertEqual(self.client.get('/courses/media/lesson/%s/' % token.raw_token).status_code, 200)
+
+    def test_opening_the_lesson_again_revokes_the_previous_credential(self):
+        from django.urls import reverse
+        from courses.models import CourseEnrollment
+        CourseEnrollment.objects.get_or_create(user=self.student, course=self.course)
+        first = self._issue()
+        url = reverse('courses:lesson_view', kwargs={
+            'course_id': self.course.id, 'course_slug': 'vt-course', 'lesson_id': self.lesson.id,
+        })
+        self.client.force_login(self.student)
+        response = self.client.get(url)
+        second = response.context['video_token']
+        first.refresh_from_db()
+        self.assertTrue(first.is_revoked)
+        self.assertNotEqual(first.pk, second.pk)
+        self.assertEqual(self.client.get('/courses/media/lesson/%s/' % first.raw_token).status_code, 403)
+        self.assertEqual(self.client.get('/courses/media/lesson/%s/' % second.raw_token).status_code, 200)
+
+    def test_a_local_file_is_served_with_real_byte_ranges(self):
+        """الملفات المرفوعة عندنا: 206 + Content-Range، و416 للطلب الغلط."""
+        import tempfile
+        from django.core.files.base import ContentFile
+        from django.test import override_settings
+        from courses.models import Video, VideoFile
+
+        media = tempfile.mkdtemp()
+        with override_settings(MEDIA_ROOT=media):
+            video = Video.objects.create(
+                course=self.course, title='Local', description='d', order=2,
+                video_url='https://example.com/local.mp4',
+            )
+            VideoFile.objects.create(
+                video=video, user=self.student,
+                file=ContentFile(b'0123456789' * 100, name='local.mp4'),
+            )
+            from courses.models import VideoAccessToken as VAT
+            token = VAT.issue(self.student, video=video)
+            self.client.force_login(self.student)
+            url = '/courses/media/lesson/%s/' % token.raw_token
+
+            full = self.client.get(url)
+            self.assertEqual(full.status_code, 200)
+            self.assertEqual(full['Accept-Ranges'], 'bytes')
+            self.assertEqual(full['Content-Type'], 'video/mp4')
+
+            part = self.client.get(url, HTTP_RANGE='bytes=100-199')
+            self.assertEqual(part.status_code, 206)
+            self.assertEqual(part['Content-Range'], 'bytes 100-199/1000')
+            self.assertEqual(len(part.content), 100)
+            self.assertEqual(part.content[:10], b'0123456789')
+
+            bad = self.client.get(url, HTTP_RANGE='bytes=5000-6000')
+            self.assertEqual(bad.status_code, 416)
+            self.assertEqual(bad['Content-Range'], 'bytes */1000')

@@ -215,8 +215,10 @@ class Video(models.Model):
 
 class VideoAccessToken(models.Model):
     """
-    توكن مؤقت لمشاهدة فيديو درس.
-    الهدف: مفيش لينك دائم للفيديو في صفحة الطالب — اللينك بيبعت توكن له صلاحية وعدد مشاهدات.
+    اعتماد تشغيل مؤقت لفيديو درس.
+    الهدف: مفيش لينك دائم للفيديو في صفحة الطالب — الاعتماد له صلاحية وعدد مشاهدات،
+    وبيتلغي أول ما الطالب يفتح صفحة الدرس تاني (اعتماد واحد ساري لكل درس).
+    بنخزن الهاش بس، مش التوكن نفسه.
     """
 
     user = models.ForeignKey(
@@ -228,15 +230,17 @@ class VideoAccessToken(models.Model):
     video = models.ForeignKey(
         'Video', on_delete=models.CASCADE, null=True, blank=True, related_name='access_tokens'
     )
-    token = models.CharField(max_length=64, unique=True, db_index=True)
-    expires_at = models.DateTimeField()
+    token_hash = models.CharField(max_length=64, unique=True, db_index=True)
+    expires_at = models.DateTimeField(db_index=True)
     max_views = models.PositiveIntegerField(default=10)
     views_used = models.PositiveIntegerField(default=0)
+    revoked_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         verbose_name = 'Video access token'
         verbose_name_plural = 'Video access tokens'
+        indexes = [models.Index(fields=['user', 'lesson']), models.Index(fields=['user', 'video'])]
 
     def __str__(self):
         target = self.lesson_id or self.video_id
@@ -244,25 +248,43 @@ class VideoAccessToken(models.Model):
 
     # ── helpers ──────────────────────────────────────────────────────────────
     @staticmethod
-    def issue(user, lesson=None, video=None, ttl_minutes=120, max_views=10):
-        """ينشئ توكن جديد، أو يرجّع واحد ساري لنفس المستخدم والهدف."""
+    def hash_token(raw):
+        """الهاش اللي بنخزنه — التوكن الخام مش بيتخزن في الداتابيز."""
+        import hashlib
+        return hashlib.sha256(raw.encode('utf-8')).hexdigest()
+
+    @classmethod
+    def lookup(cls, raw):
+        if not raw:
+            return None
+        return (
+            cls.objects.select_related('lesson', 'lesson__section', 'video', 'video__course')
+            .filter(token_hash=cls.hash_token(raw))
+            .first()
+        )
+
+    @classmethod
+    def issue(cls, user, lesson=None, video=None, ttl_minutes=120, max_views=10):
+        """بينشئ اعتماد جديد ويلغي أي اعتماد ساري قبله لنفس المستخدم والهدف."""
         import secrets
-        from django.utils import timezone
         from datetime import timedelta
+        from django.utils import timezone
 
         now = timezone.now()
-        existing = VideoAccessToken.objects.filter(
+        cls.objects.filter(
             user=user, lesson=lesson, video=video,
-            expires_at__gt=now, views_used__lt=models.F('max_views'),
-        ).order_by('-created_at').first()
-        if existing:
-            return existing
-        return VideoAccessToken.objects.create(
+            revoked_at__isnull=True, expires_at__gt=now,
+        ).update(revoked_at=now)
+
+        raw = secrets.token_urlsafe(32)
+        record = cls.objects.create(
             user=user, lesson=lesson, video=video,
-            token=secrets.token_urlsafe(32),
+            token_hash=cls.hash_token(raw),
             expires_at=now + timedelta(minutes=ttl_minutes),
             max_views=max_views,
         )
+        record.raw_token = raw  # للعرض في الصفحة بس، مش في الداتابيز
+        return record
 
     @property
     def is_expired(self):
@@ -270,11 +292,15 @@ class VideoAccessToken(models.Model):
         return self.expires_at <= timezone.now()
 
     @property
+    def is_revoked(self):
+        return self.revoked_at is not None
+
+    @property
     def is_exhausted(self):
         return self.views_used >= self.max_views
 
     def register_view(self):
-        """بيتسجل مرة واحدة لكل تحميل، مش لكل range request."""
+        """بيتسجل مرة واحدة لكل جلسة تشغيل، مش لكل range request."""
         from django.db.models import F
         VideoAccessToken.objects.filter(pk=self.pk).update(views_used=F('views_used') + 1)
         self.refresh_from_db(fields=['views_used'])
