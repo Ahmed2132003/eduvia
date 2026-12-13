@@ -11,6 +11,7 @@ urlpatterns = [
     path('enroll/<int:course_id>/<path:course_slug>/', views.enroll_course, name='enroll_course'),
     path('details/<int:course_id>/<path:course_slug>/', views.course_details_view, name='course_details'),
     path('details/<int:course_id>/', views.redirect_old_course_url, name='redirect_old_course_url'),
+    path('media/lesson/<str:token>/', views.lesson_media, name='lesson_media'),
 
     # ── Legacy video paths ───────────────────────────────────────────────────
     path('instructor/dashboard/', views.instructor_dashboard, name='instructor_dashboard'),

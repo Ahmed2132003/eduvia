@@ -213,6 +213,73 @@ class Video(models.Model):
         })
 
 
+class VideoAccessToken(models.Model):
+    """
+    توكن مؤقت لمشاهدة فيديو درس.
+    الهدف: مفيش لينك دائم للفيديو في صفحة الطالب — اللينك بيبعت توكن له صلاحية وعدد مشاهدات.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='video_access_tokens'
+    )
+    lesson = models.ForeignKey(
+        'Lesson', on_delete=models.CASCADE, null=True, blank=True, related_name='access_tokens'
+    )
+    video = models.ForeignKey(
+        'Video', on_delete=models.CASCADE, null=True, blank=True, related_name='access_tokens'
+    )
+    token = models.CharField(max_length=64, unique=True, db_index=True)
+    expires_at = models.DateTimeField()
+    max_views = models.PositiveIntegerField(default=10)
+    views_used = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Video access token'
+        verbose_name_plural = 'Video access tokens'
+
+    def __str__(self):
+        target = self.lesson_id or self.video_id
+        return 'token for %s (%s views)' % (target, self.views_used)
+
+    # ── helpers ──────────────────────────────────────────────────────────────
+    @staticmethod
+    def issue(user, lesson=None, video=None, ttl_minutes=120, max_views=10):
+        """ينشئ توكن جديد، أو يرجّع واحد ساري لنفس المستخدم والهدف."""
+        import secrets
+        from django.utils import timezone
+        from datetime import timedelta
+
+        now = timezone.now()
+        existing = VideoAccessToken.objects.filter(
+            user=user, lesson=lesson, video=video,
+            expires_at__gt=now, views_used__lt=models.F('max_views'),
+        ).order_by('-created_at').first()
+        if existing:
+            return existing
+        return VideoAccessToken.objects.create(
+            user=user, lesson=lesson, video=video,
+            token=secrets.token_urlsafe(32),
+            expires_at=now + timedelta(minutes=ttl_minutes),
+            max_views=max_views,
+        )
+
+    @property
+    def is_expired(self):
+        from django.utils import timezone
+        return self.expires_at <= timezone.now()
+
+    @property
+    def is_exhausted(self):
+        return self.views_used >= self.max_views
+
+    def register_view(self):
+        """بيتسجل مرة واحدة لكل تحميل، مش لكل range request."""
+        from django.db.models import F
+        VideoAccessToken.objects.filter(pk=self.pk).update(views_used=F('views_used') + 1)
+        self.refresh_from_db(fields=['views_used'])
+
+
 class VideoProgress(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='video_progress'

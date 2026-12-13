@@ -984,25 +984,16 @@ html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { tran
     <div class="lesson-player-column">
     <div class="video-shell" id="video-shell">
       {% if lesson.video_url %}
-        {% with url=lesson.video_url %}
-        {% if 'drive.google.com' in url %}
-          <iframe title="{{ lesson.title }}" src="{{ url|cut:'view'|add:'preview' }}" allowfullscreen allow="autoplay" id="lesson-iframe"></iframe>
-        {% elif 'vimeo.com' in url %}
-          {% with vid=url|cut:"https://vimeo.com/"|cut:"https://player.vimeo.com/video/" %}
-          <iframe title="{{ lesson.title }}" src="https://player.vimeo.com/video/{{ vid }}?autoplay=0&title=0&byline=0" allowfullscreen allow="autoplay; fullscreen" id="lesson-iframe"></iframe>
-          {% endwith %}
-        {% elif 'youtube.com' in url or 'youtu.be' in url %}
-          {% if 'youtu.be' in url %}
-            <iframe title="{{ lesson.title }}" src="https://www.youtube.com/embed/{{ url|cut:'https://youtu.be/' }}" allowfullscreen allow="autoplay; fullscreen" id="lesson-iframe"></iframe>
-          {% else %}
-            <iframe title="{{ lesson.title }}" src="https://www.youtube.com/embed/{{ url|cut:'https://www.youtube.com/watch?v=' }}" allowfullscreen allow="autoplay; fullscreen" id="lesson-iframe"></iframe>
-          {% endif %}
+        {% if video_token %}
+          {# E34: الفيديو بيتحمّل بتوكن مؤقت، مش بلينك دائم #}
+          <iframe title="{{ lesson.title }}" src="{% url 'courses:lesson_media' video_token.token %}"
+                  allowfullscreen allow="autoplay; fullscreen" id="lesson-iframe"></iframe>
         {% else %}
-          <video id="lesson-video" controls preload="metadata" style="width:100%;height:100%;background:#000;">
-            <source src="{{ url }}">
-          </video>
+          <div class="video-empty-state" role="status">
+            <i class="fas fa-lock" aria-hidden="true"></i>
+            <p>{% trans "You need access to this course to watch the video." %}</p>
+          </div>
         {% endif %}
-        {% endwith %}
       {% endif %}
       <div id="video-unavailable" class="video-empty-state" role="status"{% if lesson.video_url %} hidden{% endif %}>
         <i class="fas fa-video-slash" aria-hidden="true"></i>
@@ -1018,7 +1009,7 @@ html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { tran
     {% if lesson.video_url %}
     <div class="video-help">
       <span>{% trans "Video not showing?" %}</span>
-      <a href="{{ lesson.video_url }}" target="_blank" rel="noopener noreferrer">{% trans "Open video in a new tab" %}</a>
+      <a href="{% if video_token %}{% url 'courses:lesson_media' video_token.token %}{% else %}#{% endif %}" target="_blank" rel="noopener noreferrer">{% trans "Open video in a new tab" %}</a>
     </div>
     {% endif %}
     </div>

@@ -87,7 +87,7 @@
                 "description": "{{ video.description|truncatewords:30|escapejs }}",
                 "thumbnailUrl": "https://i.postimg.cc/j5TYfFdj/course-video.jpg",
                 "uploadDate": "{{ video.created_at|date:'c'|escapejs }}",
-                "contentUrl": "{{ video.video_url|escapejs }}",
+                {% if video_token %}"contentUrl": "{{ SITE_URL }}{% url 'courses:lesson_media' video_token.token %}",{% endif %}
                 "isPartOf": {
                     "@type": "Course",
                     "name": "{{ course.title|escapejs }}",
@@ -650,17 +650,17 @@ body:has(.watch-video) .shared-site-footer :is(.footer-links,.footer-socials) a 
     <article class="video-card">
 {% if video.video_url %}
   <div class="watch-video__player">
-    {% if "drive.google.com" in video.video_url %}
-      {% with video_id=video.video_url|drive_id %}
-        <iframe src="https://drive.google.com/uc?export=embed&id={{ video_id }}" allowfullscreen
-                title="{% blocktrans with title=video.title %}Video: {{ title }}{% endblocktrans %}"></iframe>
-      {% endwith %}
-    {% else %}
-      <iframe src="{{ video.video_url }}" allowfullscreen
+    {% if video_token %}
+      {# E34: اللينك الأصلي مش في الصفحة — التوكن المؤقت هو اللي بيخدم الفيديو #}
+      <iframe src="{% url 'courses:lesson_media' video_token.token %}" allowfullscreen
               title="{% blocktrans with title=video.title %}Video: {{ title }}{% endblocktrans %}"></iframe>
+    {% else %}
+      <div role="status">{% trans "You need access to this course to watch the video." %}</div>
     {% endif %}
   </div>
-  <p class="watch-video__fallback"><a href="{{ video.video_url }}" target="_blank" rel="noopener noreferrer">{% trans 'Video not showing? Open it directly' %}</a></p>
+  {% if video_token %}
+  <p class="watch-video__fallback"><a href="{% url 'courses:lesson_media' video_token.token %}" target="_blank" rel="noopener noreferrer">{% trans 'Video not showing? Open it directly' %}</a></p>
+  {% endif %}
 {% else %}
   <div class="watch-video__player"><p role="status">{% trans "Video not available for this lesson." %}</p></div>
 {% endif %}

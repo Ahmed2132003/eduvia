@@ -116,7 +116,9 @@ class CourseCatalogLayoutTests(TestCase):
         self.assertTemplateUsed(response, 'base.html')
         self.assertContains(response, '<html lang="ar" dir="rtl">')
         self.assertContains(response, 'id="lesson-iframe"')
-        self.assertContains(response, 'https://www.youtube.com/embed/test')
+        # E34: الصفحة مبقتش تحمل لينك الفيديو الأصلي، بتحمل توكن مؤقت
+        self.assertContains(response, '/courses/media/lesson/')
+        self.assertNotContains(response, 'https://www.youtube.com/embed/test')
         progress_url = reverse('courses:lesson_progress_update', args=[lesson.pk])
         self.assertContains(response, progress_url)
         self.assertContains(response, 'id="topbar-ring-fill"')
@@ -141,7 +143,9 @@ class CourseCatalogLayoutTests(TestCase):
         response = self.client.get(url)
         self.assertTemplateUsed(response, 'base.html')
         self.assertContains(response, '<html lang="ar" dir="rtl">')
-        self.assertContains(response, 'https://www.youtube.com/embed/test')
+        # E34: الصفحة مبقتش تحمل لينك الفيديو الأصلي، بتحمل توكن مؤقت
+        self.assertContains(response, '/courses/media/lesson/')
+        self.assertNotContains(response, 'https://www.youtube.com/embed/test')
         self.assertContains(response, f'action="{rating}"')
         self.assertContains(response, f'action="{comment}"')
         self.assertContains(response, '<main', count=1)
@@ -175,3 +179,109 @@ class TeacherTaskRouteTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertTemplateUsed(response, template)
         self.assertContains(response, f'href="{list_url}"')
+
+
+class VideoTokenTests(TestCase):
+    """E34 — تسليم الفيديو بتوكن مؤقت."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from courses.models import Course, CourseEnrollment, Section, Lesson, VideoAccessToken
+        User = get_user_model()
+        self.student = User.objects.create_user(username='vt-student', password='x')
+        self.other = User.objects.create_user(username='vt-other', password='x')
+        self.course = Course.objects.create(title='VT Course', description='d', instructor='inst')
+        self.section = Section.objects.create(course=self.course, title='S1')
+        self.lesson = Lesson.objects.create(
+            section=self.section, title='L1', video_url='https://youtu.be/abc123',
+        )
+
+    def _issue(self, **kwargs):
+        from courses.models import VideoAccessToken
+        return VideoAccessToken.issue(self.student, lesson=self.lesson, **kwargs)
+
+    def test_a_valid_token_serves_the_video_without_leaking_the_source_url(self):
+        token = self._issue()
+        self.client.force_login(self.student)
+        response = self.client.get('/courses/media/lesson/%s/' % token.token)
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode()
+        self.assertIn('youtube.com/embed/abc123', body)
+        # اللينك الأصلي بيتحوّل لصيغة embed جوه الصفحة المخدومة بالتوكن
+        self.assertNotIn('youtu.be/abc123', body)
+
+    def test_an_expired_token_is_refused(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        token = self._issue()
+        token.expires_at = timezone.now() - timedelta(seconds=1)
+        token.save(update_fields=['expires_at'])
+        self.client.force_login(self.student)
+        self.assertEqual(
+            self.client.get('/courses/media/lesson/%s/' % token.token).status_code, 410,
+        )
+
+    def test_another_user_cannot_use_someone_elses_token(self):
+        token = self._issue()
+        self.client.force_login(self.other)
+        self.assertEqual(
+            self.client.get('/courses/media/lesson/%s/' % token.token).status_code, 403,
+        )
+
+    def test_view_count_increments_once_and_range_requests_do_not_burn_views(self):
+        token = self._issue(max_views=2)
+        self.client.force_login(self.student)
+        self.client.get('/courses/media/lesson/%s/' % token.token)
+        token.refresh_from_db()
+        self.assertEqual(token.views_used, 1)
+        self.client.get('/courses/media/lesson/%s/' % token.token, HTTP_RANGE='bytes=0-1023')
+        token.refresh_from_db()
+        self.assertEqual(token.views_used, 1, 'a range request must not consume a view')
+
+    def test_an_exhausted_token_is_refused(self):
+        token = self._issue(max_views=1)
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get('/courses/media/lesson/%s/' % token.token).status_code, 200)
+        refused = self.client.get('/courses/media/lesson/%s/' % token.token)
+        self.assertEqual(refused.status_code, 403)
+        # الرفض صفحة مفهومة للطالب، مش نص خام جوه الـ iframe
+        self.assertIn('text/html', refused['Content-Type'])
+        self.assertIn('view limit', refused.content.decode())
+
+    def test_an_unknown_token_is_a_404_and_anonymous_is_sent_to_login(self):
+        self.assertEqual(self.client.get('/courses/media/lesson/nope/').status_code, 302)
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get('/courses/media/lesson/nope/').status_code, 404)
+
+    def test_a_student_without_access_gets_no_token(self):
+        """الطالب اللي مش مسجل في الكورس مش بياخد توكن أصلاً."""
+        from django.urls import reverse
+        from courses.models import VideoAccessToken
+        url = reverse('courses:lesson_view', kwargs={
+            'course_id': self.course.id, 'course_slug': 'vt-course',
+            'lesson_id': self.lesson.id,
+        })
+        self.client.force_login(self.other)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 302, 'a non-enrolled student is redirected away')
+        self.assertFalse(
+            VideoAccessToken.objects.filter(user=self.other).exists(),
+            'no token should be minted for a student without access',
+        )
+
+    def test_an_enrolled_student_gets_a_token_on_the_lesson_page(self):
+        from django.urls import reverse
+        from courses.models import CourseEnrollment
+        CourseEnrollment.objects.create(user=self.student, course=self.course)
+        url = reverse('courses:lesson_view', kwargs={
+            'course_id': self.course.id, 'course_slug': 'vt-course',
+            'lesson_id': self.lesson.id,
+        })
+        self.client.force_login(self.student)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        token = response.context['video_token']
+        self.assertIsNotNone(token)
+        body = response.content.decode()
+        self.assertIn('/courses/media/lesson/%s/' % token.token, body)
+        self.assertNotIn('youtu.be/abc123', body)

@@ -28,6 +28,7 @@ from django.conf import settings
 import re
 from django.utils.text import slugify
 import logging
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csrf import csrf_protect
 from django.utils.translation import gettext as _
 from django.db import IntegrityError
@@ -943,9 +944,14 @@ def watch_video(request, course_id, course_slug, video_id, video_slug):
     user_rating_val = user_rating.rating if user_rating else None
     comments = Comment.objects.filter(video=video).order_by('-created_at')
 
+    # E34: توكن مؤقت للفيديو بدل اللينك الدائم
+    from .models import VideoAccessToken
+    video_token = VideoAccessToken.issue(request.user, video=video) if video.video_url else None
+
     context = {
         'course': course,
         'video': video,
+        'video_token': video_token,
         'videos': videos,
         'completed_videos_count': completed_videos_count,
         'total_videos_count': total_videos_count,
@@ -1315,6 +1321,87 @@ def add_video(request, course_id, course_slug):
         'course': course,
         'sections': sections,          # ← جديد
     })
- 
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# E34 — تسليم الفيديو بتوكن مؤقت (مفيش لينك دائم في الصفحة)
+# ─────────────────────────────────────────────────────────────────────────────
+
+@login_required
+@xframe_options_sameorigin  # صفحة الفيديو بتتحمّل جوه iframe من نفس الموقع
+def lesson_media(request, token):
+    """
+    بيخدم الفيديو بتوكن مؤقت بدل ما الصفحة تحمل اللينك الأصلي.
+    - التوكن مربوط بصاحبه: مستخدم تاني مبيستخدمهوش.
+    - منتهي الصلاحية أو استهلك عدد المشاهدات => رفض.
+    - العدد بيتحسب مرة واحدة لكل تحميل، مش لكل range request (السيك للفيديو بيعمل كذا طلب).
+    """
+    from django.http import FileResponse, Http404, HttpResponseForbidden, HttpResponseGone
+    from django.shortcuts import render as _render
+
+    from .models import VideoAccessToken
+
+    record = (
+        VideoAccessToken.objects
+        .select_related('lesson', 'video')
+        .filter(token=token)
+        .first()
+    )
+    if record is None:
+        raise Http404('Unknown video token')
+    if record.user_id != request.user.id:
+        return HttpResponseForbidden('This link belongs to another account.')
+    # الرفض بيرجّع صفحة مفهومة للطالب بدل نص خام جوه الـ iframe
+    from django.utils.translation import gettext as _gt
+    if record.is_expired:
+        return _render(request, 'courses/lesson_media.html', {
+            'reason': _gt('This video link has expired. Reload the lesson page to continue.'),
+        }, status=410)
+    if record.is_exhausted:
+        return _render(request, 'courses/lesson_media.html', {
+            'reason': _gt('This video link has reached its view limit. Reload the lesson page to continue.'),
+        }, status=403)
+
+    # الهدف: درس أو فيديو
+    target = record.lesson or record.video
+    video_url = getattr(target, 'video_url', '') or ''
+
+    # ملف مرفوع عندنا؟ نخدمه من السيرفر
+    local_file = None
+    if record.video_id:
+        first_file = record.video.files.exclude(file='').first()
+        if first_file and first_file.file:
+            local_file = first_file.file
+
+    # العدد: التحميل الأولي بس (من غير Range)
+    if 'HTTP_RANGE' not in request.META:
+        record.register_view()
+
+    if local_file:
+        try:
+            response = FileResponse(local_file.open('rb'), content_type='video/mp4')
+        except FileNotFoundError:
+            return HttpResponseGone('The video file is missing on the server.')
+        response['Accept-Ranges'] = 'bytes'
+        response['Cache-Control'] = 'private, no-store'
+        response['Content-Disposition'] = 'inline'
+        return response
+
+    # فيديو خارجي: بنرجّع صفحة صغيرة بتضمّن الفيديو، واللينك الأصلي مش في صفحة الدرس
+    return _render(request, 'courses/lesson_media.html', {
+        'embed_url': _embed_url(video_url),
+        'target_title': getattr(target, 'title', ''),
+    })
+
+
+def _embed_url(url):
+    """يحوّل لينكات يوتيوب/درايف الشائعة لصيغة embed."""
+    if not url:
+        return ''
+    if 'youtu.be/' in url:
+        return 'https://www.youtube.com/embed/' + url.split('youtu.be/')[-1].split('?')[0]
+    if 'youtube.com/watch' in url and 'v=' in url:
+        return 'https://www.youtube.com/embed/' + url.split('v=')[-1].split('&')[0]
+    if 'drive.google.com' in url and '/d/' in url:
+        return 'https://drive.google.com/file/d/' + url.split('/d/')[1].split('/')[0] + '/preview'
+    return url
