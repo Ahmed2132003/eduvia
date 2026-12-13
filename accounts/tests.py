@@ -547,3 +547,101 @@ class LoginLockoutTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertIn('_auth_user_id', self.client.session)
+
+
+class RoleSourceOfTruthTests(TestCase):
+    """E37 — الدور الرسمي في accounts.User.role، والقرار من accounts.access.is_instructor."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.User = get_user_model()
+
+    def test_a_user_who_is_instructor_only_on_the_account_passes_every_instructor_check(self):
+        from accounts.access import is_instructor
+        from courses.decorators import instructor_required
+        from groups.views import _is_instructor as groups_is_instructor
+        from workshops.views import _is_instructor as workshops_is_instructor
+
+        user = self.User.objects.create_user(username='role-acc-only', password='x')
+        user.role = 'instructor'
+        user.save()
+        self.assertTrue(is_instructor(user))
+        self.assertTrue(groups_is_instructor(user))
+        self.assertTrue(workshops_is_instructor(user))
+        # البروفايل لسه student، ومش المفروض يفرق
+        self.assertEqual(user.courses_profile.role, 'student')
+
+        from django.test import RequestFactory
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        request = RequestFactory().get('/')
+        request.user = user
+        setattr(request, 'session', {})
+        setattr(request, '_messages', FallbackStorage(request))
+        called = {}
+
+        @instructor_required
+        def view(request):
+            called['yes'] = True
+            from django.http import HttpResponse
+            return HttpResponse('ok')
+
+        response = view(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(called.get('yes'), 'the instructor decorator must let the account role through')
+
+    def test_an_instructor_profile_cannot_grant_access_to_a_student_account(self):
+        from accounts.access import is_instructor
+        user = self.User.objects.create_user(username='role-profile-only', password='x')
+        profile = user.courses_profile
+        profile.role = 'instructor'
+        profile.save()
+        user.refresh_from_db()
+        self.assertEqual(user.role, 'student')
+        self.assertFalse(is_instructor(user), 'the profile must never be an authorization source')
+
+    def test_role_display_reads_the_account_role(self):
+        user = self.User.objects.create_user(username='role-display', password='x')
+        user.role = 'instructor'
+        user.save()
+        self.assertEqual(user.courses_profile.role_display, 'instructor')
+
+    def test_an_ordinary_save_never_takes_is_staff_away(self):
+        """القاعدة: حفظ عادي مش بيغيّر is_staff، ولا بيلمس الدور."""
+        user = self.User.objects.create_user(username='staff-kept', password='x', is_staff=True)
+        user.refresh_from_db()
+        self.assertTrue(user.is_staff)
+        for _ in range(2):
+            user.first_name = 'x'
+            user.save()
+            user.refresh_from_db()
+            self.assertTrue(user.is_staff, 'a plain save must not demote staff')
+            self.assertEqual(user.role, 'student')
+            self.assertEqual(user.courses_profile.role, 'student')
+
+    def test_a_role_change_moves_exactly_one_field(self):
+        """لو الدور بقى instructor في نفس الحفظة: is_staff بيت رفع، ومفيش حقل تاني بيتغيّر."""
+        user = self.User.objects.create_user(username='role-raise', password='x')
+        self.assertFalse(user.is_staff)
+        user.role = 'instructor'
+        user.save()
+        user.refresh_from_db()
+        self.assertTrue(user.is_staff, 'a role that becomes instructor may raise is_staff')
+        self.assertEqual(user.role, 'instructor')
+        self.assertEqual(user.courses_profile.role, 'student', 'the profile is not written by the signal')
+
+    def test_is_staff_alone_never_makes_someone_an_instructor(self):
+        from accounts.access import is_instructor
+        user = self.User.objects.create_user(username='staff-not-teacher', password='x', is_staff=True)
+        self.assertFalse(is_instructor(user))
+
+    def test_the_migration_syncs_disagreeing_roles_to_the_account_role(self):
+        from django.apps import apps as django_apps
+        from importlib import import_module
+        module = import_module('accounts.migrations.0008_sync_roles')
+        user = self.User.objects.create_user(username='role-mismatch', password='x')
+        profile = user.courses_profile
+        profile.role = 'instructor'
+        profile.save()
+        module.sync_profile_roles(django_apps, None)
+        profile.refresh_from_db()
+        self.assertEqual(profile.role, 'student', 'the account role wins')

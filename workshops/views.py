@@ -76,11 +76,9 @@ def _access_denied(request):
 
 
 def _is_instructor(user) -> bool:
-    """يتحقق من أن المستخدم مدرب."""
-    try:
-        return user.courses_profile.role == 'instructor'
-    except Exception:
-        return getattr(user, 'role', None) == 'instructor'
+    """يتحقق من أن المستخدم مدرب — من الدور الرسمي بس (E37)."""
+    from accounts.access import is_instructor
+    return is_instructor(user)
 
 
 def _can_access_group_session(user, session) -> bool:

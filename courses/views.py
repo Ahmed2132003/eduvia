@@ -854,7 +854,8 @@ def watch_video(request, course_id, course_slug, video_id, video_slug):
             is_instructor_upload = owner  # owners are always instructors
             if not is_instructor_upload:
                 try:
-                    is_instructor_upload = (request.user.courses_profile.role == 'instructor')
+                    from accounts.access import is_instructor as _is_instructor_user
+                    is_instructor_upload = _is_instructor_user(request.user)
                 except Exception:
                     pass
             VideoFile(

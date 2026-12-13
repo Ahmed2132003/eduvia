@@ -94,7 +94,8 @@ def _is_instructor(user) -> bool:
     المرجع الرسمي لدور student/instructor في المشروع (زي ما اتوثق في
     Part 3 من PROGRESS.md).
     """
-    return getattr(user, 'role', None) == 'instructor'
+    from accounts.access import is_instructor
+    return is_instructor(user)
 
 
 def instructor_required(view_func):
@@ -120,7 +121,8 @@ def _is_student(user) -> bool:
     'instructor' المستخدمة فعليًا فوق) — لو القيمة الحقيقية في
     accounts.User مختلفة، الفحص ده محتاج تعديل بسيط (سطر واحد).
     """
-    return getattr(user, 'role', None) == 'student'
+    from accounts.access import is_student
+    return is_student(user)
 
 
 def student_required(view_func):

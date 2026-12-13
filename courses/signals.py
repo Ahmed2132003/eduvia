@@ -1,39 +1,49 @@
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 from django.contrib.auth import get_user_model
 from .models import UserProfile, LessonRating
 
 User = get_user_model()
 
+@receiver(pre_save, sender=User)
+def remember_role_before_save(sender, instance, **kwargs):
+    """بنسجّل الدور القديم قبل الحفظة عشان نعرف إذا الدور اتغيّر فعلًا."""
+    if not instance.pk:
+        instance._role_before_save = None
+        return
+    instance._role_before_save = (
+        User.objects.filter(pk=instance.pk).values_list('role', flat=True).first()
+    )
+
+
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
+    """E37: البروفايل مش مصدر دور، والإشارة مش بتغيّر is_staff لتحت.
+
+    - عند الإنشاء: بنعمل البروفايل وبس (بدون ما نكتب role جواه).
+    - بعد كده: لو الدور اتغيّر في نفس الحفظة لـ instructor، بنرفع is_staff
+      كسطر متعمّد (عشان المدرس يدخل لوحة التحكم). عكس الاتجاه ممنوع:
+      حفظ عادي لمستخدم مبيغيّرش is_staff، عشان ما نسلبهش صلاحياته بالغلط.
+    """
     if created:
-        profile, profile_created = UserProfile.objects.get_or_create(
+        UserProfile.objects.get_or_create(
             user=instance,
-            defaults={'role': 'student', 'coins': 300}
+            defaults={'role': 'student', 'coins': 300},
         )
-        # إذا كان المستخدم إنستراكتور، فعّل is_staff
-        if hasattr(instance, 'role') and instance.role == 'instructor':
+        if getattr(instance, 'role', None) == 'instructor' and not instance.is_superuser:
             instance.is_staff = True
             instance.is_active = True
-            instance.save()
-            profile.role = 'instructor'
-            profile.save()
-    else:
-        # تحديث is_staff لو الدور اتغيّر، لكن تجاهل لو المستخدم superuser
-        try:
-            profile = instance.courses_profile
-            if not instance.is_superuser:  # إضافة الشرط ده
-                if profile.role == 'instructor' and not instance.is_staff:
-                    instance.is_staff = True
-                    instance.is_active = True
-                    instance.save()
-                elif profile.role != 'instructor' and instance.is_staff:
-                    instance.is_staff = False
-                    instance.save()
-        except UserProfile.DoesNotExist:
-            pass
-        
+            instance.save(update_fields=['is_staff', 'is_active'])
+        return
+
+    previous_role = getattr(instance, '_role_before_save', None)
+    # السطر الوحيد المسموح: الدور بقى instructor في الحفظة دي => نرفع is_staff
+    if (previous_role != 'instructor' and getattr(instance, 'role', None) == 'instructor'
+            and not instance.is_superuser and not instance.is_staff):
+        instance.is_staff = True
+        instance.save(update_fields=['is_staff'])
+
+
 from django.db.models.signals import post_save, post_delete
  
 @receiver(post_save, sender=LessonRating)

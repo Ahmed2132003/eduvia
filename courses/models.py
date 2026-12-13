@@ -31,6 +31,11 @@ class UserProfile(models.Model):
     coins = models.PositiveIntegerField(default=300)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='student')
 
+    @property
+    def role_display(self):
+        """E37: الدور الرسمي بيجي من accounts.User.role — الحقل القديم للتوافق بس."""
+        return getattr(self.user, 'role', None)
+
     def __str__(self):
         return f"{self.user.username}'s profile"
 
