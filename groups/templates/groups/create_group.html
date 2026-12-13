@@ -118,10 +118,9 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 .grp .select-wrap { position: relative; }
 .grp .select-wrap::after {
   content: "\f078"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 11px;
-  color: var(--text-muted); position: absolute; top: 50%; right: 14px; transform: translateY(-50%);
+  color: var(--text-muted); position: absolute; top: 50%; inset-inline-end: 14px; transform: translateY(-50%);
   pointer-events: none;
 }
-.grp [dir="rtl"] .select-wrap::after { right: auto; left: 14px; }
 .grp .plans-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .grp .plan-option {
   position: relative; cursor: pointer;
