@@ -25,3 +25,9 @@ def language_context(request):
         'current_language': code,
         'is_rtl': code in RTL_LANGUAGES,
     }
+
+
+def site_url(request):
+    """Public origin, so templates never hardcode the host."""
+    from django.conf import settings
+    return {'SITE_URL': settings.SITE_URL}

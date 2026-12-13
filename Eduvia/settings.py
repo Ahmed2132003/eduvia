@@ -7,6 +7,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = config('SECRET_KEY')
 
+# Public origin of the site, used for canonical links, Open Graph and JSON-LD.
+# Override with SITE_URL in the environment; never hardcode the host in templates.
+SITE_URL = config('SITE_URL', default='https://eduvia-learn.online').rstrip('/')
+
 DEBUG = config('DEBUG', default=False, cast=bool)
 
 ALLOWED_HOSTS = [
@@ -109,6 +113,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'core.context_processors.language_context',
                 'core.context_processors.unread_notifications',
+                'core.context_processors.site_url',
             ],
         },
     },
