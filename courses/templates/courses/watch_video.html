@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static custom_filters i18n l10n %}
+{% load static custom_filters i18n l10n %}{% load static %}
 {% block title %}{{ video.title }} | Eduvia{% endblock %}
 {% block extra_css %}
 {% get_current_language as WATCH_LANG %}
@@ -20,7 +20,7 @@
     <meta name="twitter:description" content="Watch {{ video.title }} on Eduvia. Track progress, rate the video, upload files, engage with tasks, and comment in this interactive learning experience.">
     <meta name="twitter:image" content="https://i.postimg.cc/j5TYfFdj/course-video.jpg">
     <!-- 🖼️ Favicon -->
-    <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/jpeg">
+    <link rel="icon" href="{% static 'images/pwa-icon-192.png' %}" type="image/png">
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",

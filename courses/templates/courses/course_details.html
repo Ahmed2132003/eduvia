@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n course_tags %}
+{% load static i18n course_tags %}{% load static %}
 
 {% block title %}{{ course.title }} - Eduvia{% endblock %}
 
@@ -9,7 +9,7 @@
 
 {% block extra_css %}
     <meta property="og:type" content="article">
-    <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
+    <link rel="icon" href="{% static 'images/pwa-icon-192.png' %}" type="image/png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n %}{% load static %}
 
 {% block title %}{% get_current_language as LANGUAGE_CODE %}{% if LANGUAGE_CODE|slice:":2" == "ar" %}نتائج البحث - Eduvia{% else %}Search Results - Eduvia{% endif %}{% endblock %}
 
@@ -21,7 +21,7 @@
     <meta name="twitter:description" content="View search results for online courses on Eduvia to enhance your skills and knowledge.">
     <meta name="twitter:image" content="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png">
     <!-- 🖼️ Favicon -->
-    <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
+    <link rel="icon" href="{% static 'images/pwa-icon-192.png' %}" type="image/png">
     <!-- 🌐 Fonts & Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;700&display=swap" rel="stylesheet">
