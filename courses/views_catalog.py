@@ -17,11 +17,6 @@ from .utils import clean_text
 RECOMMENDED_LIMIT = 4
 
 
-def _subscription_plan():
-    # the old search_courses passed this literal; nothing else computed it
-    return 'free'
-
-
 def _slug(course):
     return slugify(clean_text(course.title), allow_unicode=True) or 'default'
 
@@ -126,5 +121,4 @@ def search_courses(request):
             if (params.get('q') or filtered) else Course.objects.none())
     context = _context(request, with_blocks=False, base=base)
     context['query'] = context['applied']['q']
-    context['subscription_plan'] = _subscription_plan()
     return render(request, 'courses/search_results.html', context)

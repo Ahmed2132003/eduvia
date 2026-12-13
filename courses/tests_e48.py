@@ -157,7 +157,7 @@ class ResumeTests(Base):
         LessonProgress.objects.create(user=self.student, lesson=self.lesson(done), completed=True)
         response = self.page(self.student)
         self.assertContains(response, 'data-testid="catalog-resume"')
-        self.assertContains(response, 'أحدث سجل لدرس غير مكتمل لدينا')
+        self.assertContains(response, 'آخر درس غير مكتمل في سجلك')
         self.assertContains(response, 'لا يحمل وقتًا')
         self.assertEqual(response.context['resume']['course_title'], 'New')
         self.assertContains(response, '/courses/lesson/%d/' % new.pk)
@@ -193,7 +193,7 @@ class ResumeVideoTests(Base):
         self.client.force_login(self.student)
         response = self.client.get(reverse('courses:courses'))
         self.assertContains(response, 'data-testid="catalog-resume-video"')
-        self.assertContains(response, 'آخر فيديو بدأته ولم تكملّه')
+        self.assertContains(response, 'آخر فيديو غير مكتمل في سجلك')
         self.assertEqual(response.context['resume_video']['video_title'], 'New')
         self.assertContains(response, reverse('courses:course_details', args=[course.pk, course.slug]))
 

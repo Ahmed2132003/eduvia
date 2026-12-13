@@ -113,7 +113,6 @@ body { background: var(--academy-bg); color: var(--academy-text); }
 {% endblock %}
 
 {% block content %}
-{% include "courses/_catalog_filters.html" %}
 {% get_current_language as LANGUAGE_CODE %}
 <div class="search-page" data-lang="{{ LANGUAGE_CODE|slice:':2' }}">
     <form hidden>{% csrf_token %}</form>
@@ -131,6 +130,8 @@ body { background: var(--academy-bg); color: var(--academy-text); }
             <i class="fas fa-moon" aria-hidden="true"></i>
         </button>
     </div>
+
+    {% include "courses/_catalog_filters.html" %}
 
     <!-- Messages -->
     {% if messages %}
