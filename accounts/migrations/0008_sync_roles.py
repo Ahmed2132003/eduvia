@@ -9,9 +9,38 @@
 from django.db import migrations
 
 
+def _snapshot_path():
+    """ملف بيتكتب قبل التغيير، عشان الرجوع يبقى استرجاع حقيقي مش no-op."""
+    from django.conf import settings
+    import os
+    base = getattr(settings, 'E37_ROLE_SNAPSHOT_DIR', None) or settings.BASE_DIR
+    return os.path.join(str(base), 'e37_role_snapshot.json')
+
+
 def sync_profile_roles(apps, schema_editor):
+    import json
     User = apps.get_model('accounts', 'User')
     UserProfile = apps.get_model('courses', 'UserProfile')
+
+    affected = []
+    for profile in UserProfile.objects.select_related('user').iterator():
+        user_role = getattr(profile.user, 'role', None)
+        if user_role and profile.role != user_role:
+            affected.append({
+                'username': profile.user.username,
+                'account_role': user_role,
+                'profile_role_before': profile.role,
+                'is_staff': bool(getattr(profile.user, 'is_staff', False)),
+                'is_superuser': bool(getattr(profile.user, 'is_superuser', False)),
+            })
+    path = _snapshot_path()
+    try:
+        with open(path, 'w', encoding='utf-8') as fh:
+            json.dump(affected, fh, ensure_ascii=False, indent=2)
+        print('E37: snapshot of affected users written to %s (%d rows)' % (path, len(affected)))
+    except OSError as exc:
+        print('E37: could not write the snapshot (%s) — continuing, but rollback will not restore' % exc)
+
     fixed = 0
     for profile in UserProfile.objects.select_related('user').iterator():
         user_role = getattr(profile.user, 'role', None)

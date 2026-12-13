@@ -549,6 +549,9 @@ class LoginLockoutTests(TestCase):
         self.assertIn('_auth_user_id', self.client.session)
 
 
+from courses.models import UserProfile  # noqa: E402  (E37 tests)
+
+
 class RoleSourceOfTruthTests(TestCase):
     """E37 — الدور الرسمي في accounts.User.role، والقرار من accounts.access.is_instructor."""
 
@@ -652,3 +655,90 @@ class RoleSourceOfTruthTests(TestCase):
         module.sync_profile_roles(django_apps, None)
         profile.refresh_from_db()
         self.assertEqual(profile.role, 'student', 'the account role wins')
+
+
+class RoleCallSiteAgreementTests(TestCase):
+    """E37 — الأربع مواضع اللي بتسأل "هل ده مدرس؟" لازم ياخدوا نفس القرار."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.User = get_user_model()
+
+    def _answers(self, user):
+        from accounts.access import is_instructor
+        from groups.views import _is_instructor as groups_is_instructor
+        from workshops.views import _is_instructor as workshops_is_instructor
+        return {
+            'accounts.access': is_instructor(user),
+            'groups': groups_is_instructor(user),
+            'workshops': workshops_is_instructor(user),
+        }
+
+    def test_every_call_site_agrees_across_role_profile_staff_and_superuser(self):
+        User = self.User
+        combos = [
+            ('student', 'student', False, False),
+            ('student', 'instructor', False, False),
+            ('instructor', 'student', False, False),
+            ('instructor', 'instructor', False, False),
+            ('student', 'student', True, False),
+            ('instructor', 'student', True, False),
+            ('student', 'instructor', True, False),
+            ('student', 'student', False, True),
+        ]
+        for i, (account_role, profile_role, staff, superuser) in enumerate(combos):
+            user = User.objects.create_user(
+                username='agree-%d' % i, password='x', is_staff=staff, is_superuser=superuser,
+            )
+            User.objects.filter(pk=user.pk).update(role=account_role)
+            profile = user.courses_profile
+            UserProfile.objects.filter(pk=profile.pk).update(role=profile_role)
+            user.refresh_from_db()
+            answers = self._answers(user)
+            expected = superuser or account_role == 'instructor'
+            self.assertEqual(set(answers.values()), {expected},
+                             'call sites disagree for %r: %r' % ((account_role, profile_role, staff, superuser), answers))
+
+    def test_the_courses_instructor_decorator_agrees_with_the_helper(self):
+        from accounts.access import is_instructor
+        from courses.decorators import instructor_required
+        from django.test import RequestFactory
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        from django.http import HttpResponse
+
+        @instructor_required
+        def view(request):
+            return HttpResponse('ok')
+
+        for i, (account_role, profile_role) in enumerate(
+                [('student', 'student'), ('instructor', 'student'), ('student', 'instructor')]):
+            user = self.User.objects.create_user(username='dec-%d' % i, password='x')
+            self.User.objects.filter(pk=user.pk).update(role=account_role)
+            UserProfile.objects.filter(pk=user.courses_profile.pk).update(role=profile_role)
+            user.refresh_from_db()
+            request = RequestFactory().get('/')
+            request.user = user
+            setattr(request, 'session', {})
+            setattr(request, '_messages', FallbackStorage(request))
+            passed = view(request).status_code == 200
+            self.assertEqual(passed, is_instructor(user),
+                             'the decorator and the helper disagree for %r' % ((account_role, profile_role),))
+
+    def test_self_service_signup_currently_accepts_the_instructor_role(self):
+        """مثبّت دلوقتي عشان يبان: التسجيل الذاتي بياخد role من الفورم.
+
+        ده تصعيد صلاحيات: أي حد يقدر يعمل حساب instructor، والإشارة بتخليه
+        is_staff=True و is_active=True (بيتخطى تأكيد الإيميل). مش بيتصلّح هنا —
+        القرار للمستخدم، والاختبار ده بيتغيّر لما يتقفل.
+        """
+        from accounts.forms import RegistrationForm
+        form = RegistrationForm(data={
+            'username': 'self-service-instructor', 'email': 'x@example.com',
+            'role': 'instructor', 'password1': 'Zx9!passw0rd', 'password2': 'Zx9!passw0rd',
+        })
+        self.assertTrue(form.is_valid(), 'the signup form accepts role=instructor today')
+        user = form.save()
+        user.refresh_from_db()
+        self.assertEqual(user.role, 'instructor')
+        self.assertTrue(user.is_staff)
+        self.assertTrue(user.is_active, 'an unverified signup becomes an active staff account')
