@@ -20,7 +20,7 @@ from django.db.models import Count, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
+
 from django.views.decorators.http import require_GET
 
 from accounts.access import is_instructor
@@ -38,13 +38,16 @@ LOWEST_LIMIT = 10
 MAX_MONEY = Decimal('10000000000')
 CENT = Decimal('0.01')
 
+MONTHS_AR = ('يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+             'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر')
+
 NOTES = [
-    _('Recorded lesson completion, all-time. Lesson progress has no timestamp, so it cannot be filtered by period.'),
-    _('Students means students with a recorded active enrollment or group membership.'),
-    _('Workshop figures are session pages opened by participants, not verified attendance.'),
-    _('Receipts are recorded invoices, not take-home pay. A paid course with no issued invoice is not counted.'),
-    _('No wallet balance, withdrawal, payout share or group subscription money is included.'),
-    _("A refund can belong to an earlier month's receipt."),
+    'إتمام الدروس المسجَّل، إجمالي كل الفترات. تقدُّم الدروس مالهوش تاريخ مسجَّل، فمش ممكن فلترته بفترة.',
+    'المقصود بالطلاب: طلاب نشطين بدور طالب، عندهم تسجيل نشط في كورس أو عضوية جروب.',
+    'أرقام الورش هي فتح صفحات الجلسات من المشاركين، مش حضور مؤكد.',
+    'الإيصالات هي فواتير مسجَّلة، مش صافي الدخل. الكورس المدفوع من غير فاتورة صادرة مش محسوب.',
+    'مفيش هنا أرصدة محافظ ولا سحوبات ولا نسبة أرباح ولا فلوس اشتراكات جروبات.',
+    'الاسترداد ممكن يكون لفاتورة من شهر سابق.',
 ]
 
 
@@ -218,7 +221,8 @@ def build_analytics(user):
         })
 
     return {
-        'month_label': local_now.strftime('%Y-%m'),
+        'month_label': '%s %d' % (MONTHS_AR[local_now.month - 1], local_now.year),
+        'month_key': local_now.strftime('%Y-%m'),
         'notes': NOTES,
         'courses': course_rows,
         'students': {
@@ -252,31 +256,31 @@ def _cell(value):
 
 
 def csv_rows(a):
-    rows = [['Eduvia instructor analytics', a['month_label']]]
-    rows += [['note', str(n)] for n in a['notes']]
-    rows += [[], ['metric', 'value'],
-             ['owned_courses', len(a['courses'])],
-             ['students_from_courses', a['students']['course_source']],
-             ['students_from_groups', a['students']['group_source']],
-             ['students_total', a['students']['total']],
-             ['groups_total', a['groups']['count']],
-             ['groups_with_active_subscription', a['groups']['active']],
-             ['workshop_sessions', a['workshops']['sessions']],
-             ['workshop_participant_rows', a['workshops']['participant_rows']],
-             ['workshop_distinct_participants', a['workshops']['distinct_participants']],
-             ['receipts_count', a['receipts']['count']],
-             ['receipts_total_egp', '%.2f' % a['receipts']['total']],
-             ['receipts_excluded_other_currency', a['receipts']['excluded']],
-             ['refunds_count', a['refunds']['count']],
-             ['refunds_total_egp', '%.2f' % a['refunds']['total']],
-             ['refunds_skipped_unreadable', a['refunds']['skipped']],
-             [], ['course', 'eligible_students', 'completed_students',
-                  'recorded_completion_percent', 'receipts_count', 'receipts_total_egp']]
+    rows = [['تحليلات المدرس في Eduvia', a['month_label']]]
+    rows += [['ملاحظة', str(n)] for n in a['notes']]
+    rows += [[], ['المؤشر', 'القيمة'],
+             ['عدد الكورسات', len(a['courses'])],
+             ['طلاب من كشوف الكورسات', a['students']['course_source']],
+             ['طلاب من الجروبات', a['students']['group_source']],
+             ['إجمالي الطلاب', a['students']['total']],
+             ['إجمالي الجروبات', a['groups']['count']],
+             ['جروبات باشتراك نشط', a['groups']['active']],
+             ['جلسات الورش', a['workshops']['sessions']],
+             ['صفوف المشاركين', a['workshops']['participant_rows']],
+             ['مشاركين مختلفين', a['workshops']['distinct_participants']],
+             ['عدد الإيصالات', a['receipts']['count']],
+             ['إجمالي الإيصالات (جنيه)', '%.2f' % a['receipts']['total']],
+             ['إيصالات مستبعدة (عملة تانية)', a['receipts']['excluded']],
+             ['عدد الاستردادات', a['refunds']['count']],
+             ['إجمالي الاستردادات (جنيه)', '%.2f' % a['refunds']['total']],
+             ['استردادات متجاهلة (مبلغ غير مقروء)', a['refunds']['skipped']],
+             [], ['الكورس', 'طلاب مؤهلين', 'طلاب مكملين',
+                  'نسبة الإتمام المسجَّلة', 'عدد الإيصالات', 'إجمالي الإيصالات (جنيه)']]
     for c in a['courses']:
         rows.append([c['title'], c['roster'], c['completers'],
-                     'no eligible students' if c['pct'] is None else c['pct'],
+                     'بدون طلاب مؤهلين' if c['pct'] is None else c['pct'],
                      c['receipts_count'], '%.2f' % c['receipts_total']])
-    rows += [[], ['username', 'completed_lessons', 'lessons_available']]
+    rows += [[], ['اسم المستخدم', 'دروس مكتملة', 'دروس متاحة له']]
     rows += [[r['username'], r['done'], r['available']] for r in a['lowest']]
     return rows
 
@@ -312,5 +316,5 @@ def instructor_analytics_csv(request):
         writer.writerow([_cell(v) for v in row])
     response = HttpResponse(buffer.getvalue(), content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = (
-        'attachment; filename="eduvia-instructor-analytics-%s.csv"' % a['month_label'])
+        'attachment; filename="eduvia-instructor-analytics-%s.csv"' % a['month_key'])
     return _no_store(response)

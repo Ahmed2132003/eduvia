@@ -4,6 +4,7 @@ Models whose required fields were not given to me (groups, plans, sessions,
 invoices) are built through fill(), which supplies only required fields.
 """
 import csv
+import re
 import io
 import uuid
 from datetime import datetime, timedelta, timezone as dt_tz
@@ -187,9 +188,9 @@ class IsolationTests(Base):
         self.client.force_login(root)
         response = self.client.get(self.url)
         self.assertNotContains(response, 'Someone-elses')
-        self.assertContains(response, 'Scope: courses where your account is recorded as the instructor')
-        self.assertContains(response, 'This account is a superuser')
-        self.assertContains(self.client.get(self.csv_url), 'owned_courses,0')
+        self.assertContains(response, 'النطاق: الكورسات اللي حسابك مسجَّل عليها كمدرس')
+        self.assertContains(response, 'الحساب ده سوبر يوزر')
+        self.assertContains(self.client.get(self.csv_url), 'عدد الكورسات,0')
 
 
 class OwnershipTests(Base):
@@ -267,8 +268,8 @@ class CompletionTests(Base):
         self.assertEqual((courses['B']['roster'], courses['B']['pct']), (0, None))
         self.client.force_login(self.teacher)
         html = self.client.get(self.url).content.decode()
-        self.assertIn('no eligible students', html)
-        self.assertIn('all-time', html)
+        self.assertIn('بدون طلاب مؤهلين', html)
+        self.assertIn('إجمالي كل الفترات', html)
 
 
 class LowestTests(Base):
@@ -305,7 +306,7 @@ class LowestTests(Base):
         for url in (self.url, self.csv_url):
             body = self.client.get(url).content.decode('utf-8-sig')
             self.assertNotIn('example.com', body)
-        self.assertContains(self.client.get(self.url), 'not a prediction')
+        self.assertContains(self.client.get(self.url), 'مش توقع')
 
 
 class WorkshopTests(Base):
@@ -329,7 +330,7 @@ class WorkshopTests(Base):
         w = self.data()['workshops']
         self.assertEqual((w['sessions'], w['participant_rows'], w['distinct_participants']), (2, 3, 2))
         self.client.force_login(self.teacher)
-        self.assertContains(self.client.get(self.url), 'not verified attendance')
+        self.assertContains(self.client.get(self.url), 'مش حضور مؤكد')
 
 
 class MoneyTests(Base):
@@ -374,16 +375,41 @@ class ZeroStateTests(Base):
         self.client.force_login(self.teacher)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
-        for text in ('No courses are recorded under your account.', 'No eligible students.',
-                     'No sessions this month.', 'No recorded receipts or refunds this month.'):
+        for text in ('مفيش كورسات مسجَّلة على حسابك.', 'مفيش طلاب مؤهلين.',
+                     'مفيش جلسات الشهر ده.', 'مفيش إيصالات ولا استردادات مسجَّلة الشهر ده.'):
             self.assertContains(response, text)
-        self.assertContains(response, 'not counted')
+        self.assertContains(response, 'مش محسوب')
         rows = self.rows(self.client.get(self.csv_url))
-        self.assertEqual(rows[0][0], 'Eduvia instructor analytics')
-        self.assertIn(['owned_courses', '0'], rows)
-        self.assertIn(['receipts_total_egp', '0.00'], rows)
-        self.assertIn(['refunds_total_egp', '0.00'], rows)
-        self.assertTrue(any(r[:1] == ['note'] and 'not counted' in r[1] for r in rows))
+        self.assertEqual(rows[0][0], 'تحليلات المدرس في Eduvia')
+        self.assertIn(['عدد الكورسات', '0'], rows)
+        self.assertIn(['إجمالي الإيصالات (جنيه)', '0.00'], rows)
+        self.assertIn(['إجمالي الاستردادات (جنيه)', '0.00'], rows)
+        self.assertTrue(any(r[:1] == ['ملاحظة'] and 'مش محسوب' in r[1] for r in rows))
+
+
+class LanguageTests(Base):
+    """The whole page and the CSV must be Arabic end to end, never half and half."""
+
+    LATIN = re.compile('[A-Za-z]')
+
+    def test_headers_and_month_are_arabic_in_the_page_and_the_csv(self):
+        self.client.force_login(self.teacher)
+        self.course('كورس عربي')
+        html = self.client.get(self.url).content.decode('utf-8')
+        headers = re.findall(r'<th scope="col">([^<]*)</th>', html)
+        self.assertTrue(headers)
+        for header in headers:
+            self.assertFalse(self.LATIN.search(header), header)
+        self.assertIn('ديسمبر 2026', html)
+        self.assertNotIn('2026-12', html)
+
+        rows = self.rows(self.client.get(self.csv_url))
+        self.assertEqual(rows[0][1], 'ديسمبر 2026')
+        label_rows = [r for r in rows if r and r[0] in ('المؤشر', 'الكورس', 'اسم المستخدم')]
+        self.assertEqual(len(label_rows), 3)
+        for row in label_rows:
+            for cell in row:
+                self.assertFalse(self.LATIN.search(cell), cell)
 
 
 class CsvSafetyTests(Base):
