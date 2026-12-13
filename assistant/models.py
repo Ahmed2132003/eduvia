@@ -1,0 +1,45 @@
+from django.db import models
+
+
+class LessonAIContent(models.Model):
+    """One generated study aid per (lesson, kind).
+
+    Stores the validated payload and a hash of the source+model+prompt version,
+    never the source text itself. claim_* fields are the generation lock.
+    """
+
+    class Kind(models.TextChoices):
+        SUMMARY = 'summary', 'Summary'
+        QUESTIONS = 'questions', 'Practice questions'
+
+    lesson = models.ForeignKey(
+        'courses.Lesson', on_delete=models.CASCADE, related_name='ai_contents')
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    payload = models.JSONField(default=dict, blank=True)
+    model_name = models.CharField(max_length=100, blank=True)
+    source_hash = models.CharField(max_length=64, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    generated_at = models.DateTimeField(null=True, blank=True)
+    claim_token = models.CharField(max_length=32, blank=True)
+    claim_expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['lesson', 'kind'], name='uniq_lesson_ai_kind'),
+        ]
+
+    def __str__(self):
+        return f'{self.kind} for lesson {self.lesson_id}'
+
+
+class LessonAIUsage(models.Model):
+    """Daily generation counter. scope is 'global' or 'user:<id>'."""
+
+    day = models.DateField()
+    scope = models.CharField(max_length=40)
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['day', 'scope'], name='uniq_ai_usage_day_scope'),
+        ]

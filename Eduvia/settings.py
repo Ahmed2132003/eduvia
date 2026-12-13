@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'accounts.apps.AccountsConfig',
     'courses.apps.CoursesConfig',
     'chatbot',
+    'assistant',
     'pages',
     'competitions',
     'performance_analysis',
@@ -220,6 +221,12 @@ GEMINI_API_KEY = config('GEMINI_API_KEY', default=None)
 GEMINI_MODEL = config('GEMINI_MODEL', default='gemini-1.5-flash')
 CHATBOT_DAILY_LIMIT = config('CHATBOT_DAILY_LIMIT', default=20, cast=int)
 CHATBOT_CONTEXT_MAX_CHARS = config('CHATBOT_CONTEXT_MAX_CHARS', default=8000, cast=int)
+
+# E42: lesson summaries and practice questions. Technical defaults, all overridable.
+ASSISTANT_DAILY_GLOBAL_LIMIT = config('ASSISTANT_DAILY_GLOBAL_LIMIT', default=200, cast=int)
+ASSISTANT_DAILY_USER_LIMIT = config('ASSISTANT_DAILY_USER_LIMIT', default=10, cast=int)
+ASSISTANT_TIMEOUT_SECONDS = config('ASSISTANT_TIMEOUT_SECONDS', default=20, cast=int)
+ASSISTANT_SOURCE_MAX_CHARS = config('ASSISTANT_SOURCE_MAX_CHARS', default=12000, cast=int)
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'

@@ -1054,6 +1054,23 @@ html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { tran
         </div>
         {% endif %}
 
+        {# E42: AI summary / practice questions. Text and article lessons with real content only. Hidden until the script runs. #}
+        {% if is_enrolled and lesson.lesson_type != 'video' and lesson.content %}
+        <section class="ai-panel" id="ai-panel" aria-labelledby="ai-panel-title" hidden
+                 data-csrf="{{ csrf_token }}"
+                 data-summary-url="{% url 'assistant:lesson_summary' lesson.id %}"
+                 data-questions-url="{% url 'assistant:lesson_questions' lesson.id %}">
+          <h2 class="ai-title" id="ai-panel-title"></h2>
+          <div class="ai-actions">
+            <button type="button" class="ai-btn" data-ai-kind="summary"></button>
+            <button type="button" class="ai-btn ai-btn--ghost" data-ai-kind="questions"></button>
+          </div>
+          <p class="ai-note" data-ai-note></p>
+          <p class="ai-status" data-ai-status role="status" aria-live="polite"></p>
+          <div class="ai-output" data-ai-output dir="auto"></div>
+        </section>
+        {% endif %}
+
         {# Rich content for text/article #}
         {% if lesson.lesson_type != 'video' and lesson.content %}
         <div class="rich-content">{{ lesson.content|safe }}</div>
@@ -1535,6 +1552,7 @@ html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { tran
 {% block extra_js %}
 {% get_current_language as LESSON_LANG %}
 <script src="{% static 'js/offline-library.js' %}" defer></script>
+<script src="{% static 'js/lesson-assistant.js' %}" defer></script>
 <script>
 const APP = {
   lessonId:        {{ lesson.id }},

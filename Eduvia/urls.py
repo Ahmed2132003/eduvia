@@ -21,6 +21,7 @@ urlpatterns = [
     path('robots.txt', robots_txt, name='robots_txt'),
     path('', include('pages.urls')),
     path('courses/', include('courses.urls')),
+    path('assistant/', include('assistant.urls')),
     path("competitions/", include("competitions.urls")),
     path('performance/', include('performance_analysis.urls')),
     path('projects/', include('projects.urls')),
