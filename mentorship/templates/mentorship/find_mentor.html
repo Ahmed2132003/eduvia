@@ -880,14 +880,6 @@ function applyLang(lang) {
 
 
 
-/* ── Mobile Menu ─────────────────────────────────────────────────────── */
-function toggleMobileMenu() { document.getElementById('mobile-menu').classList.toggle('open'); }
-document.addEventListener('click', e => {
-  const mm = document.getElementById('mobile-menu');
-  const hb = document.getElementById('hamburger-btn');
-  if (mm && hb && !mm.contains(e.target) && !hb.contains(e.target)) mm.classList.remove('open');
-});
-
 /* ── Live Search Filter ──────────────────────────────────────────────── */
 function filterCards(query) {
   const q = (query || '').toLowerCase().trim();
