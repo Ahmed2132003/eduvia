@@ -127,6 +127,7 @@ TEMPLATES = [
                 'core.context_processors.language_context',
                 'core.context_processors.unread_notifications',
                 'core.context_processors.site_url',
+                'core.context_processors.pwa_enabled',
             ],
         },
     },
@@ -195,6 +196,11 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
+
+# E40: رقم إصدار الـ PWA. بيتغيّر مع كل نشر عشان كاش الـ service worker
+# يتكسر، وبيتحقن في /sw.js عن طريق core/pwa.py. مش Date.now() ولا وقت
+# تشغيل gunicorn: كل restart كان هيبقى "نشر جديد".
+PWA_RELEASE_ID = config('PWA_RELEASE_ID', default='v1')
 
 DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
 MEDIA_URL = '/media/'

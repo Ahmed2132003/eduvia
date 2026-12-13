@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eduvia — غير متصل</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-block-size: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.25rem;
+    background: #f8fafc;
+    color: #1e293b;
+    font-family: "Cairo", "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    text-align: center;
+  }
+  .card {
+    inline-size: 100%;
+    max-inline-size: 26rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 2rem 1.5rem;
+  }
+  img { inline-size: 96px; block-size: 96px; }
+  h1 { font-size: 1.25rem; margin: 1rem 0 0.5rem; }
+  p { color: #64748b; line-height: 1.7; margin: 0 0 1rem; }
+  .en { direction: ltr; text-align: center; font-size: 0.9rem; }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: 0;
+    border-radius: 0.625rem;
+    padding: 0.7rem 1.4rem;
+    background: #7c3aed;
+    color: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <main class="card">
+    <img src="images/logo_eduvia1.png" alt="Eduvia" width="96" height="96">
+    <h1>أنت غير متصل بالإنترنت</h1>
+    <p>تحتاج اتصالاً بالإنترنت لمتابعة استخدام Eduvia. اتصل ثم أعد المحاولة.</p>
+    <p class="en">You are offline. Eduvia needs a connection to keep going.</p>
+    <button type="button" onclick="window.location.reload()">إعادة المحاولة</button>
+  </main>
+</body>
+</html>
