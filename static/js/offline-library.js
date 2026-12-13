@@ -129,6 +129,12 @@
       '.ol-status{color:var(--text-muted,#64748b);font-size:.9rem}',
       '.ol-wrap{max-inline-size:52rem;margin-inline:auto;padding:1.5rem 1rem;color:var(--text,#1e293b)}',
       '.ol-title{font-size:1.5rem;margin:0 0 1rem}',
+      '.ol-reader{box-sizing:border-box;inline-size:min(100% - 2rem,42rem);max-inline-size:42rem;margin:clamp(1rem,6vh,4rem) auto;padding:clamp(1rem,4.5vw,2.5rem);border:1px solid #e2e8f0;border-radius:1rem;background:#fff;box-shadow:0 12px 40px #0f172a0c}',
+      '.ol-reader .ol-title{font-size:clamp(1.65rem,3vw,2.2rem);line-height:1.4;margin-block:.6rem .5rem}',
+      '.ol-reader .ol-text{color:#334155;margin-block:1.5rem;line-height:1.85}',
+      '.ol-reader .ol-attachments{margin-block-start:1.5rem;padding-block-start:1.25rem;border-block-start:1px solid #e2e8f0}',
+      '.ol-reader .ol-att{justify-content:space-between;padding:.75rem;border:1px solid #e2e8f0;border-radius:.65rem;background:#f8fafc}',
+      '.ol-reader .ol-att span{flex:1 1 11rem;min-inline-size:0}',
       '.ol-note,.ol-meta,.ol-info{color:var(--text-muted,#64748b);font-size:.9rem}',
       '.ol-info{padding-inline-start:1.2rem}',
       '.ol-warn{color:#b45309}',
@@ -324,6 +330,7 @@
     if (!stillCurrent(ctx)) { ctx.metas = []; }
     var root = ctx.root;
     clear(root);
+    root.classList.remove('ol-reader');
     root.classList.add('ol-wrap');
     root.appendChild(h('h1', { class: 'ol-title', text: t('lib_title') }));
     if (ctx.staticMode || !ctx.online) {
@@ -437,7 +444,8 @@
   function renderReader(ctx, id) {
     var root = ctx.root;
     clear(root);
-    root.classList.add('ol-wrap');
+    root.classList.remove('ol-wrap');
+    root.classList.add('ol-reader');
     root.appendChild(h('a', { class: 'ol-link', href: '#', text: t('back') }));
     function say(key, cls) { root.appendChild(h('p', { class: cls || '', text: t(key) })); }
     if (!stillCurrent(ctx)) { say('lesson_missing'); return Promise.resolve(); }
@@ -460,9 +468,12 @@
           });
           root.appendChild(body);
           if (pkg.attachments && pkg.attachments.length) {
-            root.appendChild(h('h2', { class: 'ol-card-title', text: t('attachments') }));
+            var attachments = h('section', { class: 'ol-attachments' }, [
+              h('h2', { class: 'ol-card-title', text: t('attachments') })
+            ]);
+            root.appendChild(attachments);
             pkg.attachments.forEach(function (att) {
-              root.appendChild(h('div', { class: 'ol-att' }, [
+              attachments.appendChild(h('div', { class: 'ol-att' }, [
                 h('span', { dir: 'auto', text: att.name + ' (' + formatBytes(att.size) + ')' }),
                 h('button', {
                   class: 'ol-btn ol-btn--ghost', type: 'button', text: t('download'),
