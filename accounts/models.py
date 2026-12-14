@@ -45,12 +45,10 @@ def create_user_profile(sender, instance, created, **kwargs):
         Profile.objects.get_or_create(user=instance)
 
 
-@receiver(post_save, sender=User)
-def save_user_profile(sender, instance, **kwargs):
-    try:
-        instance.profile.save()
-    except Profile.DoesNotExist:
-        Profile.objects.create(user=instance)
+# E52: saving a User used to re-save the cached Profile, which wrote stale xp,
+# coins and full_name back over newer values (a lost update whenever a request
+# read the profile and then saved the user). Profile rows are created above and
+# saved by whoever changes them.
 
 
 class InstructorPayout(models.Model):

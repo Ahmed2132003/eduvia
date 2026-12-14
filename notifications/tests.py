@@ -503,3 +503,15 @@ class WhatsAppNotificationTaskTests(TestCase):
         self.assertTrue(send_notification_email(self.notification.pk))
         mock_send.assert_not_called()
         self.assertEqual(len(mail.outbox), 1)
+
+
+class WhatsAppPhoneTests(TestCase):
+    """accounts.User has no phone field; the number lives on the profile."""
+
+    def test_the_phone_comes_from_the_profile(self):
+        from accounts.models import Profile
+        from notifications.tasks import _get_phone
+        user = User.objects.create_user(username='wa-phone', password='x')
+        self.assertEqual(_get_phone(user), '')
+        Profile.objects.update_or_create(user=user, defaults={'phone_number': '01012345678'})
+        self.assertEqual(_get_phone(user), '01012345678')

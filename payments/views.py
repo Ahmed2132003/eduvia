@@ -21,10 +21,19 @@ from django.utils.html import format_html
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
+
 from courses.models import Course
 
 from . import paymob
 from .models import Payment, PaymentEvent
+
+
+def _billing_phone(user):
+    """The phone on the account profile. accounts.User has no phone_number field."""
+    from accounts.models import Profile
+    return Profile.objects.filter(user=user).values_list('phone_number', flat=True).first() or ''
+
+
 from .invoices import build_invoice_pdf, ensure_invoice, invoice_description
 from django.template import engines
 from marketplace.models import Enrollment
@@ -261,7 +270,7 @@ def start_course_payment(request, course_id):
         'first_name': request.user.first_name,
         'last_name': request.user.last_name,
         'email': request.user.email,
-        'phone_number': getattr(request.user, 'phone_number', ''),
+        'phone_number': _billing_phone(request.user),
     }
 
     try:
@@ -349,7 +358,7 @@ def start_group_payment(request, subscription_id):
         'first_name': request.user.first_name,
         'last_name': request.user.last_name,
         'email': request.user.email,
-        'phone_number': getattr(request.user, 'phone_number', ''),
+        'phone_number': _billing_phone(request.user),
     }
     try:
 

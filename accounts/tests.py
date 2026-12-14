@@ -937,3 +937,29 @@ class TwoFactorTests(TestCase):
         self.assertEqual(response.status_code, 200)
         for text in ('سياسة الخصوصية', 'ما الذي نحفظه', 'كيف تطلب حذف بياناتك'):
             self.assertContains(response, text)
+
+
+class PayoutCommandTests(TestCase):
+    """The command was written against fields that no longer exist."""
+
+    def test_it_refuses_with_a_clear_message_instead_of_crashing(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        with self.assertRaises(CommandError) as caught:
+            call_command('calculate_payouts')
+        self.assertIn('subscription_plan', str(caught.exception))
+
+
+class StaleProfileTests(TestCase):
+    """Saving a User must not write a cached Profile back over newer values."""
+
+    def test_saving_the_user_keeps_a_newer_xp_value(self):
+        from accounts.models import Profile
+        user = User.objects.create_user(username='stale-race', password='x')
+        Profile.objects.update_or_create(user=user, defaults={'xp': 150, 'coins': 40,
+                                                             'full_name': 'اسم محدّث'})
+        stale = user.profile                      # what a request holds after a read
+        self.assertEqual(stale.xp, 0)             # the cached copy really is stale
+        user.save()
+        fresh = Profile.objects.get(user=user)
+        self.assertEqual((fresh.xp, fresh.coins, fresh.full_name), (150, 40, 'اسم محدّث'))

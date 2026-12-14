@@ -400,3 +400,33 @@ class PrivacyBoundaryTests(ChatbotBaseTestCase):
     def test_unenrolled_viewer_gets_no_course_context(self):
         context = services.course_context(self.user, self.other_course)
         self.assertNotIn(self.lesson.title, context)
+
+
+class DailyLimitTimezoneTests(TestCase):
+    """The cap compared the UTC date with rows filtered in Cairo, so it was open
+    from 00:00 to 02:00 Cairo every night."""
+
+    def test_the_cap_holds_just_after_local_midnight(self):
+        from datetime import datetime, timezone as dt_timezone
+        from unittest.mock import patch
+        from django.contrib.auth import get_user_model
+        from django.test import override_settings
+        from chatbot.models import BotChat, BotMessage
+
+        User = get_user_model()
+        user = User.objects.create_user(username='cap-user', password='x')
+        from courses.models import Course
+        Course.objects.create(title='Cap course', description='d', instructor='cap-user')
+        self.client.force_login(user)
+        chat = BotChat.objects.create(user=user, title='t')
+        # 22:30 UTC on the 13th is 00:30 on the 14th in Cairo
+        instant = datetime(2026, 12, 13, 22, 30, tzinfo=dt_timezone.utc)
+        for _ in range(20):
+            row = BotMessage.objects.create(chat=chat, user_message='q', bot_response='a')
+            BotMessage.objects.filter(pk=row.pk).update(sent_at=instant)
+        with override_settings(CHATBOT_DAILY_LIMIT=20), \
+                patch('django.utils.timezone.now', return_value=instant):
+            response = self.client.post(
+                '/chatbot/', {'user_message': 'سؤال'},
+                HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(response.status_code, 429)

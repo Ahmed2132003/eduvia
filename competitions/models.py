@@ -154,22 +154,25 @@ class Answer(models.Model):
                 self.participant.total_xp += points
                 self.participant.total_coins += coins
                 self.participant.save()
+                # E52: one wallet, once per question. The award used to credit
+                # accounts.Profile.coins and courses.UserProfile.coins in the same
+                # breath, so the same points landed twice in two ledgers, and a
+                # deleted and re-submitted answer could pay again.
                 try:
+                    from django.db.models import F
+                    from gamification.models import XPEvent
                     from gamification.services import award_xp
-                    profile, _badges = award_xp(
-                        self.participant.user, int(points), 'competition',
-                        source_key='competition:%d' % self.question_id)
-                    profile.coins = (profile.coins or 0) + coins
-                    profile.save(update_fields=['coins'])
-                    logger.info(f"Updated user profile: xp={profile.xp}, coins={profile.coins}")
+                    from courses.models import UserProfile
+
+                    key = 'competition:%d' % self.question_id
+                    already = XPEvent.objects.filter(
+                        user=self.participant.user, reason='competition', source_key=key).exists()
+                    award_xp(self.participant.user, int(points), 'competition', source_key=key)
+                    if not already:
+                        UserProfile.objects.filter(user=self.participant.user).update(
+                            coins=F('coins') + coins)
                 except Exception as e:
                     logger.error(f"Failed to update user profile: {str(e)}")
-                try:
-                    courses_profile = self.participant.user.courses_profile
-                    courses_profile.add_coins(coins)
-                    logger.info(f"Updated courses profile: added {coins} coins")
-                except AttributeError as e:
-                    logger.error(f"Failed to update courses profile: {str(e)}")
         super().save(*args, **kwargs)
 
     def __str__(self):

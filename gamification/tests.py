@@ -186,7 +186,8 @@ class SiteSourceTests(TestCase):
         self.assertNotIn('award_xp(request.user', source)
         model = self.read('competitions', 'models.py')
         self.assertIn("award_xp(", model)
-        self.assertIn("source_key='competition:%d' % self.question_id", model)
+        self.assertIn("'competition:%d' % self.question_id", model)
+        self.assertIn('source_key=key', model)
 
     def test_competition_certificate_uses_the_shared_name_helper(self):
         source = self.read('competitions', 'views.py')

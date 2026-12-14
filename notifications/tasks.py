@@ -25,7 +25,10 @@ WHATSAPP_TEMPLATES = {
     Notification.Kind.SUBSCRIPTION: 'eduvia_subscription_reminder',
 }
 def _get_phone(user):
-    return getattr(user, 'phone', '') or ''
+    """The number on the profile. accounts.User has no phone field."""
+    from accounts.models import Profile
+    return Profile.objects.filter(user=user).values_list('phone_number', flat=True).first() or ''
+
 def _send_whatsapp(notification):
     if not getattr(settings, 'WHATSAPP_ENABLED', False):
         return False
