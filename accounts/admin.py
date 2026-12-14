@@ -91,3 +91,77 @@ class InstructorPayoutAdmin(BaseModelAdmin):
         ('Payout Details', {'fields': ('payout_date', 'course_views', 'total_platform_views', 'payout_percentage')}),
     )
     readonly_fields = ('payout_date',)
+
+
+# ─────────────────────────────────────────────
+# E50: instructor applications
+# ─────────────────────────────────────────────
+from django.contrib import admin, messages  # noqa: E402
+from django.db import transaction  # noqa: E402
+from django.utils import timezone  # noqa: E402
+
+from .models import InstructorApplication, User  # noqa: E402
+
+APPROVE_NOTE = 'تمت الموافقة على طلبك.'
+REJECT_NOTE = 'تم رفض طلبك.'
+
+
+@admin.register(InstructorApplication)
+class InstructorApplicationAdmin(admin.ModelAdmin):
+    list_display = ('user', 'status', 'submitted_at', 'reviewed_at')
+    list_filter = ('status',)
+    search_fields = ('user__username', 'full_name')
+    list_select_related = ('user',)
+    readonly_fields = ('user', 'status', 'submitted_at', 'reviewed_at', 'reviewed_by',
+                       'full_name', 'phone_number', 'headline', 'bio',
+                       'experience_years', 'portfolio_url')
+    actions = ['approve', 'reject']
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_review_permission(self, request):
+        return request.user.is_superuser
+
+    def _decide(self, request, queryset, status, default_note):
+        done = 0
+
+        for application in queryset.filter(status='pending').select_related('user'):
+            with transaction.atomic():
+                # conditional update: an application can be decided only once
+                won = InstructorApplication.objects.filter(
+                    pk=application.pk, status='pending',
+                ).update(
+                    status=status, reviewed_at=timezone.now(), reviewed_by=request.user,
+                    decision_note=application.decision_note or default_note)
+                if won != 1:
+                    continue
+                if status == 'approved':
+                    # .update(): no save(), so no signal can touch is_staff or is_active
+                    User.objects.filter(pk=application.user_id).update(role='instructor')
+                    self._sync_legacy_profile(application.user_id)
+                done += 1
+        return done
+
+    @staticmethod
+    def _sync_legacy_profile(user_id):
+        # accounts.User.role is the source of truth. courses.UserProfile.role is
+        # kept in sync only because find_mentor still reads it.
+        from courses.models import UserProfile
+        if not UserProfile.objects.filter(user_id=user_id).update(role='instructor'):
+            UserProfile.objects.get_or_create(user_id=user_id, defaults={'role': 'instructor'})
+
+    @admin.action(description='الموافقة على الطلبات المحددة', permissions=['review'])
+    def approve(self, request, queryset):
+        total = queryset.count()
+        done = self._decide(request, queryset, 'approved', APPROVE_NOTE)
+        self.message_user(request, 'تمت الموافقة على %d طلب، وتجاهل %d طلب غير معلّق.'
+                          % (done, total - done), messages.SUCCESS)
+
+
+    @admin.action(description='رفض الطلبات المحددة', permissions=['review'])
+    def reject(self, request, queryset):
+        total = queryset.count()
+        done = self._decide(request, queryset, 'rejected', REJECT_NOTE)
+        self.message_user(request, 'تم رفض %d طلب، وتجاهل %d طلب غير معلّق.'
+                          % (done, total - done), messages.SUCCESS)

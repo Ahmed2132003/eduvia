@@ -717,6 +717,24 @@ body {
 </section>
 {% endif %}
 {% endif %}
+{% if user.role != 'instructor' and not user.is_superuser %}
+{% with latest=user.instructor_applications.first %}
+<section class="instructor-application" data-testid="instructor-application" aria-labelledby="instructor-application-title"
+         style="max-width:40rem;margin:1.5rem auto;padding:1rem;border:1px solid var(--border,#e2e8f0);border-radius:.75rem;background:var(--surface,#fff)">
+  <h2 id="instructor-application-title" style="font-size:1.15rem;margin:0 0 .5rem">الانضمام كمدرّس</h2>
+  {% if latest and latest.status == 'pending' %}
+  <p>طلبك قيد المراجعة من الإدارة. تاريخ الإرسال: <bdi>{{ latest.submitted_at|date:"j F Y" }}</bdi>.</p>
+  {% elif latest and latest.status == 'rejected' %}
+  <p>تم رفض طلبك.</p>
+  {% if latest.decision_note %}<p>ملاحظة الإدارة: <bdi>{{ latest.decision_note }}</bdi></p>{% endif %}
+  <p><a href="{% url 'accounts:instructor_apply' %}">قدّم طلبًا جديدًا</a></p>
+  {% else %}
+  <p style="color:var(--text-muted,#64748b);font-size:.9rem">لست مدرّسًا حاليًا. يمكنك تقديم طلب تراجعه الإدارة.</p>
+  <p><a href="{% url 'accounts:instructor_apply' %}">قدّم طلب الانضمام كمدرّس</a></p>
+  {% endif %}
+</section>
+{% endwith %}
+{% endif %}
 </div><!-- /page-layout -->
 {% load parents_tags %}
 {% if user.is_authenticated and user.role == 'student' %}
