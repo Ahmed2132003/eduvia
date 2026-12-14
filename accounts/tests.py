@@ -771,6 +771,18 @@ class TotpUnitTests(TestCase):
         self.assertEqual(len(totp.code_for(secret)), 6)
 
 
+import hashlib
+
+from cryptography.fernet import Fernet
+from django.test import override_settings
+
+from . import recovery, secret_store
+from .models import RecoveryCode
+
+TEST_KEY = Fernet.generate_key().decode()
+
+
+@override_settings(TOTP_ENCRYPTION_KEY=TEST_KEY)
 class TwoFactorTests(TestCase):
     def setUp(self):
         cache.clear()
@@ -894,7 +906,9 @@ class TwoFactorTests(TestCase):
 
         # the user's own code enables it on the user's own account only
         client.post(self.setup_url, {'action': 'enable',
-                                     'code': totp.code_for(mine.totp_pending_secret, at=time.time()),
+                                     'code': totp.code_for(
+                                         secret_store.decrypt_secret(mine.totp_pending_secret),
+                                         at=time.time()),
                                      'user_id': self.user.pk})
         mine.refresh_from_db()
 
@@ -937,3 +951,235 @@ class TwoFactorTests(TestCase):
         self.assertEqual(response.status_code, 200)
         for text in ('سياسة الخصوصية', 'ما الذي نحفظه', 'كيف تطلب حذف بياناتك'):
             self.assertContains(response, text)
+
+
+    @override_settings(TOTP_ENCRYPTION_KEY=TEST_KEY)
+    def test_secret_is_encrypted_at_rest_after_enabling(self):
+        user = User.objects.create_user(username='tf-new', password=PASSWORD, role='instructor')
+        client = Client()
+        client.force_login(user)
+        client.get(self.setup_url)
+        user.refresh_from_db()
+        self.assertTrue(user.totp_pending_secret.startswith('fernet:'))
+        plain = secret_store.decrypt_secret(user.totp_pending_secret)
+        self.assertEqual(len(plain), 32)
+
+        client.post(self.setup_url, {'action': 'enable', 'code': totp.code_for(plain, at=time.time())})
+        stored = User.objects.filter(pk=user.pk).values_list('totp_secret', flat=True).get()
+        self.assertTrue(User.objects.get(pk=user.pk).totp_enabled)
+        self.assertTrue(stored.startswith('fernet:'))
+        self.assertNotIn(plain, stored)
+        self.assertEqual(secret_store.decrypt_secret(stored), plain)
+        self.assertEqual(User.objects.get(pk=user.pk).totp_pending_secret, '')
+
+    @override_settings(TOTP_ENCRYPTION_KEY='')
+    def test_enabling_is_refused_without_a_key_and_writes_no_secret(self):
+        user = User.objects.create_user(username='tf-nokey', password=PASSWORD, role='instructor')
+        client = Client()
+        client.force_login(user)
+        page = client.get(self.setup_url)
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'data-testid="totp-key-missing"')
+        self.assertNotContains(page, 'data-testid="totp-secret"')
+        user.refresh_from_db()
+        self.assertEqual(user.totp_pending_secret, '')
+
+        legacy_pending = totp.generate_secret()
+        User.objects.filter(pk=user.pk).update(totp_pending_secret=legacy_pending)
+        response = client.post(self.setup_url, {
+            'action': 'enable', 'code': totp.code_for(legacy_pending, at=time.time())})
+        self.assertRedirects(response, self.setup_url, fetch_redirect_response=False)
+        user.refresh_from_db()
+        self.assertFalse(user.totp_enabled)
+        self.assertEqual(user.totp_secret, '')
+        self.assertEqual(user.totp_pending_secret, legacy_pending)
+        self.assertFalse(RecoveryCode.objects.filter(user=user).exists())
+
+    @override_settings(TOTP_ENCRYPTION_KEY=TEST_KEY)
+    def test_legacy_plaintext_secret_verifies_and_is_reencrypted(self):
+        self.assertEqual(self.user.totp_secret, self.secret)        # plaintext from setUp
+        self.password_login()
+        self.client.post(self.code_url, {'code': self.good_code()})
+        self.assertTrue(self.logged_in(self.client))
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.totp_secret.startswith('fernet:'))
+        self.assertNotEqual(self.user.totp_secret, self.secret)
+        self.assertEqual(secret_store.decrypt_secret(self.user.totp_secret), self.secret)
+
+    @override_settings(TOTP_ENCRYPTION_KEY=TEST_KEY)
+    def test_wrong_key_fails_closed_and_logs_the_cause(self):
+        with override_settings(TOTP_ENCRYPTION_KEY=Fernet.generate_key().decode()):
+            stored = secret_store.encrypt_secret(self.secret)
+        User.objects.filter(pk=self.user.pk).update(totp_secret=stored)
+        self.password_login()
+        with self.assertLogs('accounts.twofactor', level='ERROR') as logs:
+            response = self.client.post(self.code_url, {'code': self.good_code()})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.logged_in(self.client))
+        self.assertContains(response, 'تواصل مع الدعم')
+        self.assertIn('cause=invalid_token', logs.output[0])
+        self.assertIn(f'user_id={self.user.pk}', logs.output[0])
+
+
+@override_settings(TOTP_ENCRYPTION_KEY=TEST_KEY)
+class RecoveryCodeTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='rc-teacher', password=PASSWORD, role='instructor')
+        self.login_url = reverse('accounts:login')
+        self.code_url = reverse('accounts:2fa_code')
+        self.setup_url = reverse('accounts:2fa_setup')
+        self.codes_url = reverse('accounts:2fa_recovery_codes')
+
+    def attempt_key(self):
+        raw = f'{self.user.pk}|127.0.0.1'
+        return 'totp_attempts:' + hashlib.sha256(raw.encode()).hexdigest()
+
+    def password_login(self, client):
+        return client.post(self.login_url, {'username': 'rc-teacher', 'password': PASSWORD})
+
+    def logged_in(self, client):
+        return '_auth_user_id' in client.session
+
+    def unused(self):
+        return RecoveryCode.objects.filter(user=self.user, used_at__isnull=True)
+
+    def hashes(self):
+        return set(RecoveryCode.objects.filter(user=self.user).values_list('code_hash', flat=True))
+
+    def enable_two_factor(self):
+        """The real enable flow. Returns (client, totp secret, response)."""
+        client = Client()
+        client.force_login(self.user)
+        client.get(self.setup_url)
+        self.user.refresh_from_db()
+        secret = secret_store.decrypt_secret(self.user.totp_pending_secret)
+        response = client.post(self.setup_url, {
+            'action': 'enable', 'code': totp.code_for(secret, at=time.time())})
+        return client, secret, response
+
+    def test_enabling_creates_ten_unused_codes_and_session_carries_them_once(self):
+        client, _secret, response = self.enable_two_factor()
+        self.assertRedirects(response, self.codes_url, fetch_redirect_response=False)
+        codes = client.session['new_recovery_codes']
+        self.assertEqual(len(codes), 10)
+        self.assertEqual(len(set(codes)), 10)
+        for code in codes:
+            self.assertRegex(code, r'^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$')
+        self.assertEqual(RecoveryCode.objects.filter(user=self.user).count(), 10)
+        self.assertEqual(self.unused().count(), 10)
+        self.assertEqual(self.hashes(),
+                         {recovery.hash_code(recovery.normalize_code(c)) for c in codes})
+        for code in codes:
+            self.assertNotIn(code.replace('-', ''), self.hashes())    # no plaintext stored
+
+        client.get(self.codes_url)
+        self.assertNotIn('new_recovery_codes', client.session)
+
+    def test_recovery_codes_page_shows_them_once(self):
+        client, _secret, _response = self.enable_two_factor()
+        codes = client.session['new_recovery_codes']
+        first = client.get(self.codes_url)
+        self.assertEqual(first.status_code, 200)
+        for code in codes:
+            self.assertContains(first, code)
+        self.assertContains(first, 'data-testid="recovery-code"', count=10)
+
+        second = client.get(self.codes_url)
+        self.assertEqual(second.status_code, 200)
+        for code in codes:
+            self.assertNotContains(second, code)
+        self.assertNotContains(second, 'data-testid="recovery-code"')
+        self.assertContains(second, 'value="regenerate"')
+
+    def test_valid_recovery_code_logs_in_and_marks_only_that_row_used(self):
+        client, _secret, _response = self.enable_two_factor()
+        codes = client.session['new_recovery_codes']
+
+        fresh = Client()
+        self.password_login(fresh)
+        self.assertFalse(self.logged_in(fresh))
+        # lowercase, space instead of the dash: normalization must accept it
+        fresh.post(self.code_url, {'code': codes[3].lower().replace('-', ' ')})
+        self.assertTrue(self.logged_in(fresh))
+        self.assertTrue(fresh.session.get('totp_ok'))
+
+        used = RecoveryCode.objects.filter(user=self.user, used_at__isnull=False)
+        self.assertEqual(used.count(), 1)
+        self.assertEqual(used.get().code_hash,
+                         recovery.hash_code(recovery.normalize_code(codes[3])))
+        self.assertEqual(self.unused().count(), 9)
+
+    def test_same_recovery_code_is_refused_the_second_time(self):
+        client, _secret, _response = self.enable_two_factor()
+        code = client.session['new_recovery_codes'][0]
+
+        first = Client()
+        self.password_login(first)
+        first.post(self.code_url, {'code': code})
+        self.assertTrue(self.logged_in(first))
+
+        second = Client()
+        self.password_login(second)
+        response = second.post(self.code_url, {'code': code})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.logged_in(second))
+        self.assertContains(response, 'رمز التحقق غير صحيح أو سبق استخدامه.')
+        self.assertEqual(RecoveryCode.objects.filter(
+            user=self.user, used_at__isnull=False).count(), 1)
+
+    def test_wrong_recovery_code_is_refused_and_counts_against_lockout(self):
+        client, _secret, _response = self.enable_two_factor()
+        codes = client.session['new_recovery_codes']
+        wrong = 'ZZZZZ-ZZZZZ'
+        self.assertNotIn(wrong, codes)
+
+        fresh = Client()
+        self.password_login(fresh)
+        self.assertIsNone(cache.get(self.attempt_key()))
+        response = fresh.post(self.code_url, {'code': wrong})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.logged_in(fresh))
+        self.assertContains(response, 'رمز التحقق غير صحيح أو سبق استخدامه.')
+        self.assertEqual(cache.get(self.attempt_key()), 1)
+        fresh.post(self.code_url, {'code': wrong})
+        self.assertEqual(cache.get(self.attempt_key()), 2)
+        self.assertEqual(self.unused().count(), 10)
+
+    def test_regeneration_with_valid_totp_replaces_all_ten(self):
+        client, secret, _response = self.enable_two_factor()
+        old_codes = client.session['new_recovery_codes']
+        old_hashes = self.hashes()
+
+        # One step later than the code that enabled 2FA, so the replay guard passes.
+        response = client.post(self.setup_url, {
+            'action': 'regenerate', 'code': totp.code_for(secret, at=time.time() + 30)})
+        self.assertRedirects(response, self.codes_url, fetch_redirect_response=False)
+        new_codes = client.session['new_recovery_codes']
+        self.assertEqual(len(new_codes), 10)
+        self.assertTrue(set(new_codes).isdisjoint(old_codes))
+        self.assertEqual(RecoveryCode.objects.filter(user=self.user).count(), 10)
+        self.assertTrue(old_hashes.isdisjoint(self.hashes()))
+        self.assertEqual(self.unused().count(), 10)
+
+        stale = Client()
+        self.password_login(stale)
+        stale.post(self.code_url, {'code': old_codes[0]})
+        self.assertFalse(self.logged_in(stale))
+
+        current = Client()
+        self.password_login(current)
+        current.post(self.code_url, {'code': new_codes[0]})
+        self.assertTrue(self.logged_in(current))
+
+    def test_regeneration_with_a_recovery_code_is_refused(self):
+        client, _secret, _response = self.enable_two_factor()
+        old_codes = client.session['new_recovery_codes']
+        old_hashes = self.hashes()
+
+        response = client.post(self.setup_url, {'action': 'regenerate', 'code': old_codes[0]})
+        self.assertRedirects(response, self.setup_url, fetch_redirect_response=False)
+        self.assertEqual(self.hashes(), old_hashes)
+        self.assertEqual(self.unused().count(), 10)
+        self.assertEqual(client.session['new_recovery_codes'], old_codes)

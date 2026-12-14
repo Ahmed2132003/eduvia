@@ -6,6 +6,7 @@ from decouple import config
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = config('SECRET_KEY')
+TOTP_ENCRYPTION_KEY = config('TOTP_ENCRYPTION_KEY', default='')
 
 # Public origin of the site, used for canonical links, Open Graph and JSON-LD.
 # Override with SITE_URL in the environment; never hardcode the host in templates.

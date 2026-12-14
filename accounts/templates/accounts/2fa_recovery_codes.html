@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}رموز الاسترداد{% endblock %}
+
+{% block extra_css %}
+<style>
+.ts-wrap{max-inline-size:34rem;margin-inline:auto;padding:1.25rem .75rem;color:var(--text,#1e293b)}
+.ts-card{border:1px solid var(--border,#e2e8f0);border-radius:var(--radius,.75rem);background:var(--surface,#fff);padding:1rem;margin-block-end:1rem}
+.ts-wrap h1{font-size:1.4rem;margin:0 0 .5rem}
+.ts-wrap h2{font-size:1.1rem;margin:0 0 .5rem}
+.ts-note{color:var(--text-muted,#64748b);font-size:.9rem}
+.ts-input{inline-size:100%;box-sizing:border-box;font:inherit;font-size:1.2rem;padding:.5rem;margin-block:.5rem;border:1px solid var(--border,#cbd5e1);border-radius:.5rem;letter-spacing:.25em;text-align:center}
+.ts-btn{font:inherit;cursor:pointer;border:0;border-radius:.6rem;padding:.5rem 1.2rem;background:var(--violet-600,#7c3aed);color:#fff}
+.ts-btn:focus-visible,.ts-input:focus-visible{outline:3px solid var(--violet-600,#7c3aed);outline-offset:2px}
+.ts-msg{margin:.5rem 0;color:#b45309}
+.ts-status{font-weight:700}
+.rc-warn{border-color:#b45309}
+.rc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;list-style:none;margin:0 0 1rem;padding:0}
+.rc-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.1rem;letter-spacing:.1em;text-align:center;padding:.6rem .4rem;background:#f1f5f9;border-radius:.5rem;user-select:all;break-inside:avoid}
+@media print{
+  header,nav,footer,.no-print{display:none !important}
+  .ts-wrap{max-inline-size:none;padding:0}
+  .ts-card{border:1px solid #000}
+  .rc-code{background:#fff;color:#000;border:1px solid #000}
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="ts-wrap" aria-labelledby="rc-title">
+  <h1 id="rc-title">رموز الاسترداد</h1>
+  {% for message in messages %}<p class="ts-msg" role="alert">{{ message }}</p>{% endfor %}
+
+  {% if codes %}
+  <div class="ts-card rc-warn">
+    <p class="ts-status">احفظ هذه الرموز الآن. لن تظهر مرة أخرى.</p>
+    <p class="ts-note">كل رمز يعمل مرة واحدة فقط. استخدم أحدها عند تسجيل الدخول إذا فقدت هاتفك أو لم تستطع فتح تطبيق المصادقة. احتفظ بها في مكان آمن بعيدًا عن حاسوبك، ولا تشاركها مع أحد.</p>
+  </div>
+  <ol class="rc-grid" aria-label="رموز الاسترداد">
+    {% for code in codes %}
+    <li class="rc-code" data-testid="recovery-code"><bdi dir="ltr">{{ code }}</bdi></li>
+    {% endfor %}
+  </ol>
+  <p class="no-print"><button type="button" class="ts-btn" onclick="window.print()">طباعة الرموز</button></p>
+  {% else %}
+  <div class="ts-card">
+    <p class="ts-note">رموز الاسترداد تُعرض مرة واحدة فقط عند إنشائها، ولا يمكن عرضها مرة أخرى.</p>
+    <p class="ts-note">لديك {{ remaining }} رمز غير مستخدم. لإنشاء رموز جديدة وإبطال القديمة كلها، أدخل رمزًا صالحًا حاليًا من تطبيق المصادقة (لا يُقبل رمز الاسترداد هنا).</p>
+    <form method="post" action="{% url 'accounts:2fa_setup' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="regenerate">
+      <label for="rc-regen-code">رمز التحقق</label>
+      <input id="rc-regen-code" class="ts-input" type="text" name="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required>
+      <button type="submit" class="ts-btn">إنشاء رموز جديدة</button>
+    </form>
+  </div>
+  {% endif %}
+  <p class="ts-note no-print"><a href="{% url 'accounts:2fa_setup' %}">العودة إلى التحقق بخطوتين</a></p>
+</section>
+{% endblock %}
