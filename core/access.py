@@ -61,8 +61,13 @@ DEFAULT_ACCESS_POLICY = {
             'superuser', 'instructor_owner',
             'recent_course_enrollment', 'recent_marketplace_enrollment',
         ],
-        # mentorship اليوم: الاستيراد بيفشل فبيدخل من بروفايل الطالب بس
-        'mentorship': ['superuser', 'staff', 'profile_enrollment'],
+        # mentorship: same requirements as the other four surfaces. The old
+        # profile_enrollment requirement read UserProfile.enrolled_courses,
+        # which does not exist, so it locked out every paying student.
+        'mentorship': [
+            'superuser', 'staff', 'instructor_owner',
+            'recent_course_enrollment', 'recent_marketplace_enrollment', 'recent_video_progress',
+        ],
     },
 }
 

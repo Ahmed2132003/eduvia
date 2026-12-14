@@ -1,11 +1,14 @@
-from django.test import TestCase
-
-# Create your tests here.
-
+from datetime import timedelta
+from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
+
+from core.access import can_access, get_access_policy
+from courses.models import Course, CourseEnrollment
+from marketplace.models import Enrollment as ME
 
 from .models import GroupRequest, MentorshipGroup
 
@@ -55,3 +58,41 @@ class GroupRequestAuthzTests(TestCase):
         own.refresh_from_db()
         self.assertEqual(own.status, 'accepted')
         self.assertIn(self.asker, self.mine.members.all())
+
+class MentorshipAccessTests(TestCase):
+    """Paying students reach mentorship; everyone else is still told to subscribe."""
+
+    def setUp(self):
+        self.student = User.objects.create_user(username='mz-pay', password='x')
+        self.course = Course.objects.create(
+            title='Paid', description='d', instructor='someone', price=Decimal('100'))
+        self.url = reverse('mentorship:find_mentor')
+
+    def test_a_student_with_a_recent_enrolment_gets_in(self):
+        CourseEnrollment.objects.create(user=self.student, course=self.course)
+        CourseEnrollment.objects.filter(user=self.student).update(
+            enrolled_at=timezone.now() - timedelta(days=5))
+        self.assertTrue(can_access(self.student, 'mentorship'))
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+
+    def test_a_student_with_an_active_marketplace_enrolment_gets_in(self):
+        ME.objects.create(student=self.student, course=self.course, source='admin', is_active=True)
+        self.assertTrue(can_access(self.student, 'mentorship'))
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+
+    def test_a_student_with_no_enrolment_is_sent_home(self):
+        self.assertFalse(can_access(self.student, 'mentorship'))
+        self.client.force_login(self.student)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], reverse('home'))
+
+    def test_mentorship_matches_the_other_surfaces_for_the_same_user(self):
+        CourseEnrollment.objects.create(user=self.student, course=self.course)
+        for feature in ('mentorship', 'performance_analysis', 'projects', 'skills_market', 'workshops'):
+            self.assertTrue(can_access(self.student, feature), feature)
+
+    def test_the_phantom_requirement_is_gone_from_the_policy(self):
+        self.assertNotIn('profile_enrollment', get_access_policy()['features']['mentorship'])
