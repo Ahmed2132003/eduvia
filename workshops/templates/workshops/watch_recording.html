@@ -1,77 +1,17 @@
+{% extends "base.html" %}
 {% load static i18n %}
 
-<!DOCTYPE html>
-<html lang="en" dir="ltr" id="html-root" data-theme="dark">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Watch Recording — {{ recording.live_session.title }} | Eduvia</title>
+{% block title %}Watch Recording — {{ recording.live_session.title }} | Eduvia{% endblock %}
 
-  <!-- SEO Meta -->
-  <meta name="description" content="Watch the recorded workshop '{{ recording.live_session.title }}' on Eduvia and learn on your schedule.">
-  <meta name="keywords" content="Eduvia, recorded session, watch recording, coding session, AI workshops, online learning, instructor video, recorded course, learn programming">
-  <meta name="author" content="Eduvia Team">
-  <meta name="robots" content="index, follow">
-  <link rel="canonical" href="https://eduvia-ai.fly.dev/workshops/watch-recording/{{ recording.id }}/{{ recording.live_session.title|slugify }}/">
-
-  <!-- Open Graph -->
-  <meta property="og:title" content="Watch Recording - {{ recording.live_session.title }} | Eduvia">
-  <meta property="og:description" content="Rewatch '{{ recording.live_session.title }}' on Eduvia, uploaded by expert instructors.">
-  <meta property="og:type" content="video.other">
-  <meta property="og:url" content="https://eduvia-ai.fly.dev/workshops/watch-recording/{{ recording.id }}/{{ recording.live_session.title|slugify }}/">
-  <meta property="og:image" content="https://i.postimg.cc/GtYxPYSQ/workshops3.jpg">
-
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Watch Recording - {{ recording.live_session.title }} | Eduvia">
-  <meta name="twitter:description" content="Replay the workshop '{{ recording.live_session.title }}' at your own pace and learn from top instructors.">
-  <meta name="twitter:image" content="https://i.postimg.cc/GtYxPYSQ/workshops3.jpg">
-
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png">
-
-  <!-- Fonts & Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-  <!-- JSON-LD -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        "@id": "https://eduvia-ai.fly.dev/#organization",
-        "name": "Eduvia",
-        "url": "https://eduvia-ai.fly.dev",
-        "logo": { "@type": "ImageObject", "url": "https://eduvia-ai.fly.dev/static/images/logo_eduvia1.jpg" },
-        "sameAs": [
-          "https://www.facebook.com/share/18iRSctdxN/",
-          "https://x.com/Eduvia7",
-          "https://www.linkedin.com/in/eduvia-creativitycode-964ba7366/"
-        ]
-      },
-      {
-        "@type": "VideoObject",
-        "name": "{{ recording.live_session.title|escapejs }}",
-        "description": "Replay of the session '{{ recording.live_session.title|escapejs }}' by {{ recording.live_session.instructor.user.username }} hosted on Eduvia.",
-        "thumbnailUrl": "https://i.postimg.cc/GtYxPYSQ/workshops3.jpg",
-        "uploadDate": "{{ recording.uploaded_at|date:'c' }}",
-        "contentUrl": "{{ recording.video_file|default:'https://drive.google.com/' }}",
-        "publisher": { "@type": "Organization", "name": "Eduvia" }
-      }
-    ]
-  }
-  </script>
-
+{% block extra_css %}
 <style>
 /* ═══════════════════════════════════════════════════════════════════════
    DESIGN SYSTEM — "Obsidian Academy"
    Identical token set to lesson_view.html
    ═══════════════════════════════════════════════════════════════════════ */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+.grp *, .grp *::before, .grp *::after { box-sizing: border-box; }
 
-:root {
+.grp {
   --bg-base:     #080b14;
   --bg-panel:    #0d1120;
   --bg-card:     #131929;
@@ -118,7 +58,7 @@
   --font-arabic:  'Cairo', sans-serif;
 }
 
-[data-theme="light"] {
+.grp[data-theme="light"] {
   --bg-base:     #f4f6fc;
   --bg-panel:    #ffffff;
   --bg-card:     #f8faff;
@@ -133,24 +73,23 @@
   --glow:        0 0 40px rgba(139,92,246,.08);
 }
 
-html { scroll-behavior: smooth; }
 
-body {
+
+.grp {
   font-family: var(--font-body);
   background: var(--bg-base);
   color: var(--text-p);
-  min-height: 100vh;
-  overflow-x: hidden;
   transition: background .35s, color .35s;
 }
 
-[lang="ar"] body, [lang="ar"] * { font-family: var(--font-arabic), sans-serif !important; }
-[lang="ar"] { direction: rtl; }
+[lang="ar"] .grp { font-family: var(--font-arabic), sans-serif !important; }
+[lang="ar"] .grp *:not([class*="fa-"]) { font-family: var(--font-arabic), sans-serif !important; }
 
-::-webkit-scrollbar { width: 5px; }
-::-webkit-scrollbar-track { background: var(--bg-base); }
-::-webkit-scrollbar-thumb { background: var(--bg-card-2); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+.grp ::-webkit-scrollbar { width: 5px; }
+.grp ::-webkit-scrollbar-track { background: var(--bg-base); }
+.grp ::-webkit-scrollbar-thumb { background: var(--bg-card-2); border-radius: 99px; }
+.grp ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
 /* ═══ TOPBAR ═══════════════════════════════════════════════════════════ */
 .topbar {
@@ -659,61 +598,44 @@ body {
   .topbar-breadcrumb .bc-current { display: none; }
   .info-cards { grid-template-columns: 1fr 1fr; }
 }
+
+/* مشغل الفيديو والعدادات تفضل LTR جوه صفحة RTL. */
+.grp #recording-iframe,
+.grp .video-shell,
+.grp video { direction: ltr; }
 </style>
-</head>
+{% endblock %}
 
-<body>
-
-{# ── JS Data Layer ───────────────────────────────────────────────────────── #}
-<script>
-const APP = {
-  recordingId: {{ recording.id }},
-  csrf: '{{ csrf_token }}',
-  urls: {
-    rate:       '/workshops/recording/{{ recording.id }}/rate/',
-    rateStatus: '/workshops/recording/{{ recording.id }}/rating-status/',
-    comment:    '/workshops/recording/{{ recording.id }}/comment/',
-  },
-};
-</script>
-
-{# ── TOPBAR ──────────────────────────────────────────────────────────────── #}
-<header class="topbar">
-  <a href="/" class="topbar-logo">Eduvia</a>
-  <div class="topbar-sep"></div>
-
-  {# Breadcrumb #}
-  <nav class="topbar-breadcrumb" aria-label="Breadcrumb">
-    <a href="/workshops/" data-i18n="workshops">Workshops</a>
-    <span class="bc-sep"><i class="fas fa-chevron-right"></i></span>
-    <a href="/workshops/" data-i18n="recordings">Recordings</a>
-    <span class="bc-sep"><i class="fas fa-chevron-right"></i></span>
-    <span class="bc-current">{{ recording.live_session.title }}</span>
-  </nav>
-
-  <div class="topbar-actions">
-    <button class="ctrl-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">
-      <i class="fas fa-moon" id="theme-icon"></i>
-    </button>
-    <button class="ctrl-btn" id="lang-btn" onclick="toggleLang()" title="Toggle language">
-      <i class="fas fa-globe"></i>
-    </button>
-    <a href="/workshops/" class="tb-btn tb-btn-ghost">
-      <i class="fas fa-list-ul"></i>
-      <span data-i18n="all_sessions">All Sessions</span>
-    </a>
-    {% if user.is_authenticated %}
-      {% if user.is_superuser or user.courses_profile and user.courses_profile.role == 'instructor' %}
-        <a href="{% url 'courses:instructor_dashboard' %}" class="tb-btn tb-btn-accent">
-          <i class="fas fa-tachometer-alt"></i>
-          <span data-i18n="dashboard">Dashboard</span>
-        </a>
-      {% endif %}
-    {% endif %}
-  </div>
-</header>
-
-{# ── PAGE LAYOUT ─────────────────────────────────────────────────────────── #}
+{% block content %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://eduvia-ai.fly.dev/#organization",
+        "name": "Eduvia",
+        "url": "https://eduvia-ai.fly.dev",
+        "logo": { "@type": "ImageObject", "url": "https://eduvia-ai.fly.dev/static/images/logo_eduvia1.jpg" },
+        "sameAs": [
+          "https://www.facebook.com/share/18iRSctdxN/",
+          "https://x.com/Eduvia7",
+          "https://www.linkedin.com/in/eduvia-creativitycode-964ba7366/"
+        ]
+      },
+      {
+        "@type": "VideoObject",
+        "name": "{{ recording.live_session.title|escapejs }}",
+        "description": "Replay of the session '{{ recording.live_session.title|escapejs }}' by {{ recording.live_session.instructor.username }} hosted on Eduvia.",
+        "thumbnailUrl": "https://i.postimg.cc/GtYxPYSQ/workshops3.jpg",
+        "uploadDate": "{{ recording.uploaded_at|date:'c' }}",
+        "contentUrl": "{{ recording.video_file|default:'https://drive.google.com/' }}",
+        "publisher": { "@type": "Organization", "name": "Eduvia" }
+      }
+    ]
+  }
+  </script>
+<div class="grp">
 <div class="page-layout">
 
   {# ══ MAIN AREA ════════════════════════════════════════════════════════════ #}
@@ -769,7 +691,7 @@ const APP = {
           <div class="meta-row">
             <span>
               <i class="fas fa-chalkboard-teacher"></i>
-              <a href="#">{{ recording.live_session.instructor.user.get_full_name|default:recording.live_session.instructor.user.username }}</a>
+              <a href="#">{{ recording.live_session.instructor.get_full_name|default:recording.live_session.instructor.username }}</a>
             </span>
             <span>
               <i class="fas fa-calendar-alt"></i>
@@ -795,7 +717,7 @@ const APP = {
             <div class="info-card-icon ico-violet"><i class="fas fa-user-tie"></i></div>
             <div>
               <div class="info-card-label" data-i18n="instructor">Instructor</div>
-              <div class="info-card-value">{{ recording.live_session.instructor.user.get_full_name|default:recording.live_session.instructor.user.username }}</div>
+              <div class="info-card-value">{{ recording.live_session.instructor.get_full_name|default:recording.live_session.instructor.username }}</div>
             </div>
           </div>
           <div class="info-card">
@@ -898,9 +820,9 @@ const APP = {
         <div class="tab-panel" id="tab-about">
           {# Instructor card #}
           <div class="instructor-card">
-            <div class="instr-avatar">{{ recording.live_session.instructor.user.username|slice:":1"|upper }}</div>
+            <div class="instr-avatar">{{ recording.live_session.instructor.username|slice:":1"|upper }}</div>
             <div>
-              <div class="instr-name">{{ recording.live_session.instructor.user.get_full_name|default:recording.live_session.instructor.user.username }}</div>
+              <div class="instr-name">{{ recording.live_session.instructor.get_full_name|default:recording.live_session.instructor.username }}</div>
               <div class="instr-role" data-i18n="instructor">Instructor</div>
             </div>
           </div>
@@ -1036,66 +958,21 @@ const APP = {
   <i class="fas fa-bars"></i>
 </button>
 <div class="toast-wrap" id="toast-wrap"></div>
+</div>
+{% endblock %}
 
-{# ── FOOTER ──────────────────────────────────────────────────────────────── #}
-<footer class="site-footer">
-  <div class="footer-inner">
-    <div class="footer-brand">
-      <div class="footer-logo">Eduvia</div>
-      <p data-i18n="footer_desc">Empowering learners with cutting-edge workshops, courses, and live sessions from expert instructors worldwide.</p>
-      <div class="footer-social">
-        <a href="https://www.facebook.com/share/18iRSctdxN/" target="_blank" rel="noopener" class="social-btn" aria-label="Facebook">
-          <i class="fab fa-facebook-f"></i>
-        </a>
-        <a href="https://x.com/Eduvia7" target="_blank" rel="noopener" class="social-btn" aria-label="Twitter">
-          <i class="fab fa-x-twitter"></i>
-        </a>
-        <a href="https://www.linkedin.com/in/eduvia-creativitycode-964ba7366/" target="_blank" rel="noopener" class="social-btn" aria-label="LinkedIn">
-          <i class="fab fa-linkedin-in"></i>
-        </a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h4><i class="fas fa-compass"></i> <span data-i18n="footer_explore">Explore</span></h4>
-      <ul>
-        <li><a href="/"><i class="fas fa-chevron-right" style="font-size:9px;"></i> <span data-i18n="nav_home">Home</span></a></li>
-        <li><a href="/courses/"><i class="fas fa-chevron-right" style="font-size:9px;"></i> <span data-i18n="nav_courses">Courses</span></a></li>
-        <li><a href="/workshops/"><i class="fas fa-chevron-right" style="font-size:9px;"></i> <span data-i18n="nav_workshops">Workshops</span></a></li>
-        <li><a href="/competitions/"><i class="fas fa-chevron-right" style="font-size:9px;"></i> <span data-i18n="nav_competitions">Competitions</span></a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h4><i class="fas fa-tools"></i> <span data-i18n="footer_tools">Tools</span></h4>
-      <ul>
-        <li><a href="/chatbot/"><i class="fas fa-chevron-right" style="font-size:9px;"></i> <span data-i18n="nav_chatbot">Chatbot</span></a></li>
-        <li><a href="/performance/dashboard/"><i class="fas fa-chevron-right" style="font-size:9px;"></i> <span data-i18n="nav_performance">Performance</span></a></li>
-        {% if user.is_authenticated %}
-        <li><a href="/accounts/profile/"><i class="fas fa-chevron-right" style="font-size:9px;"></i> <span data-i18n="nav_profile">Profile</span></a></li>
-        {% endif %}
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h4><i class="fas fa-life-ring"></i> <span data-i18n="footer_support">Support</span></h4>
-      <ul>
-        <li><a href="/about/"><i class="fas fa-chevron-right" style="font-size:9px;"></i> <span data-i18n="nav_about">About Us</span></a></li>
-        <li><a href="/contact_us/"><i class="fas fa-chevron-right" style="font-size:9px;"></i> <span data-i18n="nav_contact">Contact Us</span></a></li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-bottom">
-    <span>© 2025 Eduvia. <span data-i18n="footer_rights">All rights reserved.</span></span>
-    <span>
-      <span data-i18n="made_with">Made with</span>
-      <i class="fas fa-heart" style="color:var(--rose-400); margin: 0 3px;"></i>
-      <span data-i18n="for_learners">for learners everywhere</span>
-    </span>
-  </div>
-</footer>
-
+{% block extra_js %}
+<script>
+const APP = {
+  recordingId: {{ recording.id }},
+  csrf: '{{ csrf_token }}',
+  urls: {
+    rate:       '/workshops/recording/{{ recording.id }}/rate/',
+    rateStatus: '/workshops/recording/{{ recording.id }}/rating-status/',
+    comment:    '/workshops/recording/{{ recording.id }}/comment/',
+  },
+};
+</script>
 <script>
 /* ── i18n ─────────────────────────────────────────────────────────────── */
 const I18N = {
@@ -1164,10 +1041,11 @@ let currentLang = localStorage.getItem('lang') || 'en';
 
 function applyLang(lang) {
   currentLang = lang;
-  const root = document.getElementById('html-root');
-  root.setAttribute('lang', lang);
-  root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-  document.querySelectorAll('[data-i18n]').forEach(el => {
+  // اللغة والاتجاه مسؤولية الـ base shell. القاموس ده بيشتغل بس لو نفس
+  // لغة المستند، وبيمس عناصر الصفحة بس مش عناصر الـ shell.
+  const docLang = (document.documentElement.getAttribute('lang') || 'ar').slice(0, 2);
+  if (lang !== docLang) return;
+  document.querySelectorAll('.grp [data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
     if (I18N[lang]?.[key]) el.textContent = I18N[lang][key];
   });
@@ -1177,8 +1055,11 @@ function toggleLang() { applyLang(currentLang === 'en' ? 'ar' : 'en'); }
 
 /* ── Theme ─────────────────────────────────────────────────────────────── */
 function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  document.getElementById('theme-icon').className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+  // الثيم بقى خاص بالصفحة، مش بالمستند كله — الـ shell بيملك html.
+  const root = document.querySelector('.grp');
+  if (root) root.setAttribute('data-theme', theme);
+  const icon = document.getElementById('theme-icon');
+  if (icon) icon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
   localStorage.setItem('theme', theme);
 }
 function toggleTheme() {
@@ -1188,6 +1069,7 @@ function toggleTheme() {
 /* ── Toast ─────────────────────────────────────────────────────────────── */
 function toast(msg, type = 'info', dur = 3200) {
   const wrap = document.getElementById('toast-wrap');
+  if (!wrap) return;
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
   const icons = { success:'fa-check-circle', error:'fa-exclamation-circle', info:'fa-info-circle' };
@@ -1355,7 +1237,9 @@ async function deleteComment(id) {
    ═══════════════════════════════════════════════════════════════════════ */
 document.addEventListener('DOMContentLoaded', () => {
   applyTheme(localStorage.getItem('theme') || 'dark');
-  applyLang(localStorage.getItem('lang') || 'en');
+  // اللغة ملك الـ shell دلوقتي، فالصفحة بتتبع لغة المستند مش مفتاح في المتصفح.
+  const docLang = (document.documentElement.getAttribute('lang') || '').slice(0, 2);
+  if (docLang === 'ar' || docLang === 'en') applyLang(docLang);
 
   // Load rating on init
   api(APP.urls.rateStatus, null, 'GET')
@@ -1369,5 +1253,4 @@ document.addEventListener('DOMContentLoaded', () => {
   }, 800);
 });
 </script>
-</body>
-</html>
+{% endblock %}

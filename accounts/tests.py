@@ -229,6 +229,115 @@ class AccountsViewTests(TestCase):
             reverse('accounts:payment_callback')
 
 
+class AccountLayoutTests(TestCase):
+    def test_registration_and_verification_use_shared_layout(self):
+        session = self.client.session
+        session['temp_user_data'] = {'user_id': 1}
+        session.save()
+        pages = (
+            ('register', 'register', 'password1'),
+            ('verify_code_form', 'verify_code', 'verification_code'),
+        )
+        for language, direction in (('ar', 'rtl'), ('en', 'ltr')):
+            self.client.cookies['django_language'] = language
+            for view, template, field in pages:
+                with self.subTest(language=language, view=view):
+                    response = self.client.get(reverse(f'accounts:{view}'))
+                    self.assertEqual(response.status_code, 200)
+                    self.assertTemplateUsed(response, f'accounts/{template}.html')
+                    self.assertTemplateUsed(response, 'base.html')
+                    self.assertContains(response, f'<html lang="{language}" dir="{direction}">')
+                    self.assertContains(response, f'name="{field}"')
+                    self.assertContains(response, 'name="csrfmiddlewaretoken"')
+                    for tag in (b'<header', b'<main', b'<footer'):
+                        self.assertEqual(response.content.count(tag), 1)
+                    if template == 'register':
+                        self.assertContains(response, 'autocomplete="email" dir="ltr"')
+                        self.assertContains(response, 'autocomplete="new-password" dir="ltr"', count=2)
+                    else:
+                        self.assertContains(response, 'autocomplete="one-time-code"')
+                        self.assertContains(response, reverse('accounts:resend_code'))
+
+    def test_profile_and_edit_use_shared_layout_and_keep_actions(self):
+        owner = User.objects.create_user(username='layout-owner')
+        visitor = User.objects.create_user(username='layout-visitor')
+        self.client.force_login(owner)
+        for language, direction in (('ar', 'rtl'), ('en', 'ltr')):
+            self.client.cookies['django_language'] = language
+            for view in ('profile', 'edit_profile'):
+                with self.subTest(language=language, view=view):
+                    response = self.client.get(reverse(f'accounts:{view}'))
+                    self.assertEqual(response.status_code, 200)
+                    self.assertTemplateUsed(response, 'base.html')
+                    self.assertContains(response, f'<html lang="{language}" dir="{direction}">')
+                    for tag in (b'<header', b'<main', b'<footer'):
+                        self.assertEqual(response.content.count(tag), 1)
+                    self.assertContains(response, reverse('accounts:user_messages'))
+                    if view == 'profile':
+                        self.assertContains(response, reverse('accounts:edit_profile'))
+                    else:
+                        self.assertContains(response, 'name="full_name"')
+                        self.assertContains(response, 'name="csrfmiddlewaretoken"')
+                        self.assertContains(response, reverse('accounts:profile'))
+        response = self.client.get(reverse('accounts:profile_view', args=[visitor.username]))
+        self.assertContains(response, reverse('accounts:start_chat', args=[visitor.pk]))
+        self.assertNotContains(response, reverse('accounts:edit_profile'))
+        self.assertContains(response, 'enctype="multipart/form-data"')
+
+    def test_registration_errors_survive_shared_layout(self):
+        response = self.client.post(reverse('accounts:register'), {
+            'username': 'layout-check', 'email': 'layout@example.com', 'role': 'student',
+            'password1': 'Test-Strong-Register1', 'password2': 'Test-Strong-Register2',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('password2', response.context['form'].errors)
+        self.assertContains(response, response.context['form'].errors['password2'][0])
+        self.assertFalse(User.objects.filter(username='layout-check').exists())
+
+
+class AdditionalAccountLayoutTests(TestCase):
+    def test_chat_and_inbox_render_with_shared_layout(self):
+        from accounts.models import UserChat
+        me = User.objects.create_user(username='layout-chat-me')
+        peer = User.objects.create_user(username='layout-chat-peer')
+        chat = UserChat.objects.create(user1=me, user2=peer)
+        self.client.force_login(me)
+        urls = (reverse('accounts:user_messages'), reverse('accounts:user_chat', args=[chat.pk]))
+        for language, direction in (('ar', 'rtl'), ('en', 'ltr')):
+            self.client.cookies['django_language'] = language
+            for url in urls:
+                with self.subTest(url=url, language=language):
+                    response = self.client.get(url)
+                    self.assertTemplateUsed(response, 'base.html')
+                    self.assertContains(response, f'<html lang="{language}" dir="{direction}">')
+                    self.assertContains(response, peer.username)
+                    self.assertContains(response, '<main', count=1)
+                    self.assertContains(response, '<footer', count=1)
+                    if url == urls[1]:
+                        self.assertContains(response, 'data-translate-aria="chat-send"')
+                        self.assertContains(response, 'enctype="multipart/form-data"')
+
+    def test_reset_pages_and_preview_keep_shared_layout(self):
+        from django.template.loader import render_to_string
+        self.client.cookies['django_language'] = 'ar'
+        for view, title in (
+            ('password_reset', 'نسيت كلمة المرور؟'),
+            ('password_reset_done', 'تحقق من بريدك الإلكتروني'),
+            ('password_reset_complete', 'تم تغيير كلمة المرور'),
+        ):
+            with self.subTest(view=view):
+                response = self.client.get(reverse(f'accounts:{view}'))
+                self.assertTemplateUsed(response, 'base.html')
+                self.assertContains(response, '<html lang="ar" dir="rtl">')
+                self.assertContains(response, title)
+                self.assertContains(response, '<main', count=1)
+                self.assertContains(response, '<footer', count=1)
+        html = render_to_string('accounts/preview.html')
+        self.assertEqual(html.count('<main'), 1)
+        self.assertIn('id="page-login"', html)
+        self.assertIn('id="page-register"', html)
+
+
 class PasswordResetFlowTests(TestCase):
     """اختبارات دورة استرجاع كلمة المرور."""
 

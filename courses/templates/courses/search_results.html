@@ -1,11 +1,9 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en" dir="ltr" id="html-root">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- 🔍 SEO -->
-    <title data-translate="page-title">Search Results - Eduvia</title>
+{% extends "base.html" %}
+{% load static i18n %}
+
+{% block title %}{% get_current_language as LANGUAGE_CODE %}{% if LANGUAGE_CODE|slice:":2" == "ar" %}نتائج البحث - Eduvia{% else %}Search Results - Eduvia{% endif %}{% endblock %}
+
+{% block extra_css %}
     <meta name="description" content="View search results for courses on Eduvia. Find expert-led courses tailored to your interests.">
     <meta name="keywords" content="Eduvia, online courses, search courses, education platform, learning">
     <meta name="author" content="Eduvia">
@@ -27,14 +25,7 @@
     <!-- 🌐 Fonts & Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;700&display=swap" rel="stylesheet">
-    <!-- 🎨 Styles -->
-    <link rel="stylesheet" href="{% static 'courses/search_results.css' %}">
     <!-- 🖼️ Hero Background -->
-    <style>
-        :root {
-            --hero-bg-image: url("https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png");
-        }
-    </style>
     <!-- 📊 Structured Data -->
     <script type="application/ld+json">
     {
@@ -88,589 +79,57 @@
     }
     </script>
     <style>
-        :root {
-            /* Light Mode Colors */
-            --background-gradient: linear-gradient(to right, #fef9f9, rgb(180, 224, 241));
-            --text-color: #333;
-            --header-bg: linear-gradient(90deg, #00a8cc, #d8f4ff);
-            --header-text: #ffffff;
-            --hero-bg: linear-gradient(135deg, rgba(0, 169, 204, 0.5), rgba(0, 201, 167, 0.4)), url('{% static "images/course_page1.jpg" %}') no-repeat center center/cover;
-            --hero-text: #ffffff;
-            --hero-text-shadow: 3px 3px 8px rgba(0, 0, 0, 0.4);
-            --card-bg: linear-gradient(145deg, #fdfcfe, #d8f4ff);
-            --card-text: #00a8cc;
-            --card-secondary-text: #444;
-            --card-title-text: #001a33;
-            --btn-bg: linear-gradient(90deg, #00c9a7, #12d3cf);
-            --btn-bg-hover: linear-gradient(90deg, #00b49c, #0ec7c3);
-            --purchase-bg: linear-gradient(to right, #ff6f61, #ff9f43);
-            --purchase-bg-hover: linear-gradient(to right, #e65a50, #e68a3a);
-            --btn-shadow: 0 4px 12px rgba(0, 201, 167, 0.5);
-            --footer-bg: linear-gradient(145deg, #fdfcfe, #d8f4ff);
-            --footer-text: #333;
-            --input-border: #00
+body { background: var(--academy-bg); color: var(--academy-text); }
+.shared-site-footer { background: var(--academy-panel); color: var(--academy-secondary); }
+.shared-site-footer .footer-links a, .shared-site-footer .footer-socials a { color: var(--academy-text); }
+.search-page { color: var(--academy-text); font-family: var(--font-body); }
+.search-page .page-toolbar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .65rem; padding: 0 .75rem .75rem; }
+.search-page .coins-display,
+.search-page .dark-mode-toggle { display: inline-flex; justify-content: center; align-items: center; gap: .35rem; }
+.search-page .dark-mode-toggle { min-width: 2.5rem; min-height: 2.5rem; border: 1px solid var(--academy-line); border-radius: 50%; background: var(--academy-card); color: var(--academy-text); cursor: pointer; }
+.search-page .coins-icon { color: #fbbf24; }
+.search-page .page-toolbar .btn--ghost { color: var(--academy-text); border-color: var(--academy-line); background: var(--academy-card); }
+.search-page .hero { background: var(--academy-hero); text-align: center; padding: clamp(2rem, 7vw, 5rem) 1rem; border-block-end: 1px solid var(--academy-line); }
+.search-page .hero h1 { font-size: clamp(1.85rem, 4vw, 3rem); font-weight: 800; margin: 0; }
+.search-page .hero p { color: var(--academy-secondary); margin: .75rem auto 0; max-width: 36rem; }
+.search-page .search-form { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: .65rem; padding: 1rem; background: var(--academy-panel); border-block-end: 1px solid var(--academy-line); }
+.search-page .search-form input { flex: 1 1 12rem; min-inline-size: 0; max-inline-size: 29rem; color: var(--academy-text); background: var(--academy-card); border: 1px solid var(--academy-line); padding: .65rem .9rem; border-radius: var(--radius); font: inherit; }
+.search-page .search-form input::placeholder { color: var(--academy-secondary); }
+.search-page .search-form .btn,
+.search-page .details-btn { display: inline-flex; align-items: center; justify-content: center; color: #fff; background: var(--academy-action); padding: .65rem 1rem; border-radius: var(--radius); font-weight: 700; }
+.search-page .search-form .btn:hover, .search-page .details-btn:hover { background: var(--academy-action-hover); }
+.search-page .cards-container { padding: clamp(1rem, 3vw, 2rem); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+.search-page .course-card { min-inline-size: 0; display: flex; flex-direction: column; gap: .65rem; padding: .9rem; background: var(--academy-card); border: 1px solid var(--academy-line); border-radius: 1.15rem; }
+.search-page .course-card img { width: 100%; height: 11rem; object-fit: cover; border-radius: .7rem; }
+.search-page .course-card h2, .search-page .course-card p { margin: 0; overflow-wrap: anywhere; }
+.search-page .course-card h2 { font-size: 1.125rem; }
+.search-page .course-card p { color: var(--academy-secondary); }
+.search-page .details-btn { margin-block-start: auto; }
+.search-page .messages { margin: .75rem; }
+.search-page .messages > p { padding: .65rem .9rem; border: 1px solid var(--academy-line); border-radius: var(--radius); background: var(--academy-card); }
+.search-page .toast { display: none; position: fixed; inset-block-end: 1rem; inset-inline-end: 1rem; max-inline-size: calc(100vw - 2rem); z-index: 1000; background: #991b1b; color: #fff; padding: .7rem 1rem; border-radius: var(--radius); }
+.search-page .toast.success { background: #166534; }
+</style>
+{% endblock %}
 
-a8cc;
-            --input-focus-border: #12d3cf;
-            --input-focus-shadow: 0 0 8px rgba(0, 201, 167, 0.3);
-            --toast-error-bg: linear-gradient(145deg, #f8d7da, #f5c6cb);
-            --toast-error-text: #721c24;
-            --toast-success-bg: linear-gradient(145deg, #d4edda, #c3e6cb);
-            --toast-success-text: #155724;
-            --message-success-bg: #d4edda;
-            --message-success-text: #155724;
-            --message-error-bg: #f8d7da;
-            --message-error-text: #721c24;
-            --message-info-bg: #d1ecf1;
-            --message-info-text: #0c5460;
-            --disabled-btn-bg: #cccccc;
-        }
-
-        /* Dark Mode Colors */
-        body.dark-mode {
-            --background-gradient: linear-gradient(to right, #1a1a1a, #2c3e50);
-            --text-color: #e0e0e0;
-            --header-bg: linear-gradient(90deg, #2c3e50, #34495e);
-            --header-text: #e0e0e0;
-            --hero-bg: linear-gradient(135deg, rgba(44, 62, 80, 0.5), rgba(52, 73, 94, 0.4)), url('{% static "images/course_page1.jpg" %}') no-repeat center center/cover;
-            --hero-text: #e0e0e0;
-            --hero-text-shadow: 3px 3px 8px rgba(0, 0, 0, 0.6);
-            --card-bg: linear-gradient(145deg, #2c2c2c, #3a3a3a);
-            --card-text: #3498db;
-            --card-secondary-text: #b0b0b0;
-            --card-title-text: #e0e0e0;
-            --btn-bg: linear-gradient(90deg, #3498db, #2980b9);
-            --btn-bg-hover: linear-gradient(90deg, #2980b9, #1f618d);
-            --purchase-bg: linear-gradient(to right, #e74c3c, #e67e22);
-            --purchase-bg-hover: linear-gradient(to right, #c0392b, #d35400);
-            --btn-shadow: 0 4px 12px rgba(52, 152, 219, 0.5);
-            --footer-bg: linear-gradient(145deg, #2c2c2c, #3a3a3a);
-            --footer-text: #e0e0e0;
-            --input-border: #555;
-            --input-focus-border: #3498db;
-            --input-focus-shadow: 0 0 8px rgba(52, 152, 219, 0.3);
-            --toast-error-bg: linear-gradient(145deg, #4a2c2e, #5e373a);
-            --toast-error-text: #f5c6cb;
-            --toast-success-bg: linear-gradient(145deg, #2e4a2c, #375e36);
-            --toast-success-text: #c3e6cb;
-            --message-success-bg: #2e4a2c;
-            --message-success-text: #c3e6cb;
-            --message-error-bg: #4a2c2e;
-            --message-error-text: #f5c6cb;
-            --message-info-bg: #2c4a4e;
-            --message-info-text: #d1ecf1;
-            --disabled-btn-bg: #555;
-        }
-
-        body {
-            margin: 0;
-            font-family: 'Cairo', sans-serif;
-            background: var(--background-gradient);
-            color: var(--text-color);
-            transition: background 0.3s ease, color 0.3s ease;
-        }
-
-        html[dir="rtl"] body {
-            text-align: right;
-        }
-
-        /* Header */
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 15px 30px;
-            background: var(--header-bg);
-            color: var(--header-text);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            animation: slideDown 0.8s ease-out forwards;
-        }
-
-        @keyframes slideDown {
-            0% { transform: translateY(-100%); opacity: 0; }
-            100% { transform: translateY(0); opacity: 1; }
-        }
-
-        .header a {
-            color: var(--header-text);
-            text-decoration: none;
-            margin: 0 15px;
-            font-size: 18px;
-            font-weight: 500;
-            position: relative;
-            transition: color 0.3s ease;
-        }
-
-        .header a::after {
-            content: '';
-            position: absolute;
-            width: 0;
-            height: 2px;
-            background-color: var(--header-text);
-            left: 0;
-            bottom: -5px;
-            transition: width 0.3s ease;
-        }
-
-        html[dir="rtl"] .header a::after {
-            left: unset;
-            right: 0;
-        }
-
-        .header a:hover::after { width: 100%; }
-        .header a:hover { color: #f0f8ff; }
-
-        .logo {
-            font-size: 28px;
-            font-weight: 700;
-            letter-spacing: 1px;
-            transition: transform 0.3s ease;
-        }
-
-        .logo:hover { transform: scale(1.05); }
-
-        .menu {
-            display: flex;
-            align-items: center;
-        }
-
-        html[dir="rtl"] .menu {
-            flex-direction: row-reverse;
-        }
-
-        .coins-display {
-            margin-left: 10px;
-            font-weight: bold;
-            color: var(--header-text);
-            background: var(--header-bg);
-            padding: 5px 10px;
-            border-radius: 5px;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        html[dir="rtl"] .coins-display {
-            margin-left: 0;
-            margin-right: 10px;
-        }
-
-        .coins-icon {
-            font-size: 16px;
-            color: #ffd700;
-            animation: spin 2s linear infinite;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .dark-mode-toggle, .language-toggle {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
-            margin: 0 10px;
-        }
-
-        .dark-mode-toggle i, .language-toggle i {
-            font-size: 20px;
-            color: var(--header-text);
-            transition: color 0.3s ease;
-        }
-
-        .hamburger {
-            display: none;
-            font-size: 24px;
-            background: none;
-            border: none;
-            color: var(--header-text);
-            cursor: pointer;
-        }
-
-        @media (max-width: 768px) {
-            .menu {
-                display: none;
-                flex-direction: column;
-                position: absolute;
-                top: 60px;
-                left: 0;
-                width: 100%;
-                background: var(--header-bg);
-                padding: 20px 0;
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            }
-
-            html[dir="rtl"] .menu {
-                flex-direction: column;
-                left: unset;
-                right: 0;
-            }
-
-            .menu.active { display: flex; }
-            .menu a { margin: 10px 0; font-size: 20px; }
-            .hamburger { display: block; }
-            .coins-display { margin: 10px 0; justify-content: center; }
-        }
-
-        /* Hero Section */
-        .hero {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 60vh;
-            background: var(--hero-bg);
-            color: var(--hero-text);
-            text-align: center;
-            padding: 0 20px;
-            position: relative;
-            z-index: 1;
-            overflow: hidden;
-        }
-
-        .hero::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: radial-gradient(circle, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 70%);
-            z-index: -1;
-            animation: pulse 6s infinite ease-in-out;
-        }
-
-        @keyframes pulse {
-            0% { transform: scale(1); opacity: 0.7; }
-            50% { transform: scale(1.2); opacity: 0.3; }
-            100% { transform: scale(1); opacity: 0.7; }
-        }
-
-        .hero h1 {
-            font-size: 48px;
-            font-weight: 700;
-            margin: 0;
-            text-shadow: var(--hero-text-shadow);
-            animation: slideInFromTop 1s ease-out forwards;
-            letter-spacing: 1px;
-        }
-
-        .hero p {
-            font-size: 24px;
-            font-weight: 400;
-            margin: 20px 0 30px;
-            max-width: 800px;
-            line-height: 1.6;
-            text-shadow: var(--hero-text-shadow);
-            animation: fadeIn 1.2s ease-out 0.3s forwards;
-            opacity: 0;
-        }
-
-        @keyframes slideInFromTop {
-            0% { transform: translateY(-50px); opacity: 0; }
-            100% { transform: translateY(0); opacity: 1; }
-        }
-
-        @keyframes fadeIn {
-            0% { opacity: 0; transform: translateY(20px); }
-            100% { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Search Form */
-        .search-form {
-            margin: 20px 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            animation: fadeIn 1.2s ease-out forwards;
-        }
-
-        .search-form input {
-            padding: 10px;
-            width: 300px;
-            border: 1px solid var(--input-border);
-            border-radius: 5px;
-            font-size: 16px;
-            margin-right: 10px;
-            background-color: #ffffff;
-            transition: border-color 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        html[dir="rtl"] .search-form input {
-            margin-right: 0;
-            margin-left: 10px;
-        }
-
-        body.dark-mode .search-form input {
-            background-color: #333;
-            color: var(--text-color);
-        }
-
-        .search-form input:focus {
-            border-color: var(--input-focus-border);
-            box-shadow: var(--input-focus-shadow);
-            outline: none;
-        }
-
-        .search-form button {
-            background: var(--btn-bg);
-            color: white;
-            padding: 10px 20px;
-            font-size: 16px;
-            border-radius: 5px;
-            border: none;
-            cursor: pointer;
-            transition: all 0.4s ease;
-            animation: bounceIn 1s ease-out 0.6s forwards;
-            opacity: 0;
-        }
-
-        .search-form button:hover {
-            background: var(--btn-bg-hover);
-            transform: scale(1.1) translateY(-5px);
-            box-shadow: var(--btn-shadow);
-        }
-
-        @keyframes bounceIn {
-            0% { opacity: 0; transform: scale(0.5); }
-            50% { opacity: 1; transform: scale(1.15); }
-            100% { transform: scale(1); opacity: 1; }
-        }
-
-        /* Cards Container */
-        .cards-container {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 20px;
-            padding: 20px;
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-
-        /* Course Card Styling */
-        .course-card {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            padding: 20px;
-            background: var(--card-bg);
-            color: var(--card-title-text);
-            text-align: center;
-            border-radius: 15px;
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-            transition: transform 0.4s ease, box-shadow 0.4s ease;
-            flex: 1 1 calc(33.33% - 20px);
-            box-sizing: border-box;
-            min-width: 280px;
-            max-width: 360px;
-            height: 500px;
-            animation: fadeIn 1.2s ease-out forwards;
-        }
-
-        .course-card:hover {
-            transform: translateY(-10px) scale(1.02);
-            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
-        }
-
-        .course-card h2 {
-            color: var(--card-text);
-            font-size: 24px;
-            margin: 10px 0;
-            text-overflow: ellipsis;
-            overflow: hidden;
-            white-space: nowrap;
-            width: 100%;
-        }
-
-        .course-card p {
-            font-size: 16px;
-            color: var(--card-secondary-text);
-            line-height: 1.5;
-            margin: 0 0 10px;
-            flex-grow: 1;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-height: 100px;
-        }
-
-        .course-card img {
-            width: 100%;
-            height: 200px;
-            object-fit: cover;
-            border-radius: 10px;
-            margin-bottom: 15px;
-            transition: transform 0.3s ease;
-        }
-
-        .course-card img:hover {
-            transform: scale(1.05);
-        }
-
-        .course-card a {
-            color: white;
-            padding: 10px 25px;
-            border-radius: 50px;
-            font-size: 16px;
-            text-decoration: none;
-            box-shadow: var(--btn-shadow);
-            transition: all 0.3s ease;
-            margin: 5px 10px;
-        }
-
-        .details-btn {
-            background: var(--btn-bg);
-        }
-
-        .details-btn:hover {
-            background: var(--btn-bg-hover);
-            transform: scale(1.1);
-        }
-
-        /* Toast Notification */
-        .toast {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background: var(--toast-error-bg);
-            color: var(--toast-error-text);
-            padding: 15px 20px;
-            border-radius: 10px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-            z-index: 1000;
-            display: none;
-            animation: slideInRight 0.5s ease-out, fadeOut 0.5s ease-in 2.5s forwards;
-            font-size: 16px;
-            max-width: 300px;
-            text-align: center;
-        }
-
-        .toast.success {
-            background: var(--toast-success-bg);
-            color: var(--toast-success-text);
-        }
-
-        @keyframes slideInRight {
-            0% { transform: translateX(100%); opacity: 0; }
-            100% { transform: translateX(0); opacity: 1; }
-        }
-
-        @keyframes fadeOut {
-            0% { opacity: 1; }
-            100% { opacity: 0; display: none; }
-        }
-
-        .toast i {
-            margin-right: 10px;
-        }
-
-        html[dir="rtl"] .toast i {
-            margin-right: 0;
-            margin-left: 10px;
-        }
-
-        /* Footer */
-        .footer {
-            background: var(--footer-bg);
-            text-align: center;
-            padding: 10px 0;
-            font-size: 14px;
-            color: var(--footer-text);
-            margin-top: 40px;
-            transition: background 0.3s ease, color 0.3s ease;
-        }
-
-        /* Messages Styling */
-        .messages {
-            text-align: center;
-            margin: 20px;
-        }
-
-        .messages p {
-            padding: 10px;
-            border-radius: 5px;
-            display: inline-block;
-            margin: 5px 0;
-        }
-
-        .messages .success {
-            background-color: var(--message-success-bg);
-            color: var(--message-success-text);
-        }
-
-        .messages .error {
-            background-color: var(--message-error-bg);
-            color: var(--message-error-text);
-        }
-
-        .messages .info {
-            background-color: var(--message-info-bg);
-            color: var(--message-info-text);
-        }
-
-        /* Responsive Design */
-        @media (max-width: 900px) {
-            .hero h1 { font-size: 36px; }
-            .hero p { font-size: 20px; }
-            .course-card { flex: 1 1 calc(50% - 20px); }
-        }
-
-        @media (max-width: 600px) {
-            .hero h1 { font-size: 28px; }
-            .hero p { font-size: 18px; }
-            .course-card { flex: 1 1 100%; }
-            .search-form input { width: 200px; }
-        }
-    </style>
-</head>
-<body>
-    <form>{% csrf_token %}</form>
-    <!-- Header -->
-    <header class="header">
-        <div class="logo" data-translate="logo">Eduvia</div>
-        <button class="hamburger" onclick="toggleMenu()">☰</button>
-        <nav class="menu">
-            <a href="/" data-translate="nav-home">Home</a>
-            <a href="/courses/" data-translate="nav-courses">Courses</a>
-            <a href="/chatbot/" data-translate="nav-chatbot">Chatbot</a>
-            <a href="/competitions/" data-translate="nav-competitions">Competitions</a>
-            <a href="/performance/dashboard/" data-translate="nav-performance">Performance</a>
-            <a href="/about/" data-translate="nav-about">About Us</a>
-            <a href="/contact_us/" data-translate="nav-contact">Contact Us</a>
-            {% if user.is_authenticated %}
-                {% if user.is_superuser or user.courses_profile and user.courses_profile.role == 'instructor' %}
-                    <a href="{% url 'courses:instructor_dashboard' %}" data-translate="nav-dashboard">Dashboard</a>
-                {% endif %}
-                <a href="/accounts/profile/" data-translate="nav-profile">Profile</a>
-                <a href="/accounts/logout/" data-translate="nav-logout">Logout</a>
-                {% if user.courses_profile %}
-                    <span class="coins-display">
-                        <i class="fas fa-coins coins-icon"></i>
-                        <span data-translate="nav-coins">Coins:</span> {{ user.courses_profile.coins }}
-                    </span>
-                {% else %}
-                    <span class="coins-display">
-                        <i class="fas fa-coins coins-icon"></i>
-                        <span data-translate="nav-coins">Coins:</span> 0
-                    </span>
-                {% endif %}
-            {% else %}
-                <a href="/accounts/register/" data-translate="nav-login">Login</a>
-            {% endif %}
-            <div class="dark-mode-toggle" onclick="toggleDarkMode()">
-                <i class="fas fa-moon"></i>
-            </div>
-            <div class="language-toggle" onclick="toggleLanguage()">
-                <i class="fas fa-globe"></i>
-            </div>
-        </nav>
-    </header>
+{% block content %}
+{% get_current_language as LANGUAGE_CODE %}
+<div class="search-page" data-lang="{{ LANGUAGE_CODE|slice:':2' }}">
+    <form hidden>{% csrf_token %}</form>
+    <div class="page-toolbar">
+        {% if user.is_authenticated %}
+            <span class="coins-display">
+                <i class="fas fa-coins coins-icon" aria-hidden="true"></i>
+                <span data-translate="nav-coins">Coins:</span>
+                {% if user.courses_profile %}{{ user.courses_profile.coins }}{% else %}0{% endif %}
+            </span>
+        {% else %}
+            <a href="{% url 'accounts:register' %}" class="btn btn--ghost">{% trans "Register" %}</a>
+        {% endif %}
+        <button type="button" class="dark-mode-toggle" aria-label="{% trans 'Toggle theme' %}" aria-pressed="false">
+            <i class="fas fa-moon" aria-hidden="true"></i>
+        </button>
+    </div>
 
     <!-- Messages -->
     {% if messages %}
@@ -689,11 +148,11 @@ a8cc;
 
     <!-- Search Form -->
     <form method="get" action="{% url 'courses:search_courses' %}" class="search-form">
-        <input 
-            type="text" 
-            name="q" 
+        <input
+            type="text"
+            name="q"
             data-translate-placeholder="search-placeholder"
-            placeholder="Search for a course..." 
+            placeholder="Search for a course..."
             value="{{ query|default:'' }}"
         >
         <button type="submit" class="btn" data-translate="search-button">Search</button>
@@ -705,11 +164,11 @@ a8cc;
             {% if courses %}
                 {% for course in courses %}
                 <div class="course-card" id="course-{{ course.id }}">
-                    <img src="{{ course.get_image_url }}?t={{ course.id }}" alt="{{ course.title }}">
+                    <img src="{{ course.get_image_url }}" alt="{{ course.title }}">
                     <h2>{{ course.title }}</h2>
                     <p>{{ course.description|truncatewords:20 }}</p>
                     <p><strong data-translate="category-label">Category:</strong> {{ course.get_category_display }}</p>
-                    <a href="{% url 'courses:course_details' course.id %}" class="details-btn" data-translate="details-btn">View Details</a>
+                    <a href="{% url 'courses:course_details' course.id course.slug %}" class="details-btn" data-translate="details-btn">View Details</a>
                 </div>
                 {% endfor %}
             {% else %}
@@ -724,12 +183,11 @@ a8cc;
         <span id="toast-message"></span>
     </div>
 
-    <!-- Footer -->
-    <footer class="footer">
-        <p data-translate="footer-text">© 2025 Eduvia and creativitycode. All rights reserved.</p>
-    </footer>
+</div>
+{% endblock %}
 
-    <script>
+{% block extra_js %}
+<script>
         // Translation object
         const translations = {
             en: {
@@ -802,82 +260,32 @@ a8cc;
             }
         };
 
-        function toggleMenu() {
-            const menu = document.querySelector('.menu');
-            menu.classList.toggle('active');
-        }
-
-        function toggleDarkMode() {
-            const body = document.body;
-            const toggleIcon = document.querySelector('.dark-mode-toggle i');
-            body.classList.toggle('dark-mode');
-            
-            if (body.classList.contains('dark-mode')) {
-                toggleIcon.classList.remove('fa-moon');
-                toggleIcon.classList.add('fa-sun');
-                localStorage.setItem('theme', 'dark');
-            } else {
-                toggleIcon.classList.remove('fa-sun');
-                toggleIcon.classList.add('fa-moon');
-                localStorage.setItem('theme', 'light');
-            }
-        }
-
-        function toggleLanguage() {
-            const htmlRoot = document.getElementById('html-root');
-            const currentLang = htmlRoot.getAttribute('lang');
-            const newLang = currentLang === 'en' ? 'ar' : 'en';
-            
-            htmlRoot.setAttribute('lang', newLang);
-            htmlRoot.setAttribute('dir', newLang === 'ar' ? 'rtl' : 'ltr');
-            
-            document.querySelectorAll('[data-translate]').forEach(element => {
-                const key = element.getAttribute('data-translate');
-                let text = translations[newLang][key];
-                if (element.tagName.toLowerCase() === 'meta') {
-                    element.setAttribute('content', text);
-                } else if (key === 'search-placeholder') {
-                    element.setAttribute('placeholder', text);
-                } else if (key.includes('-message')) {
-                    // Skip dynamic messages to preserve server-side content
-                } else {
-                    element.textContent = text;
-                }
-            });
-
-            document.title = translations[newLang]["page-title"];
-            localStorage.setItem('language', newLang);
-        }
-
         document.addEventListener('DOMContentLoaded', () => {
-            const savedTheme = localStorage.getItem('theme');
-            const toggleIcon = document.querySelector('.dark-mode-toggle i');
-            if (savedTheme === 'dark') {
-                document.body.classList.add('dark-mode');
-                toggleIcon.classList.remove('fa-moon');
-                toggleIcon.classList.add('fa-sun');
-            }
-
-            const savedLang = localStorage.getItem('language') || 'en';
-            const htmlRoot = document.getElementById('html-root');
-            htmlRoot.setAttribute('lang', savedLang);
-            htmlRoot.setAttribute('dir', savedLang === 'ar' ? 'rtl' : 'ltr');
-
-            document.querySelectorAll('[data-translate]').forEach(element => {
-                const key = element.getAttribute('data-translate');
-                let text = translations[savedLang][key];
-                if (element.tagName.toLowerCase() === 'meta') {
-                    element.setAttribute('content', text);
-                } else if (key === 'search-placeholder') {
-                    element.setAttribute('placeholder', text);
-                } else if (key.includes('-message')) {
-                    // Skip dynamic messages to preserve server-side content
-                } else {
-                    element.textContent = text;
+            const root = document.querySelector('.search-page');
+            const dict = translations[root.dataset.lang] || translations.en;
+            root.querySelectorAll('[data-translate]').forEach(el => {
+                const key = el.dataset.translate;
+                if (!key.endsWith('-message') && !el.children.length && dict[key]) {
+                    el.textContent = dict[key];
                 }
             });
-
-            document.title = translations[savedLang]["page-title"];
+            root.querySelectorAll('[data-translate-placeholder]').forEach(el => {
+                const text = dict[el.dataset.translatePlaceholder];
+                if (text) el.placeholder = text;
+            });
+            const toggle = root.querySelector('.dark-mode-toggle');
+            const icon = toggle.querySelector('i');
+            const setTheme = (dark) => {
+                document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+                toggle.setAttribute('aria-pressed', String(dark));
+                icon.className = dark ? 'fas fa-sun' : 'fas fa-moon';
+            };
+            setTheme(localStorage.getItem('theme') !== 'light');
+            toggle.addEventListener('click', () => {
+                const dark = document.documentElement.dataset.theme === 'light';
+                setTheme(dark);
+                localStorage.setItem('theme', dark ? 'dark' : 'light');
+            });
         });
 
         function showToast(message, isSuccess = false) {
@@ -893,5 +301,4 @@ a8cc;
             }, 3000);
         }
     </script>
-</body>
-</html>
+{% endblock %}

@@ -1,171 +1,151 @@
-<!DOCTYPE html>
-{% load static i18n %}
-<html lang="en" dir="ltr" id="html-root">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends "base.html" %}
+{% load i18n %}
 
-    <!-- 🔍 SEO -->
-    <title data-translate="title">Add Alternative Quiz - Eduvia</title>
-    <meta name="description" content="Add a new alternative quiz to your course on Eduvia Platform. Create and manage quizzes to enhance your learning experience." data-translate="meta-description">
-    <meta name="keywords" content="Eduvia, add quiz, alternative quiz, course management, online learning, education platform" data-translate="meta-keywords">
-    <meta name="description" lang="ar" content="إضافة اختبار بديل جديد إلى دورتك على منصة إدوفيا. أنشئ وأدر الاختبارات لتعزيز تجربتك التعليمية.">
-    <meta name="keywords" lang="ar" content="إدوفيا, إضافة اختبار, اختبار بديل, إدارة الدورات, التعلم عبر الإنترنت, منصة تعليمية">
-    <meta name="author" content="Eduvia Team">
-    <meta name="robots" content="index, follow">
-    <meta http-equiv="content-language" content="ar, en">
-    <link rel="canonical" href="{{ request.build_absolute_uri }}">
+{% block title %}{% trans "Add Alternative Quiz" %}{% endblock %}
 
-    <!-- 🌍 Open Graph -->
-    <meta property="og:title" content="Add Alternative Quiz - Eduvia" data-translate="title">
-    <meta property="og:description" content="Add a new alternative quiz to your course on Eduvia Platform. Create and manage quizzes to enhance your learning experience." data-translate="meta-description">
-    <meta property="og:image" content="https://i.postimg.cc/3JrZfCbb/eduvia_home_1.jpg">
-    <meta property="og:url" content="{{ request.build_absolute_uri }}">
-    <meta property="og:type" content="website">
+{% block extra_css %}
+{% include "courses/_e23_course_form_style.html" %}
+<style>
+  .e23--form .e23-field__hint { margin: .4rem 0; font-size: .9rem; }
+  .e23--form .e23-field .e23-field__error { color: #ff9da6; margin: .4rem 0; }
+  .e23--form .e23-field__required { color: #ff9da6; }
+  .e23--form .e23-alert { border: 1px solid var(--academy-line); border-radius: 10px; padding: .65rem .8rem; margin-block-end: 1rem; }
+  .e23--form .e23-alert p { margin: 0; }
+  .e23--form .e23-alert--error { border-color: #87434e; background: #301c28; }
+  .e23--form .e23-alert--error p { color: #ffb0b7; }
+  .e23--form .e23-example { margin: .75rem 0 0; padding: 0; }
+  .e23--form .e23-example__label {
+    display: inline-block;
+    margin: 0;
+    padding: .1rem .55rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--academy-secondary);
+    font-size: .75rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .e23--form .e23-schema {
+    margin: .3rem 0 0;
+    padding: .6rem .75rem;
+    border: 1px dashed rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--academy-secondary);
+    overflow-x: auto;
+    direction: ltr;
+    text-align: left;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .8rem;
+    line-height: 1.5;
+  }
+  .e23--form .e23-json textarea {
+    direction: ltr;
+    text-align: left;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    min-height: 8rem;
+    max-height: 16rem;
+  }
+  .e23--form[dir="rtl"] .e23-json textarea:placeholder-shown {
+    direction: rtl;
+    text-align: right;
+  }
+</style>
+{% endblock %}
 
-    <!-- 🐦 Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Add Alternative Quiz - Eduvia" data-translate="title">
-    <meta name="twitter:description" content="Add a new alternative quiz to your course on Eduvia Platform. Create and manage quizzes to enhance your learning experience." data-translate="meta-description">
-    <meta name="twitter:image" content="https://i.postimg.cc/3JrZfCbb/eduvia_home_1.jpg">
+{% block content %}
 
-    <!-- 🖼️ Favicon -->
-    <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
+{% if video.course %}
+  {% url 'courses:course_videos' course_id=video.course.id course_slug=video.course.get_slug as cancel_url %}
+{% endif %}
+{% if not cancel_url %}
+  {% url 'courses:courses' as cancel_url %}
+{% endif %}
 
-    <!-- 🌐 Fonts & Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+{% trans "Enter the options as a JSON list. See the example below." as ph_options %}
 
-    <!-- 🎨 Styles -->
-    <link rel="stylesheet" href="{% static 'courses/add_alternative_quiz.css' %}">
+<div class="e23 e23--form">
+  <h1>{% trans "Add Alternative Quiz" %}</h1>
 
-    <!-- 📊 Structured Data -->
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "Organization",
-                "@id": "https://eduvia-ai.fly.dev/#organization",
-                "name": "Eduvia",
-                "url": "https://eduvia-ai.fly.dev",
-                "logo": {
-                    "@type": "ImageObject",
-                    "url": "https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png"
-                },
-                "sameAs": [
-                    "https://www.facebook.com/share/18iRSctdxN/",
-                    "https://x.com/Eduvia7",
-                    "https://www.linkedin.com/in/eduvia-creativitycode-964ba7366/"
-                ]
-            },
-            {
-                "@type": "WebPage",
-                "@id": "https://eduvia-ai.fly.dev/courses/{{ video.course.id }}/add_alternative_quiz/#webpage",
-                "url": "https://eduvia-ai.fly.dev/courses/{{ video.course.id }}/add_alternative_quiz/",
-                "name": "Add Alternative Quiz - Eduvia",
-                "description": "Add a new alternative quiz to your course on Eduvia Platform. Create and manage quizzes to enhance your learning experience.",
-                "breadcrumb": {
-                    "@id": "https://eduvia-ai.fly.dev/courses/{{ video.course.id }}/add_alternative_quiz/#breadcrumb"
-                },
-                "inLanguage": "en"
-            },
-            {
-                "@type": "BreadcrumbList",
-                "@id": "https://eduvia-ai.fly.dev/courses/{{ video.course.id }}/add_alternative_quiz/#breadcrumb",
-                "itemListElement": [
-                    {
-                        "@type": "ListItem",
-                        "position": 1,
-                        "name": "Eduvia",
-                        "item": "https://eduvia-ai.fly.dev/"
-                    },
-                    {
-                        "@type": "ListItem",
-                        "position": 2,
-                        "name": "Courses",
-                        "item": "https://eduvia-ai.fly.dev/courses/"
-                    },
-                    {
-                        "@type": "ListItem",
-                        "position": 3,
-                        "name": "{{ video.course.title }}",
-                        "item": "https://eduvia-ai.fly.dev/courses/{{ video.course.id }}/"
-                    },
-                    {
-                        "@type": "ListItem",
-                        "position": 4,
-                        "name": "Add Alternative Quiz",
-                        "item": "https://eduvia-ai.fly.dev/courses/{{ video.course.id }}/add_alternative_quiz/"
-                    }
-                ]
-            }
-        ]
-    }
-    </script>
-</head>
-<body>
-    <header class="header">
-        <div class="logo">Eduvia</div>
-        <button class="hamburger" onclick="toggleMenu()">☰</button>
-        <nav class="menu">
-            <a href="/" data-translate="nav-home">Home</a>
-            <a href="/courses/" data-translate="nav-courses">Courses</a>
-            <a href="/chatbot/" data-translate="nav-chatbot">Chatbot</a>
-            <a href="/competitions/" data-translate="nav-competitions">Competitions</a>
-            <a href="/performance/dashboard/" data-translate="nav-performance">Performance</a>
-            <a href="/about/" data-translate="nav-about">About Us</a>
-            <a href="/contact_us/" data-translate="nav-contact">Contact Us</a>
-            {% if user.is_authenticated %}
-                {% if user.is_superuser or user.courses_profile and user.courses_profile.role == 'instructor' %}
-                    <a href="{% url 'courses:instructor_dashboard' %}" data-translate="nav-dashboard">Dashboard</a>
-                {% endif %}
-                <a href="/accounts/profile/" data-translate="nav-profile">Profile</a>
-                <a href="/accounts/logout/" data-translate="nav-logout">Logout</a>
-                {% if user.courses_profile %}
-                    <span class="coins-display">
-                        <i class="fas fa-coins coins-icon"></i>
-                        <span data-translate="nav-coins">Coins:</span> {{ user.courses_profile.coins }}
-                    </span>
-                {% else %}
-                    <span class="coins-display">
-                        <i class="fas fa-coins coins-icon"></i>
-                        <span data-translate="nav-coins">Coins:</span> 0
-                    </span>
-                {% endif %}
-            {% else %}
-                <a href="/accounts/register/" data-translate="nav-login">Login</a>
-            {% endif %}
-            <div class="dark-mode-toggle" onclick="toggleDarkMode()">
-                <i class="fas fa-moon"></i>
-            </div>
-            <div class="language-toggle" onclick="toggleLanguage()">
-                <i class="fas fa-globe"></i>
-            </div>
-        </nav>
-    </header>
+  {% if messages %}
+    <div class="e23-messages">
+      {% for message in messages %}
+        <div class="e23-alert{% if message.tags %} e23-alert--{{ message.tags }}{% endif %}" role="status">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
 
-    <section class="hero">
-        <h1 data-translate="hero-title">Add Alternative Quiz</h1>
-    </section>
+  <form method="post" class="e23-card">
+    {% csrf_token %}
 
-    <div class="form-container">
-        <form method="post">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit" class="btn" data-translate="submit-btn">Add Quiz</button>
-        </form>
-        {% if course %}
-            <a href="{% url 'courses:course_videos' course_id=course.id course_title=course.title|slugify|default:'default-title' %}" class="cancel" data-translate="form-cancel">Cancel</a>
-        {% else %}
-            <a href="{% url 'courses:courses' %}" class="cancel" data-translate="form-cancel">Cancel</a>
-        {% endif %}
+    {% if form.errors %}
+      <div class="e23-alert e23-alert--error" role="alert">
+        <p>{% trans "Please correct the errors below." %}</p>
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        {% for field in form.hidden_fields %}
+          {% for error in field.errors %}<p>{{ field.name }}: {{ error }}</p>{% endfor %}
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="e23-field">
+      <label for="{{ form.question.id_for_label }}">
+        {% trans "Question" %}{% if form.question.field.required %} <span class="e23-field__required" aria-hidden="true">*</span>{% endif %}
+      </label>
+      {{ form.question }}
+      <p class="e23-field__hint">{% trans "The question students will see." %}</p>
+      {% for error in form.question.errors %}<p class="e23-field__error" role="alert">{{ error }}</p>{% endfor %}
     </div>
 
-    <footer class="footer">
-        <p data-translate="footer-text">© 2025 Eduvia and creativitycode. All rights reserved.</p>
-    </footer>
+    <div class="e23-field e23-json" data-e23-placeholder="{{ ph_options }}">
+      <label for="{{ form.options.id_for_label }}">
+        {% trans "Options (JSON list)" %}{% if form.options.field.required %} <span class="e23-field__required" aria-hidden="true">*</span>{% endif %}
+      </label>
+      <p class="e23-field__hint">{% trans "A JSON list of answer options." %}</p>
+      {{ form.options }}
+      {% for error in form.options.errors %}<p class="e23-field__error" role="alert">{{ error }}</p>{% endfor %}
+      <figure class="e23-example">
+        <figcaption class="e23-example__label">{% trans "Example" %}</figcaption>
+        <pre class="e23-schema" dir="ltr"><code>{% verbatim %}["option1", "option2", "option3"]{% endverbatim %}</code></pre>
+      </figure>
+    </div>
 
-    <script src="{% static 'courses/add_alternative_quiz.js' %}"></script>
-</body>
-</html>
+    <div class="e23-field">
+      <label for="{{ form.correct_answer.id_for_label }}">
+        {% trans "Correct answer" %}{% if form.correct_answer.field.required %} <span class="e23-field__required" aria-hidden="true">*</span>{% endif %}
+      </label>
+      {{ form.correct_answer }}
+      <p class="e23-field__hint">{% trans "Write the answer exactly as it appears in the options." %}</p>
+      {% for error in form.correct_answer.errors %}<p class="e23-field__error" role="alert">{{ error }}</p>{% endfor %}
+    </div>
+
+    <div class="e23-actions">
+      <button type="submit" class="e23-btn e23-btn--primary">{% trans "Add Quiz" %}</button>
+      <a href="{{ cancel_url }}" class="e23-btn e23-btn--secondary">{% trans "Cancel" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  function apply() {
+    document.querySelectorAll('.e23--form [data-e23-placeholder]').forEach(function (box) {
+      var text = box.getAttribute('data-e23-placeholder');
+      box.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function (el) {
+        el.setAttribute('placeholder', text);
+      });
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', apply);
+  } else {
+    apply();
+  }
+})();
+</script>
+{% endblock %}

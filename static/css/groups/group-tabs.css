@@ -1,0 +1,35 @@
+/*
+ * The groups app's in-group tab strip, in one place.
+ *
+ * Every converted group page includes this file instead of carrying its own
+ * copy of these rules. It owns the strip's own box (wrap on real overflow, no
+ * breakpoint), the tab metrics, and the page-axis band the strip sits in.
+ *
+ * Scoped under .grp so it only ever applies inside a converted group page.
+ */
+
+.grp .group-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  overflow-x: visible;
+  margin-bottom: 22px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.grp .group-tabs a.group-tab {
+  white-space: normal;
+  flex-shrink: 0;
+  font-size: 12px;
+  padding: 9px 7px;
+  gap: 5px;
+}
+
+/* The band keeps the strip on the page axis, above the content block and
+   below the back link and heading. */
+.grp .tabs-band {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 32px 24px 0;
+}

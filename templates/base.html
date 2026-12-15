@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Eduvia{% endblock %}</title>
 
+    <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
@@ -16,22 +17,41 @@
 </head>
 <body>
     {% url 'home' as home_url %}
-    {% url 'course_list' as courses_url %}
-    {% url 'group_list' as groups_url %}
-    {% url 'chatbot' as chatbot_url %}
-    {% url 'profile' as account_url %}
+    {% url 'courses:courses' as courses_url %}
+    {% url 'groups:teacher_dashboard' as groups_url %}
+    {% url 'chatbot:chatbot_page' as chatbot_url %}
+    {% url 'accounts:profile' as account_url %}
+    {% url 'competitions:competition_list' as competitions_url %}
+    {% url 'about' as about_url %}
+    {% url 'contact_us' as contact_url %}
+    {% url 'performance_analysis:dashboard' as performance_url %}
 
     <header class="site-header">
         <div class="container site-header__inner">
             <a class="site-logo" href="{{ home_url|default:'/' }}">Eduvia</a>
 
             <nav class="site-nav" aria-label="{% trans 'التنقل الرئيسي' %}">
-                <a href="{{ home_url|default:'/' }}">{% trans 'الرئيسية' %}</a>
-                <a href="{{ courses_url|default:'#' }}">{% trans 'الكورسات' %}</a>
-                <a href="{{ groups_url|default:'#' }}">{% trans 'الجروبات' %}</a>
-                <a href="{{ chatbot_url|default:'#' }}">{% trans 'المساعد' %}</a>
-
-                <a href="{{ account_url|default:'#' }}">{% trans 'الحساب' %}</a>
+                <a href="{{ home_url|default:'/' }}" data-i18n="nav_home">{% trans 'الرئيسية' %}</a>
+                <a href="{{ courses_url|default:'/courses/' }}" data-i18n="nav_courses">{% trans 'الكورسات' %}</a>
+                {% if user.is_authenticated and user.role == 'student' %}
+                    <a href="{% url 'groups:my_learning_groups' %}" data-i18n="nav_my_groups">{% trans 'مجموعاتي' %}</a>
+                {% else %}
+                    <a href="{{ groups_url|default:'/groups/' }}" data-i18n="nav_groups">{% trans 'الجروبات' %}</a>
+                {% endif %}
+                <a href="{{ chatbot_url|default:'/chatbot/' }}" data-i18n="nav_chatbot">{% trans 'المساعد' %}</a>
+                <a href="{{ competitions_url|default:'/competitions/' }}" data-i18n="nav_competitions">{% trans 'المسابقات' %}</a>
+                <a href="{{ performance_url|default:'/performance/dashboard/' }}" data-i18n="nav_performance">{% trans 'الأداء' %}</a>
+                <a href="{{ about_url|default:'/about/' }}" data-i18n="nav_about">{% trans 'من نحن' %}</a>
+                <a href="{{ contact_url|default:'/contact_us/' }}" data-i18n="nav_contact">{% trans 'اتصل بنا' %}</a>
+                {% if user.is_authenticated %}
+                    {% if user.is_superuser or user.courses_profile and user.courses_profile.role == 'instructor' %}
+                        <a href="{% url 'courses:instructor_dashboard' %}" data-i18n="nav_dashboard">{% trans 'لوحة التحكم' %}</a>
+                    {% endif %}
+                    <a href="{{ account_url|default:'/accounts/profile/' }}" data-i18n="nav_profile">{% trans 'الحساب' %}</a>
+                    <a href="/accounts/logout/" data-i18n="nav_logout">{% trans 'خروج' %}</a>
+                {% else %}
+                    <a href="/accounts/login/" data-i18n="nav_login">{% trans 'دخول' %}</a>
+                {% endif %}
             </nav>
 
             <form class="lang-switch" action="{% url 'set_language' %}" method="post">
@@ -52,11 +72,34 @@
         </div>
     </main>
 
-    <footer class="site-footer">
-        <div class="container">
-            <p>&copy; {% now "Y" %} Eduvia. {% trans 'جميع الحقوق محفوظة' %}</p>
-        </div>
-    </footer>
+<footer class="shared-site-footer">
+  <div class="footer-inner">
+    <div class="footer-logo">Eduvia</div>
+    <div class="footer-links">
+      <a href="/" data-i18n="nav_home">Home</a>
+      <a href="/courses/" data-i18n="nav_courses">Courses</a>
+      <a href="/about/" data-i18n="nav_about">About Us</a>
+      <a href="/contact_us/" data-i18n="nav_contact">Contact Us</a>
+    </div>
+    <div class="footer-socials">
+      <a href="https://www.facebook.com/share/18iRSctdxN/" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-facebook-f"></i></a>
+      <a href="https://www.instagram.com/eduv.ia/" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-instagram"></i></a>
+      <a href="https://wa.me/201029102507" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-whatsapp"></i></a>
+      <a href="https://x.com/Eduvia7" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-x-twitter"></i></a>
+      <a href="https://www.linkedin.com/in/eduvia-creativitycode-964ba7366/" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-linkedin-in"></i></a>
+      <a href="https://www.youtube.com/@Eduvia-ai-creativitycode" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-youtube"></i></a>
+      <a href="https://www.tiktok.com/@eduvia7" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-tiktok"></i></a>
+    </div>
+    <div class="footer-divider"></div>
+    <p class="footer-copy">
+      <span data-i18n="footer_copy">This platform was produced by</span>
+      <strong> Creativity Code </strong>
+      <span data-i18n="footer_and">and Engineer</span>
+      <strong> Ahmed Ibrahim</strong>
+      &nbsp;·&nbsp; © 2025 Eduvia
+    </p>
+  </div>
+</footer>
 
     {% block extra_js %}{% endblock %}
 </body>

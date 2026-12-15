@@ -1,10 +1,9 @@
-<!DOCTYPE html>
+{% extends "base.html" %}
 {% load static %}
-<html lang="en" dir="ltr" id="html-root" data-theme="dark">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-translate="title">User Profile — Eduvia</title>
+
+{% block title %}User Profile — Eduvia{% endblock %}
+
+{% block extra_css %}
 <meta name="description" content="View and edit your personal profile on Eduvia.">
 <meta name="author" content="Eduvia">
 <meta name="robots" content="index, follow">
@@ -500,77 +499,34 @@ body {
 @media (max-width: 420px) {
   .qa-grid { grid-template-columns: 1fr; }
 }
+.page-layout { padding-top: 0; min-height: 0; }
+.account-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: flex-end; gap: 8px; margin-bottom: 20px;
+}
 </style>
-</head>
-<body>
+{% endblock %}
 
-<!-- ═══ TOPBAR ════════════════════════════════════════════════════════════ -->
-<header class="topbar">
-  <a href="/" class="topbar-logo">Eduvia</a>
-  <div class="topbar-sep"></div>
-  <span class="topbar-page-label" data-i18n="page-label">User Profile</span>
-
-  <div class="topbar-actions">
-    <!-- Coins -->
+{% block content %}
+<div class="page-layout" id="account-page">
+<div class="page-inner">
+  <div class="account-toolbar">
     {% if user.is_authenticated and user.courses_profile %}
     <div class="coins-pill">
       <i class="fas fa-coins"></i>
       <span>{{ user.courses_profile.coins }}</span>
     </div>
     {% endif %}
-
-    <!-- Theme toggle -->
-    <button class="ctrl-btn" onclick="toggleTheme()" title="Toggle theme">
+    {% if user.is_authenticated %}
+      <a href="{% url 'accounts:user_messages' %}" class="tb-btn tb-btn-ghost">
+        <i class="fas fa-comments"></i> <span data-i18n="nav-messages">Messages</span>
+      </a>
+    {% endif %}
+    <button type="button" class="ctrl-btn" onclick="toggleTheme()" title="Toggle theme" aria-label="Toggle theme">
       <i class="fas fa-moon" id="theme-icon"></i>
     </button>
-
-    <!-- Language toggle -->
-    <button class="ctrl-btn" onclick="toggleLang()" title="Toggle language">
-      <i class="fas fa-globe"></i>
-    </button>
-
-    <!-- Back to courses -->
-    <a href="/courses/" class="tb-btn tb-btn-ghost">
-      <i class="fas fa-graduation-cap"></i>
-      <span data-i18n="nav-courses">Courses</span>
-    </a>
-
-    <!-- Edit / Logout -->
-    {% if user.is_authenticated %}
-      {% if is_own_profile %}
-      <a href="{% url 'accounts:edit_profile' %}" class="tb-btn tb-btn-accent">
-        <i class="fas fa-pen-to-square"></i>
-        <span data-i18n="btn-edit">Edit Profile</span>
-      </a>
-      {% endif %}
-    {% endif %}
   </div>
-</header>
 
-<!-- ═══ SECONDARY NAVBAR ══════════════════════════════════════════════════ -->
-<nav class="nav-secondary">
-  <a href="/" class="nav-link" data-i18n="nav-home"><i class="fas fa-house"></i> Home</a>
-  <a href="/courses/" class="nav-link" data-i18n="nav-courses"><i class="fas fa-graduation-cap"></i> Courses</a>
-  <a href="/chatbot/" class="nav-link" data-i18n="nav-chatbot"><i class="fas fa-robot"></i> Chatbot</a>
-  <a href="/competitions/" class="nav-link" data-i18n="nav-competitions"><i class="fas fa-trophy"></i> Competitions</a>
-  <a href="/performance/dashboard/" class="nav-link" data-i18n="nav-performance"><i class="fas fa-chart-line"></i> Performance</a>
-  <a href="/about/" class="nav-link" data-i18n="nav-about"><i class="fas fa-info-circle"></i> About Us</a>
-  <a href="/contact_us/" class="nav-link" data-i18n="nav-contact"><i class="fas fa-envelope"></i> Contact</a>
-  {% if user.is_authenticated %}
-    {% if user.is_superuser or user.courses_profile and user.courses_profile.role == 'instructor' %}
-      <a href="{% url 'courses:instructor_dashboard' %}" class="nav-link" data-i18n="nav-dashboard"><i class="fas fa-th-large"></i> Dashboard</a>
-    {% endif %}
-    <a href="{% url 'accounts:profile' %}" class="nav-link active" data-i18n="nav-profile"><i class="fas fa-user"></i> Profile</a>
-    <a href="{% url 'accounts:user_messages' %}" class="nav-link" data-i18n="nav-messages"><i class="fas fa-comments"></i> Messages</a>
-    <a href="{% url 'accounts:logout' %}" class="nav-link" data-i18n="nav-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
-  {% else %}
-    <a href="{% url 'accounts:login' %}" class="nav-link" data-i18n="nav-login"><i class="fas fa-sign-in-alt"></i> Login</a>
-  {% endif %}
-</nav>
-
-<!-- ═══ PAGE ══════════════════════════════════════════════════════════════ -->
-<div class="page-layout">
-<div class="page-inner">
 
   <!-- Django messages -->
   {% if messages %}
@@ -612,7 +568,7 @@ body {
         <div class="profile-username-line">@{{ profile.user.username }}</div>
         <div class="role-badge">
           <i class="fas fa-shield-halved"></i>
-          {{ profile.user.get_role_display }}
+          <span data-i18n="role-{{ profile.user.role }}">{{ profile.user.get_role_display }}</span>
         </div>
       </div>
     </div>
@@ -665,7 +621,7 @@ body {
           <div class="info-item-icon"><i class="fas fa-user-tag"></i></div>
           <div>
             <div class="info-item-label" data-i18n="label-role">Role</div>
-            <div class="info-item-value">{{ profile.user.get_role_display }}</div>
+            <div class="info-item-value"><span data-i18n="role-{{ profile.user.role }}">{{ profile.user.get_role_display }}</span></div>
           </div>
         </div>
 
@@ -750,27 +706,17 @@ body {
   </div>
 
 </div><!-- /page-inner -->
-
-<!-- ═══ FOOTER ════════════════════════════════════════════════════════════ -->
-<footer class="page-footer">
-  <p>
-    <span data-i18n="footer-text">© 2025 Eduvia and creativitycode. All rights reserved.</span>
-    &nbsp;·&nbsp;
-    <a href="/about/" data-i18n="footer-about">About</a>
-    &nbsp;·&nbsp;
-    <a href="/contact_us/" data-i18n="footer-contact">Contact</a>
-  </p>
-</footer>
-
 </div><!-- /page-layout -->
-
 <div class="toast-wrap" id="toast-wrap"></div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
 /* ── i18n ─────────────────────────────────────────────────────────────── */
 const I18N = {
   en: {
     'page-label': 'User Profile',
+    'role-student': 'Student', 'role-instructor': 'Instructor',
     'nav-home': 'Home', 'nav-courses': 'Courses', 'nav-chatbot': 'Chatbot',
     'nav-competitions': 'Competitions', 'nav-performance': 'Performance',
     'nav-about': 'About Us', 'nav-contact': 'Contact',
@@ -792,6 +738,7 @@ const I18N = {
   },
   ar: {
     'page-label': 'الملف الشخصي',
+    'role-student': 'طالب', 'role-instructor': 'مدرّس',
     'nav-home': 'الرئيسية', 'nav-courses': 'الكورسات', 'nav-chatbot': 'المساعد الذكي',
     'nav-competitions': 'المسابقات', 'nav-performance': 'الأداء',
     'nav-about': 'عن Eduvia', 'nav-contact': 'تواصل معنا',
@@ -812,20 +759,17 @@ const I18N = {
     'footer-about': 'عن Eduvia', 'footer-contact': 'تواصل معنا',
   }
 };
-let currentLang = localStorage.getItem('lang') || 'en';
-
+const currentLang = (document.documentElement.lang || 'en').toLowerCase().startsWith('ar') ? 'ar' : 'en';
 function applyLang(lang) {
-  currentLang = lang;
-  const root = document.getElementById('html-root');
-  root.setAttribute('lang', lang);
-  root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const key = el.getAttribute('data-i18n');
-    if (I18N[lang] && I18N[lang][key]) el.textContent = I18N[lang][key];
+  const page = document.getElementById('account-page');
+  page.querySelectorAll('[data-i18n]').forEach(el => {
+    const value = I18N[lang]?.[el.dataset.i18n];
+    if (value === undefined) return;
+    if (!el.firstElementChild) { el.textContent = value; return; }
+    const text = [...el.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+    if (text) text.textContent = ` ${value} `;
   });
-  localStorage.setItem('lang', lang);
 }
-function toggleLang() { applyLang(currentLang === 'en' ? 'ar' : 'en'); }
 
 /* ── Theme ─────────────────────────────────────────────────────────────── */
 function applyTheme(theme) {
@@ -848,23 +792,10 @@ function toast(msg, type = 'info', dur = 3200) {
   setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),350); }, dur);
 }
 
-/* ── Highlight active nav link ──────────────────────────────────────────── */
-function setActiveNav() {
-  const path = window.location.pathname;
-  document.querySelectorAll('.nav-link').forEach(a => {
-    a.classList.remove('active');
-    const href = a.getAttribute('href');
-    if (href && path.startsWith(href) && href !== '/') a.classList.add('active');
-    if (href === '/' && path === '/') a.classList.add('active');
-  });
-}
-
 /* ── Init ──────────────────────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
   applyTheme(localStorage.getItem('theme') || 'dark');
-  applyLang(localStorage.getItem('lang') || 'en');
-  setActiveNav();
+  applyLang(currentLang);
 });
 </script>
-</body>
-</html>
+{% endblock %}

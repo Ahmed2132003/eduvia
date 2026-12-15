@@ -137,6 +137,64 @@ a:hover {
     margin: 0;
 }
 
+/* Shared content palette. Site chrome keeps its own contrast tokens. */
+:root {
+    --academy-bg: #080b14;
+    --academy-panel: #0d1120;
+    --academy-card: #131929;
+    --academy-line: #27314a;
+    --academy-text: #f1f5ff;
+    --academy-secondary: #a5b2cd;
+    --academy-accent: #8b5cf6;
+    --academy-action: #6d28d9;
+    --academy-action-hover: #5b21b6;
+    --academy-hero: radial-gradient(ellipse at top, #201a3d, var(--academy-panel) 70%);
+}
+[data-theme="light"] {
+    --academy-bg: #f4f6fc;
+    --academy-panel: #eef2fc;
+    --academy-card: #fff;
+    --academy-line: #d5def1;
+    --academy-text: #0f172a;
+    --academy-secondary: #475569;
+    --academy-hero: radial-gradient(ellipse at top, #e9e1ff, var(--academy-panel) 70%);
+}
+
+/* Shared footer must not depend on styles from a child template. */
+.shared-site-footer {
+    border-block-start: 1px solid var(--border);
+    padding-block: 1.75rem;
+    padding-inline: 1rem;
+    background: var(--bg-panel, var(--surface));
+    text-align: center;
+}
+.shared-site-footer .footer-inner {
+    inline-size: 100%;
+    max-inline-size: 72rem;
+    margin-inline: auto;
+}
+.shared-site-footer .footer-logo { margin-block-end: 0.75rem; font-weight: 800; }
+.shared-site-footer .footer-links,
+.shared-site-footer .footer-socials {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin-block-end: 0.75rem;
+}
+.shared-site-footer .footer-socials .social-btn {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 2rem;
+    min-block-size: 2rem;
+}
+.shared-site-footer .footer-copy {
+    font-size: 0.875rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
 /* الأزرار */
 .btn {
     display: inline-flex;

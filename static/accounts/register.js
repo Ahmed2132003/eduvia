@@ -14,7 +14,9 @@ const translations = {
     "label-email":     "Email address",
     "label-password1": "Password",
     "label-password2": "Confirm password",
-    "label-role":      "Role"
+    "label-role":      "Role",
+    "role-student":    "Student",
+    "role-instructor": "Instructor"
   },
   ar: {
     "title":          "التسجيل - إدوفيا",
@@ -27,11 +29,13 @@ const translations = {
     "label-email":     "البريد الإلكتروني",
     "label-password1": "كلمة المرور",
     "label-password2": "تأكيد كلمة المرور",
-    "label-role":      "الدور"
+    "label-role":      "الدور",
+    "role-student":    "طالب",
+    "role-instructor": "مدرّس"
   }
 };
 
-let currentLang = localStorage.getItem('language') || 'en';
+const currentLang = document.documentElement.lang.startsWith('ar') ? 'ar' : 'en';
 
 /* ── Theme ────────────────────────────────────────────────────────── */
 function applyTheme(theme) {
@@ -48,12 +52,7 @@ function toggleDarkMode() {
 
 /* ── Language ─────────────────────────────────────────────────────── */
 function applyLang(lang) {
-  currentLang = lang;
-  const root = document.getElementById('html-root');
-  root.setAttribute('lang', lang);
-  root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-
-  document.querySelectorAll('[data-translate]').forEach(el => {
+  document.querySelectorAll('.auth-wrapper [data-translate]').forEach(el => {
     const key = el.getAttribute('data-translate');
     if (translations[lang] && translations[lang][key]) {
       el.textContent = translations[lang][key];
@@ -61,7 +60,7 @@ function applyLang(lang) {
   });
 
   // Translate Django-rendered labels
-  document.querySelectorAll('form p label').forEach(label => {
+  document.querySelectorAll('.auth-card form p label').forEach(label => {
     const forAttr = label.getAttribute('for');
     if (forAttr) {
       const key = 'label-' + forAttr.replace(/^id_/, '').toLowerCase();
@@ -72,11 +71,6 @@ function applyLang(lang) {
   });
 
   document.title = translations[lang]['title'];
-  localStorage.setItem('language', lang);
-}
-
-function toggleLanguage() {
-  applyLang(currentLang === 'en' ? 'ar' : 'en');
 }
 
 /* ── Password toggles ─────────────────────────────────────────────── */
@@ -132,10 +126,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // Theme
   applyTheme(localStorage.getItem('theme') || 'dark');
   // Lang
-  applyLang(localStorage.getItem('language') || 'en');
+  applyLang(currentLang);
 
   // Style Django-generated inputs
-  document.querySelectorAll('form input, form select').forEach(inp => {
+  document.querySelectorAll('.auth-card form input:not([type=radio]):not([type=checkbox]):not([type=hidden]), .auth-card form select').forEach(inp => {
     inp.classList.add('auth-input');
     // Wrap with input-wrap if not already wrapped
     if (!inp.closest('.input-wrap') && inp.type !== 'hidden' && inp.type !== 'checkbox') {
@@ -147,7 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Style error lists from Django
-  document.querySelectorAll('ul.errorlist, .errorlist').forEach(ul => {
+  document.querySelectorAll('.auth-wrapper .errorlist').forEach(ul => {
     ul.querySelectorAll('li').forEach(li => {
       const err = document.createElement('div');
       err.className = 'field-error';
@@ -164,7 +158,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Error inputs
-  document.querySelectorAll('.field-error').forEach(errEl => {
+  document.querySelectorAll('.auth-wrapper .field-error').forEach(errEl => {
     const group = errEl.closest('.field-group') || errEl.parentElement;
     if (group) {
       const inp = group.querySelector('.auth-input');
@@ -172,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  document.querySelectorAll('.auth-input').forEach(inp => {
+  document.querySelectorAll('.auth-wrapper .auth-input').forEach(inp => {
     inp.addEventListener('input', () => inp.classList.remove('is-error'));
   });
 });

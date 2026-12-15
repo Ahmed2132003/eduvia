@@ -11,7 +11,8 @@ const translations = {
     "label-password":  "Password",
     "button-login":    "Sign In",
     "footer-text":     "Don't have an account?",
-    "footer-link":     "Create one"
+    "footer-link":     "Create one",
+    "forgot-link":     "Forgot your password?"
   },
   ar: {
     "title":           "تسجيل الدخول - إدوفيا",
@@ -21,11 +22,12 @@ const translations = {
     "label-password":  "كلمة المرور",
     "button-login":    "تسجيل الدخول",
     "footer-text":     "ليس لديك حساب؟",
-    "footer-link":     "أنشئ حساباً"
+    "footer-link":     "أنشئ حساباً",
+    "forgot-link":     "نسيت كلمة المرور؟"
   }
 };
 
-let currentLang = localStorage.getItem('language') || 'en';
+let currentLang = document.documentElement.lang.startsWith('en') ? 'en' : 'ar';
 
 /* ── Theme ────────────────────────────────────────────────────────── */
 function applyTheme(theme) {
@@ -43,7 +45,7 @@ function toggleDarkMode() {
 /* ── Language ─────────────────────────────────────────────────────── */
 function applyLang(lang) {
   currentLang = lang;
-  const root = document.getElementById('html-root');
+  const root = document.getElementById('html-root') || document.documentElement;
   root.setAttribute('lang', lang);
   root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
 
@@ -99,8 +101,8 @@ document.addEventListener('DOMContentLoaded', () => {
   applyTheme(savedTheme);
 
   // Lang
-  const savedLang = localStorage.getItem('language') || 'en';
-  applyLang(savedLang);
+  const savedLang = document.documentElement.lang.startsWith('en') ? 'en' : 'ar';
+  if (!document.querySelector('[data-reset-page]')) applyLang(savedLang);
 
   // Auto-focus
   const usernameInput = document.getElementById('username');

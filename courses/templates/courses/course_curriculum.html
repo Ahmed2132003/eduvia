@@ -1,149 +1,13 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en" dir="ltr" id="html-root" data-theme="dark">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{ course.title }} — Course Curriculum | Eduvia</title>
-<link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+{% extends "base.html" %}
+{% load i18n l10n %}
 
+{% block title %}{{ course.title }} | {% trans "Course Curriculum" %} | Eduvia{% endblock %}
+
+{% block extra_css %}
 <style>
-/* ═══════════════════════════════════════════════════════════════════
-   OBSIDIAN ACADEMY — Course Curriculum
-   Matches lesson_view.html design system exactly
-   ═══════════════════════════════════════════════════════════════════ */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:where(.curriculum-page, .curriculum-page *, .curriculum-page *::before, .curriculum-page *::after) { box-sizing:border-box; margin:0; padding:0; }
 
-:root {
-  --bg-base:     #080b14;
-  --bg-panel:    #0d1120;
-  --bg-card:     #131929;
-  --bg-card-2:   #1a2236;
-  --bg-hover:    #1e2840;
-  --border:      rgba(120,130,180,.12);
-  --border-glow: rgba(139,92,246,.25);
-
-  --violet-400:  #a78bfa;
-  --violet-500:  #8b5cf6;
-  --violet-600:  #7c3aed;
-  --violet-glow: rgba(139,92,246,.18);
-  --gold-400:    #fbbf24;
-  --gold-300:    #fcd34d;
-  --emerald-400: #34d399;
-  --emerald-500: #10b981;
-  --rose-400:    #fb7185;
-  --sky-400:     #38bdf8;
-  --sky-500:     #0ea5e9;
-
-  --text-h:      #f1f5ff;
-  --text-p:      #94a3c4;
-  --text-muted:  #5a6585;
-
-  --accent:      var(--violet-500);
-  --accent-d:    var(--violet-600);
-  --success:     var(--emerald-400);
-  --warning:     var(--gold-400);
-  --danger:      var(--rose-400);
-  --info:        var(--sky-400);
-
-  --radius-sm:  6px;
-  --radius-md:  12px;
-  --radius-lg:  18px;
-  --radius-xl:  24px;
-  --topbar-h:   62px;
-  --trans:      all .22s cubic-bezier(.4,0,.2,1);
-  --glow:       0 0 40px rgba(139,92,246,.15);
-
-  --font-display: 'Syne', sans-serif;
-  --font-body:    'DM Sans', sans-serif;
-  --font-arabic:  'Cairo', sans-serif;
-}
-
-[data-theme="light"] {
-  --bg-base:     #f4f6fc;
-  --bg-panel:    #ffffff;
-  --bg-card:     #f8faff;
-  --bg-card-2:   #eef2fc;
-  --bg-hover:    #e8ecf8;
-  --border:      rgba(100,110,160,.14);
-  --border-glow: rgba(139,92,246,.3);
-  --text-h:      #0f172a;
-  --text-p:      #374365;
-  --text-muted:  #8896b3;
-  --violet-glow: rgba(139,92,246,.1);
-  --glow:        0 0 40px rgba(139,92,246,.08);
-}
-
-html { scroll-behavior: smooth; }
-body {
-  font-family: var(--font-body);
-  background: var(--bg-base);
-  color: var(--text-p);
-  min-height: 100vh;
-  overflow-x: hidden;
-  transition: background .35s, color .35s;
-}
-
-::-webkit-scrollbar { width: 5px; }
-::-webkit-scrollbar-track { background: var(--bg-base); }
-::-webkit-scrollbar-thumb { background: var(--bg-card-2); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: var(--accent); }
-
-/* ═══ TOPBAR ═══════════════════════════════════════════════════════ */
-.topbar {
-  position: sticky; top: 0; left: 0; right: 0; z-index: 600;
-  height: var(--topbar-h);
-  background: rgba(8,11,20,.88);
-  backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center;
-  padding: 0 24px; gap: 16px;
-}
-[data-theme="light"] .topbar { background: rgba(255,255,255,.88); }
-
-.topbar-logo {
-  font-family: var(--font-display);
-  font-size: 22px; font-weight: 800;
-  background: linear-gradient(135deg, var(--violet-400), var(--gold-400));
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  letter-spacing: -0.5px; flex-shrink: 0;
-  text-decoration: none;
-}
-.topbar-sep { width: 1px; height: 20px; background: var(--border); }
-.topbar-breadcrumb {
-  font-size: 13px; color: var(--text-muted); flex: 1;
-  display: flex; align-items: center; gap: 6px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.topbar-breadcrumb a { color: var(--text-muted); text-decoration: none; transition: var(--trans); }
-.topbar-breadcrumb a:hover { color: var(--accent); }
-.topbar-breadcrumb .sep { opacity: .4; }
-.topbar-breadcrumb .current { color: var(--text-p); }
-.topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-
-.ctrl-btn {
-  width: 36px; height: 36px; border-radius: 50%;
-  border: 1px solid var(--border); background: var(--bg-card);
-  color: var(--text-p); font-size: 14px;
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer; transition: var(--trans);
-}
-.ctrl-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--violet-glow); }
-
-.tb-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 8px 16px; border-radius: var(--radius-sm);
-  font-size: 12px; font-weight: 600; cursor: pointer;
-  border: none; text-decoration: none; transition: var(--trans);
-  font-family: inherit;
-}
-.tb-btn-ghost { background: var(--bg-card); color: var(--text-p); border: 1px solid var(--border); }
-.tb-btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
-.tb-btn-accent { background: var(--accent); color: #fff; }
-.tb-btn-accent:hover { background: var(--accent-d); transform: translateY(-1px); }
-
+.curriculum-page {
 /* ═══ HERO ══════════════════════════════════════════════════════════ */
 .course-hero {
   background: linear-gradient(135deg, #0a0e1a 0%, #0f1628 50%, #0d1a30 100%);
@@ -165,7 +29,7 @@ body {
   background: radial-gradient(circle, rgba(251,191,36,.06), transparent 70%);
   pointer-events: none;
 }
-[data-theme="light"] .course-hero {
+&[data-theme="light"] .course-hero {
   background: linear-gradient(135deg, #1a1040 0%, #0f1628 100%);
 }
 .course-hero-inner { max-width: 900px; margin: 0 auto; position: relative; z-index: 1; }
@@ -193,15 +57,6 @@ body {
 .hero-meta-item strong { color: var(--text-p); }
 
 /* ═══ PROGRESS STRIP ════════════════════════════════════════════════ */
-.progress-strip {
-  background: var(--bg-panel); border-bottom: 1px solid var(--border);
-  padding: 14px 24px;
-}
-.progress-inner { max-width: 900px; margin: 0 auto; }
-.progress-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
-.progress-row .label { color: var(--text-muted); }
-.progress-row .label strong { color: var(--text-p); }
-.progress-row .pct { font-family: var(--font-display); font-weight: 700; color: var(--accent); }
 .progress-bar-wrap { height: 4px; background: var(--bg-card-2); border-radius: 99px; overflow: hidden; }
 .progress-bar-fill {
   height: 100%; border-radius: 99px;
@@ -255,7 +110,7 @@ body {
   background: radial-gradient(circle, rgba(139,92,246,.15), transparent 70%);
   pointer-events: none;
 }
-[data-theme="light"] .cta-card { background: linear-gradient(135deg, #ede9fe, #dbeafe); border-color: rgba(139,92,246,.3); }
+&[data-theme="light"] .cta-card { background: linear-gradient(135deg, #ede9fe, #dbeafe); border-color: rgba(139,92,246,.3); }
 .cta-icon {
   width: 60px; height: 60px; border-radius: var(--radius-md);
   background: var(--violet-glow); border: 1px solid var(--border-glow);
@@ -295,10 +150,7 @@ body {
 }
 .curriculum-section:hover { border-color: rgba(139,92,246,.2); box-shadow: var(--glow); }
 
-@keyframes cardReveal {
-  from { opacity: 0; transform: translateY(16px) scale(.98); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
+
 
 .section-header {
   display: flex; align-items: center; gap: 12px;
@@ -404,7 +256,7 @@ body {
   backdrop-filter: blur(20px) saturate(180%);
   border-top: 1px solid var(--border);
 }
-[data-theme="light"] .lesson-nav { background: rgba(255,255,255,.92); }
+&[data-theme="light"] .lesson-nav { background: rgba(255,255,255,.92); }
 
 .nav-btn {
   padding: 10px 20px; border-radius: var(--radius-md);
@@ -417,21 +269,6 @@ body {
 .nav-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 .nav-btn.primary:hover { background: var(--accent-d); }
 
-.nav-center {
-  display: flex; align-items: center; gap: 10px;
-  font-size: 13px; color: var(--text-muted);
-}
-.nav-center .prog-pill {
-  display: flex; align-items: center; gap: 8px;
-  background: var(--bg-card); border: 1px solid var(--border);
-  border-radius: 99px; padding: 6px 14px;
-  font-size: 12px; font-weight: 600; color: var(--text-p);
-}
-.nav-center .prog-pill .dot {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: var(--accent);
-}
-
 /* ═══ TOAST ═════════════════════════════════════════════════════════ */
 .toast-wrap {
   position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
@@ -442,132 +279,154 @@ body {
   box-shadow: 0 8px 32px rgba(0,0,0,.4); animation: toastIn .3s ease; pointer-events: auto;
   display: flex; align-items: center; gap: 8px; min-width: 220px;
 }
-@keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
 .toast-success { background: rgba(52,211,153,.15); color: var(--emerald-400); border: 1px solid rgba(52,211,153,.3); }
 .toast-info    { background: rgba(139,92,246,.12); color: var(--violet-400); border: 1px solid rgba(139,92,246,.25); }
+}
+@keyframes cardReveal {
+  from { opacity: 0; transform: translateY(16px) scale(.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-/* ═══ RESPONSIVE ════════════════════════════════════════════════════ */
-@media(max-width:640px) {
-  .course-hero h1 { font-size: 22px; }
-  .hero-meta { gap: 12px; }
-  .stats-bar { display: grid; grid-template-columns: 1fr 1fr; }
-  .stat-item { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-  .lesson-nav { padding: 10px 14px; }
-  .nav-center { display: none; }
-  .topbar { padding: 0 14px; }
+.curriculum-page {
+  --bg-base:var(--academy-bg,#080b14); --bg-panel:var(--academy-panel,#0d1120);
+  --bg-card:var(--academy-card,#131929); --bg-card-2:#1a2236; --bg-hover:#1e2840;
+  --text-h:var(--academy-text,#f1f5ff); --text-p:var(--academy-secondary,#94a3c4); --text-muted:#8b95b5;
+  --border:rgba(120,130,180,.12); --border-glow:rgba(139,92,246,.25);
+  --violet-400:#a78bfa; --violet-500:#8b5cf6; --violet-glow:rgba(139,92,246,.18);
+  --gold-400:#fbbf24; --emerald-400:#34d399; --sky-400:#38bdf8;
+  --accent:var(--violet-500); --accent-d:#7c3aed; --success:var(--emerald-400);
+  --radius-sm:6px; --radius-md:12px; --radius-lg:18px; --radius-xl:24px;
+  --trans:all .22s cubic-bezier(.4,0,.2,1); --glow:0 0 40px rgba(139,92,246,.15);
+  --font-display:'Syne','Cairo',sans-serif; --font-body:'DM Sans','Cairo',sans-serif;
+  background:var(--bg-base); color:var(--text-p); font-family:var(--font-body);
+  display:flow-root;
+}
+.curriculum-page[data-theme="light"] {
+  --bg-base:#f4f6fc; --bg-panel:#fff; --bg-card:#f8faff; --bg-card-2:#eef2fc; --bg-hover:#e8ecf8;
+  --text-h:#0f172a; --text-p:#374365; --text-muted:#63708f; --border:rgba(100,110,160,.14);
+  --border-glow:rgba(139,92,246,.3); --violet-glow:rgba(139,92,246,.1); --glow:0 0 40px rgba(139,92,246,.08);
+}
+[dir="rtl"] .curriculum-page { --font-display:'Cairo',sans-serif; --font-body:'Cairo',sans-serif; }
+[dir="rtl"] .curriculum-page * { letter-spacing:0; }
+
+.site-main:has(.curriculum-page) { margin:0; padding:0; background:var(--academy-bg,#080b14); }
+.site-main > .container:has(> .curriculum-page) { width:100%; max-width:none; margin:0; padding:0; }
+.shared-site-footer { margin-top:0; background:var(--academy-panel,#0d1120); color:var(--academy-secondary,#94a3c4); }
+.shared-site-footer .footer-links a,
+.shared-site-footer .footer-socials a { color:var(--academy-text,#f1f5ff); }
+
+.curriculum-toolbar { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; max-width:900px; margin-inline:auto; padding:12px 16px; }
+.curriculum-page .tool-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:40px; min-height:40px; padding:8px 14px; border:1px solid var(--border); border-radius:99px; background:var(--bg-card); color:var(--text-p); font:inherit; text-decoration:none; cursor:pointer; }
+.curriculum-page :focus-visible { outline:2px solid var(--violet-400); outline-offset:-2px; }
+
+.curriculum-page .course-hero { background:var(--academy-hero,linear-gradient(135deg,#0a0e1a,#0f1628 50%,#0d1a30)); padding-inline:16px; --text-h:#f1f5ff; --text-p:#94a3c4; --text-muted:#8b95b5; }
+.curriculum-page .course-hero-inner { max-width:868px; }
+[dir="rtl"] .curriculum-page .progress-bar-fill { background:linear-gradient(270deg,var(--violet-500),var(--gold-400)); }
+.curriculum-page .curriculum-stats { display:grid; gap:1px; margin-block-end:28px; padding-block-end:12px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; }
+.curriculum-page .curriculum-stats .stats-bar { border:0; border-radius:0; box-shadow:none; margin:0; }
+.curriculum-page .curriculum-stats .progress-bar-wrap { margin:10px 16px 0; }
+.curriculum-page .page-content { margin-block:28px 0; padding-bottom:16px; }
+.curriculum-page .stat-item { border-right:0; border-inline-end:1px solid var(--border); }
+.curriculum-page .stat-item:last-child { border-inline-end:0; }
+.curriculum-page button.section-header { width:100%; border-width:0 0 1px; font:inherit; color:inherit; text-align:start; }
+.curriculum-page .lesson-list[hidden] { display:none; }
+.curriculum-page .section-title { min-width:0; overflow-wrap:anywhere; }
+.curriculum-page .lesson-nav { position:static; flex-wrap:wrap; gap:12px; max-width:868px; margin:0 auto; padding:16px 0 28px; background:transparent; backdrop-filter:none; }
+.curriculum-page .toast-wrap { bottom:24px; }
+
+@media (max-width:900px) { .curriculum-page .lesson-nav { margin-inline:16px; } }
+@media (max-width:640px) {
+  .curriculum-page .course-hero h1 { font-size:22px; }
+  .curriculum-page .hero-meta { gap:12px; }
+  .curriculum-page .stats-bar { display:grid; grid-template-columns:1fr 1fr; }
+  .curriculum-page .stat-item { min-width:0; border-bottom:1px solid var(--border); }
+  .curriculum-page .stat-item:nth-child(2n) { border-inline-end:0; }
+  .curriculum-page .section-header,
+  .curriculum-page .lesson-item { gap:8px; padding-inline:12px; }
+  .curriculum-page .section-folder { display:none; }
+  .curriculum-page .section-meta-right { flex-direction:column; align-items:flex-end; gap:4px; }
+  .curriculum-page .nav-btn { flex:1; justify-content:center; }
 }
 </style>
-</head>
-<body>
+{% endblock %}
 
-<!-- Topbar -->
-<header class="topbar">
-  <a href="/" class="topbar-logo">Eduvia</a>
-  <div class="topbar-sep"></div>
-  <div class="topbar-breadcrumb">
-    <a href="{% url 'courses:courses' %}">Courses</a>
-    <span class="sep">›</span>
-    <span class="current">{{ course.title|truncatechars:50 }}</span>
-  </div>
-  <div class="topbar-actions">
-    <button class="ctrl-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">
-      <i class="fas fa-moon" id="theme-icon"></i>
-    </button>
-    {% if is_owner %}
-    <a href="{% url 'courses:curriculum_builder' course_id=course.id course_slug=course_slug %}" class="tb-btn tb-btn-accent">
-      <i class="fas fa-edit"></i> Edit Curriculum
-    </a>
-    {% endif %}
-    <a href="/accounts/profile/" class="tb-btn tb-btn-ghost">
-      <i class="fas fa-user"></i> Profile
-    </a>
-  </div>
-</header>
+{% block content %}
+<div class="curriculum-page" id="curriculum-page" data-theme="dark">
+<div class="curriculum-toolbar" role="group" aria-label="{% trans 'Curriculum tools' %}">
+  <button type="button" class="tool-btn" onclick="toggleTheme()" aria-label="{% trans 'Toggle theme' %}">
+    <i class="fas fa-moon" id="theme-icon" aria-hidden="true"></i>
+  </button>
+  {% if is_owner %}
+  <a href="{% url 'courses:curriculum_builder' course_id=course.id course_slug=course_slug %}" class="tool-btn">
+    <i class="fas fa-edit" aria-hidden="true"></i> {% trans "Edit Curriculum" %}
+  </a>
+  {% endif %}
+</div>
 
 <!-- Hero -->
 <div class="course-hero">
   <div class="course-hero-inner">
     <div class="hero-category">
       <i class="fas fa-tag"></i>
-      {{ course.get_category_display|default:course.category }}
+      {% trans course.get_category_display|default:course.category %}
     </div>
-    <h1>{{ course.title }}</h1>
-    <p>{{ course.description|truncatewords:40 }}</p>
+    <h1><bdi>{{ course.title }}</bdi></h1>
+    <p><bdi>{{ course.description|truncatewords:40 }}</bdi></p>
     <div class="hero-meta">
       <div class="hero-meta-item">
         <i class="fas fa-user-tie"></i>
-        <strong>{{ course.instructor }}</strong>
+        <strong><bdi>{{ course.instructor }}</bdi></strong>
       </div>
-      <div class="hero-meta-item">
-        <i class="fas fa-layer-group"></i>
-        <strong>{{ sections_data|length }}</strong> Section{{ sections_data|length|pluralize }}
-      </div>
-      <div class="hero-meta-item">
-        <i class="fas fa-play-circle"></i>
-        <strong>{{ total_lessons }}</strong> Lesson{{ total_lessons|pluralize }}
-      </div>
-      {% if course.difficulty %}
-      <div class="hero-meta-item">
-        <i class="fas fa-signal"></i>
-        <strong>{{ course.get_difficulty_display }}</strong>
-      </div>
-      {% endif %}
     </div>
   </div>
 </div>
-
-<!-- Progress Strip -->
-{% if is_enrolled %}
-<div class="progress-strip">
-  <div class="progress-inner">
-    <div class="progress-row">
-      <span class="label"><strong>{{ completed_count }}</strong> of <strong>{{ total_lessons }}</strong> lessons completed</span>
-      <span class="pct">{{ progress_pct }}%</span>
-    </div>
-    <div class="progress-bar-wrap">
-      <div class="progress-bar-fill" style="width:{{ progress_pct }}%"></div>
-    </div>
-  </div>
-</div>
-{% endif %}
 
 <div class="page-content">
 
   <!-- Stats Bar -->
+  <div class="curriculum-stats">
   <div class="stats-bar">
     <div class="stat-item stat-violet">
       <i class="fas fa-layer-group"></i>
-      <span class="stat-val">{{ sections_data|length }}</span>
-      <span class="stat-lbl">Sections</span>
+      <span class="stat-val"><bdi>{{ sections_data|length }}</bdi></span>
+      <span class="stat-lbl">{% trans "Sections" %}</span>
     </div>
     <div class="stat-item stat-sky">
       <i class="fas fa-play-circle"></i>
-      <span class="stat-val">{{ total_lessons }}</span>
-      <span class="stat-lbl">Lessons</span>
+      <span class="stat-val"><bdi>{{ total_lessons }}</bdi></span>
+      <span class="stat-lbl">{% trans "Lessons" %}</span>
     </div>
     {% if is_enrolled %}
     <div class="stat-item stat-emerald">
       <i class="fas fa-check-circle"></i>
-      <span class="stat-val">{{ completed_count }}</span>
-      <span class="stat-lbl">Completed</span>
+      <span class="stat-val"><bdi>{{ completed_count }}</bdi></span>
+      <span class="stat-lbl">{% trans "Completed" %}</span>
     </div>
     <div class="stat-item stat-gold">
       <i class="fas fa-trophy"></i>
-      <span class="stat-val">{{ progress_pct }}%</span>
-      <span class="stat-lbl">Progress</span>
+      <span class="stat-val"><bdi dir="ltr">{{ progress_pct }}%</bdi></span>
+      <span class="stat-lbl">{% trans "Progress" %}</span>
     </div>
     {% endif %}
+  </div>
+  {% if is_enrolled %}
+    <div class="progress-bar-wrap" role="progressbar" aria-label="{% trans 'Course Progress' %}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress_pct|unlocalize }}">
+      <div class="progress-bar-fill" style="width:{{ progress_pct|unlocalize }}%"></div>
+    </div>
+  {% endif %}
   </div>
 
   <!-- CTA for unenrolled -->
   {% if not is_enrolled %}
   <div class="cta-card">
     <div class="cta-icon"><i class="fas fa-lock-open"></i></div>
-    <h2>Enroll to Access All Lessons</h2>
-    <p>Get full access to {{ total_lessons }} lessons across {{ sections_data|length }} sections and start learning today.</p>
+    <h2>{% trans "Enroll to Access All Lessons" %}</h2>
+    <p>{% trans "Get full access to all lessons and start learning today." %}<br>{% trans "Lessons" %}: <bdi>{{ total_lessons }}</bdi> · {% trans "Sections" %}: <bdi>{{ sections_data|length }}</bdi></p>
     <a href="/api/marketplace/checkout/?course_id={{ course.id }}" class="cta-enroll-btn">
       <i class="fas fa-bolt"></i>
-      Enroll Now {% if course.price %}— {{ course.price }} EGP{% else %}— Free{% endif %}
+      {% trans "Enroll Now" %}: {% if course.price %}<bdi>{{ course.price }} {% trans "EGP" %}</bdi>{% else %}{% trans "Free" %}{% endif %}
     </a>
   </div>
   {% endif %}
@@ -575,23 +434,19 @@ body {
   <!-- Curriculum Sections -->
   {% for item in sections_data %}
   {% with section=item.section lessons=item.lessons completed=item.completed total=item.total %}
-  <div class="curriculum-section" style="animation-delay:{{ forloop.counter0|add:1 }}00ms;">
+  <div class="curriculum-section" style="animation-delay:{{ forloop.counter0|add:1|unlocalize }}00ms;">
 
-    <div class="section-header" onclick="toggleSection(this)">
-      <div class="section-toggle open">
-        <i class="fas fa-chevron-down chevron"></i>
-      </div>
-      <i class="fas fa-folder section-folder"></i>
-      <span class="section-title">Section {{ forloop.counter }}: {{ section.title }}</span>
-      <div class="section-meta-right">
-        {% if is_enrolled %}
-          <span class="section-pill">{{ completed }}/{{ total }}</span>
-        {% endif %}
-        <span class="section-lesson-count">{{ total }} lesson{{ total|pluralize }}</span>
-      </div>
-    </div>
+    <button type="button" class="section-header" onclick="toggleSection(this)" aria-expanded="true" aria-controls="section-lessons-{{ forloop.counter }}">
+  <span class="section-toggle open" aria-hidden="true"><i class="fas fa-chevron-down chevron"></i></span>
+  <i class="fas fa-folder section-folder" aria-hidden="true"></i>
+  <span class="section-title">{% trans "Section" %} <bdi>{{ forloop.counter }}</bdi>: <bdi>{{ section.title }}</bdi></span>
+  <span class="section-meta-right">
+    {% if is_enrolled %}<span class="section-pill"><bdi dir="ltr">{{ completed }}/{{ total }}</bdi></span>{% endif %}
+    <span class="section-lesson-count">{% trans "Lessons" %}: <bdi>{{ total }}</bdi></span>
+  </span>
+</button>
 
-    <ul class="lesson-list">
+<div class="lesson-list" id="section-lessons-{{ forloop.counter }}">
       {% for lesson in lessons %}
       {% if is_enrolled or lesson.is_preview %}
         <a href="{% url 'courses:lesson_view' course_id=course.id course_slug=course_slug lesson_id=lesson.id %}"
@@ -610,26 +465,26 @@ body {
 
         <div class="lesson-info">
           <div class="lesson-name">
-            {{ forloop.parentloop.counter }}.{{ forloop.counter }} {{ lesson.title }}
+            <bdi dir="ltr">{{ forloop.parentloop.counter }}.{{ forloop.counter }}</bdi> <bdi>{{ lesson.title }}</bdi>
           </div>
           <div class="lesson-sub">
-            <span>{{ lesson.get_type_label }}</span>
+            <span><bdi>{% trans lesson.get_type_label %}</bdi></span>
             {% if lesson.is_preview %}
-              <span class="badge-preview"><i class="fas fa-eye"></i> Preview</span>
+              <span class="badge-preview"><i class="fas fa-eye"></i> {% trans "Preview" %}</span>
             {% endif %}
             {% if lesson.task %}
-              <span class="badge-task"><i class="fas fa-tasks"></i> Task</span>
+              <span class="badge-task"><i class="fas fa-tasks"></i> {% trans "Task" %}</span>
             {% endif %}
           </div>
         </div>
 
         {% if lesson.lesson_type == 'video' and lesson.video_duration %}
           <span class="lesson-duration">
-            <i class="fas fa-clock"></i> {{ lesson.get_duration_display }}
+            <i class="fas fa-clock"></i> <bdi>{{ lesson.get_duration_display }}</bdi>
           </span>
         {% endif %}
         {% if not is_enrolled and not lesson.is_preview %}
-          <span class="lock-icon"><i class="fas fa-lock"></i></span>
+          <span class="lock-icon" role="img" aria-label="{% trans 'Locked' %}"><i class="fas fa-lock"></i></span>
         {% endif %}
 
       {% if is_enrolled or lesson.is_preview %}
@@ -638,90 +493,66 @@ body {
         </div>
       {% endif %}
       {% endfor %}
-    </ul>
+    </div>
 
   </div>
   {% endwith %}
   {% empty %}
   <div class="empty-state">
     <i class="fas fa-box-open"></i>
-    <p>No curriculum content yet. Check back soon!</p>
+    <p>{% trans "No curriculum content yet. Check back soon!" %}</p>
   </div>
   {% endfor %}
 
 </div>
 
 <!-- Bottom Nav Bar -->
-<nav class="lesson-nav">
+<nav class="lesson-nav" aria-label="{% trans 'Curriculum navigation' %}">
   <a href="{% url 'courses:courses' %}" class="nav-btn">
-    <i class="fas fa-th-large"></i> All Courses
+    <i class="fas fa-th-large"></i> {% trans "All Courses" %}
   </a>
-  <div class="nav-center">
-    <div class="prog-pill">
-      <span class="dot"></span>
-      {% if is_enrolled %}
-        {{ completed_count }} / {{ total_lessons }} Completed
-      {% else %}
-        {{ total_lessons }} Lessons · {{ sections_data|length }} Sections
-      {% endif %}
-    </div>
-  </div>
   {% if is_enrolled %}
     {% if sections_data %}
       {% with first=sections_data.0.lessons.0 %}
         {% if first %}
         <a href="{% url 'courses:lesson_view' course_id=course.id course_slug=course_slug lesson_id=first.id %}" class="nav-btn primary">
-          <i class="fas fa-play"></i> Continue
+          <i class="fas fa-play"></i> {% trans "Continue" %}
         </a>
         {% endif %}
       {% endwith %}
     {% endif %}
   {% else %}
     <a href="/api/marketplace/checkout/?course_id={{ course.id }}" class="nav-btn primary">
-      <i class="fas fa-bolt"></i> Enroll Now
+      <i class="fas fa-bolt"></i> {% trans "Enroll Now" %}
     </a>
   {% endif %}
 </nav>
 
 <div class="toast-wrap" id="toast-wrap"></div>
+{% if enrolled %}
+<a href="{% url 'chatbot:chatbot_course_page' course.id %}" class="sb-fab">{% trans "Ask about the course" %}</a>
+{% endif %}
+</div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
-/* ── Theme ── */
 function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('curriculum-page').dataset.theme = theme;
   document.getElementById('theme-icon').className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
-  localStorage.setItem('theme', theme);
+  try { localStorage.setItem('theme', theme); } catch (e) {}
 }
 function toggleTheme() {
-  const cur = document.documentElement.getAttribute('data-theme');
-  applyTheme(cur === 'dark' ? 'light' : 'dark');
+  applyTheme(document.getElementById('curriculum-page').dataset.theme === 'dark' ? 'light' : 'dark');
 }
-
-/* ── Section toggle ── */
 function toggleSection(header) {
-  const list = header.closest('.curriculum-section').querySelector('.lesson-list');
-  const toggle = header.querySelector('.section-toggle');
-  const isOpen = toggle.classList.contains('open');
-  list.style.display = isOpen ? 'none' : '';
-  toggle.classList.toggle('open', !isOpen);
+  const open = header.getAttribute('aria-expanded') === 'true';
+  header.closest('.curriculum-section').querySelector('.lesson-list').hidden = open;
+  header.querySelector('.section-toggle').classList.toggle('open', !open);
+  header.setAttribute('aria-expanded', String(!open));
 }
-
-/* ── Toast ── */
-function toast(msg, type = 'info') {
-  const wrap = document.getElementById('toast-wrap');
-  const el = document.createElement('div');
-  el.className = `toast toast-${type}`;
-  el.innerHTML = `<i class="fas fa-info-circle"></i> ${msg}`;
-  wrap.appendChild(el);
-  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 350); }, 3200);
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  applyTheme(localStorage.getItem('theme') || 'dark');
-});
+let savedTheme = 'dark';
+try { savedTheme = localStorage.getItem('theme') || 'dark'; } catch (e) {}
+applyTheme(savedTheme);
 </script>
-{% if enrolled %}
-<a href="{% url 'chatbot:chatbot_course_page' course.id %}" class="sb-fab" style="margin-bottom:64px;">اسأل عن الكورس</a>
-{% endif %}
-</body>
-</html>
+{% endblock %}

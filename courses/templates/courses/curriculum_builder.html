@@ -1,22 +1,13 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en" dir="ltr" id="html-root" data-theme="dark">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Course Curriculum — {{ course.title }} | Eduvia</title>
-<link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+{% extends "base.html" %}
+{% load i18n %}
 
+{% block title %}{% trans 'Course Curriculum' %} — {{ course.title }} | Eduvia{% endblock %}
+
+{% block extra_css %}
 <style>
-/* ═══════════════════════════════════════════════════════════════════
-   OBSIDIAN ACADEMY — Curriculum Builder
-   Matches lesson_view.html design system exactly
-   ═══════════════════════════════════════════════════════════════════ */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-:root {
+/* Curriculum Builder — scoped under .cb, carried over from the original page stylesheet */
+.cb *, .cb *::before, .cb *::after { box-sizing: border-box; }
+.cb {
   --bg-base:     #080b14;
   --bg-panel:    #0d1120;
   --bg-card:     #131929;
@@ -60,134 +51,69 @@
   --font-mono:    'JetBrains Mono', monospace;
   --font-arabic:  'Cairo', sans-serif;
 }
-
-[data-theme="light"] {
-  --bg-base:     #f4f6fc;
-  --bg-panel:    #ffffff;
-  --bg-card:     #f8faff;
-  --bg-card-2:   #eef2fc;
-  --bg-hover:    #e8ecf8;
-  --border:      rgba(100,110,160,.14);
-  --border-glow: rgba(139,92,246,.3);
-  --text-h:      #0f172a;
-  --text-p:      #374365;
-  --text-muted:  #8896b3;
-  --violet-glow: rgba(139,92,246,.1);
-  --glow:        0 0 40px rgba(139,92,246,.08);
-}
-
-html { scroll-behavior: smooth; }
-body {
-  font-family: var(--font-body);
-  background: var(--bg-base);
-  color: var(--text-p);
-  min-height: 100vh;
-  overflow-x: hidden;
-  transition: background .35s, color .35s;
-}
-
-::-webkit-scrollbar { width: 5px; }
-::-webkit-scrollbar-track { background: var(--bg-base); }
-::-webkit-scrollbar-thumb { background: var(--bg-card-2); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: var(--accent); }
-
-/* ═══ TOPBAR ═══════════════════════════════════════════════════════ */
-.topbar {
-  position: sticky; top: 0; left: 0; right: 0; z-index: 600;
-  height: var(--topbar-h);
-  background: rgba(8,11,20,.88);
-  backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center;
-  padding: 0 24px; gap: 16px;
-}
-[data-theme="light"] .topbar { background: rgba(255,255,255,.88); }
-
-.topbar-logo {
-  font-family: var(--font-display);
-  font-size: 22px; font-weight: 800;
-  background: linear-gradient(135deg, var(--violet-400), var(--gold-400));
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  letter-spacing: -0.5px; flex-shrink: 0;
-  text-decoration: none;
-}
-.topbar-sep { width: 1px; height: 20px; background: var(--border); }
-.topbar-breadcrumb {
-  font-size: 13px; color: var(--text-muted); flex: 1;
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-}
-.topbar-breadcrumb a { color: var(--text-muted); text-decoration: none; transition: var(--trans); }
-.topbar-breadcrumb a:hover { color: var(--accent); }
-.topbar-breadcrumb .sep { opacity: .4; }
-.topbar-breadcrumb .current { color: var(--text-p); font-weight: 600; }
-.topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-
-.ctrl-btn {
+.cb { font-family: var(--font-body); background: var(--bg-base); color: var(--text-p); }
+body:has(.cb) { background: #080b14; color: #94a3c4; }
+.cb ::-webkit-scrollbar { width: 5px; }
+.cb ::-webkit-scrollbar-track { background: var(--bg-base); }
+.cb ::-webkit-scrollbar-thumb { background: var(--bg-card-2); border-radius: 99px; }
+.cb ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+.cb .ctrl-btn {
   width: 36px; height: 36px; border-radius: 50%;
   border: 1px solid var(--border); background: var(--bg-card);
   color: var(--text-p); font-size: 14px;
   display: flex; align-items: center; justify-content: center;
   cursor: pointer; transition: var(--trans);
 }
-.ctrl-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--violet-glow); }
-
-.tb-btn {
+.cb .ctrl-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--violet-glow); }
+.cb .tb-btn {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 8px 16px; border-radius: var(--radius-sm);
   font-size: 12px; font-weight: 600; cursor: pointer;
   border: none; text-decoration: none; transition: var(--trans);
   font-family: inherit;
 }
-.tb-btn-ghost  { background: var(--bg-card); color: var(--text-p); border: 1px solid var(--border); }
-.tb-btn-ghost:hover  { border-color: var(--accent); color: var(--accent); }
-.tb-btn-accent { background: var(--accent); color: #fff; }
-.tb-btn-accent:hover { background: var(--accent-d); transform: translateY(-1px); }
-
-/* ═══ BUTTONS ═══════════════════════════════════════════════════════ */
-.btn {
+.cb .tb-btn-ghost { background: var(--bg-card); color: var(--text-p); border: 1px solid var(--border); }
+.cb .tb-btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.cb .tb-btn-accent { background: var(--accent); color: #fff; }
+.cb .tb-btn-accent:hover { background: var(--accent-d); transform: translateY(-1px); }
+.cb .btn {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 8px 16px; border-radius: var(--radius-sm);
   font-size: 13px; font-weight: 600; cursor: pointer;
   border: none; transition: var(--trans); text-decoration: none;
   font-family: var(--font-body);
 }
-.btn-primary { background: var(--accent); color: #fff; }
-.btn-primary:hover { background: var(--accent-d); }
-.btn-danger  { background: rgba(251,113,133,.12); color: var(--rose-400); border: 1px solid rgba(251,113,133,.2); }
-.btn-danger:hover { background: rgba(251,113,133,.22); }
-.btn-ghost   { background: var(--bg-card); color: var(--text-p); border: 1px solid var(--border); }
-.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
-.btn-violet  { background: var(--violet-glow); color: var(--violet-400); border: 1px solid var(--border-glow); }
-.btn-violet:hover { background: rgba(139,92,246,.28); }
-.btn-gold    { background: rgba(251,191,36,.1); color: var(--gold-400); border: 1px solid rgba(251,191,36,.2); }
-.btn-gold:hover { background: rgba(251,191,36,.2); }
-.btn-sky     { background: rgba(56,189,248,.1); color: var(--sky-400); border: 1px solid rgba(56,189,248,.2); }
-.btn-sky:hover { background: rgba(56,189,248,.2); }
-.btn-sm { padding: 5px 10px; font-size: 11px; }
-.btn-icon { padding: 6px 10px; }
-
-.btn-loading { opacity: .7; pointer-events: none; }
-.btn-loading::after {
+.cb .btn-primary { background: var(--accent); color: #fff; }
+.cb .btn-primary:hover { background: var(--accent-d); }
+.cb .btn-danger { background: rgba(251,113,133,.12); color: var(--rose-400); border: 1px solid rgba(251,113,133,.2); }
+.cb .btn-danger:hover { background: rgba(251,113,133,.22); }
+.cb .btn-ghost { background: var(--bg-card); color: var(--text-p); border: 1px solid var(--border); }
+.cb .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.cb .btn-violet { background: var(--violet-glow); color: var(--violet-400); border: 1px solid var(--border-glow); }
+.cb .btn-violet:hover { background: rgba(139,92,246,.28); }
+.cb .btn-gold { background: rgba(251,191,36,.1); color: var(--gold-400); border: 1px solid rgba(251,191,36,.2); }
+.cb .btn-gold:hover { background: rgba(251,191,36,.2); }
+.cb .btn-sky { background: rgba(56,189,248,.1); color: var(--sky-400); border: 1px solid rgba(56,189,248,.2); }
+.cb .btn-sky:hover { background: rgba(56,189,248,.2); }
+.cb .btn-sm { padding: 5px 10px; font-size: 11px; }
+.cb .btn-icon { padding: 6px 10px; }
+.cb .btn-loading { opacity: .7; pointer-events: none; }
+.cb .btn-loading::after {
   content: ''; display: inline-block; width: 12px; height: 12px;
   border: 2px solid rgba(255,255,255,.4); border-top-color: currentColor;
   border-radius: 50%; animation: spin .7s linear infinite; margin-left: 6px;
 }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* ═══ PAGE WRAP ═════════════════════════════════════════════════════ */
-.page-wrap { max-width: 900px; margin: 32px auto; padding: 0 16px 120px; }
-
-.page-header { margin-bottom: 28px; }
-.page-header h1 {
+@keyframes spin{ to { transform: rotate(360deg); } }
+.cb .page-wrap { max-width: 900px; margin: 32px auto; padding: 0 16px 120px; }
+.cb .page-header { margin-bottom: 28px; }
+.cb .page-header h1 {
   font-family: var(--font-display);
   font-size: 26px; font-weight: 800; color: var(--text-h);
   display: flex; align-items: center; gap: 10px; margin-bottom: 6px;
 }
-.page-header h1 i { color: var(--accent); font-size: 22px; }
-.page-header p { color: var(--text-muted); font-size: 14px; }
-
-/* ═══ SECTION CARD ══════════════════════════════════════════════════ */
-.section-card {
+.cb .page-header h1 i { color: var(--accent); font-size: 22px; }
+.cb .page-header p { color: var(--text-muted); font-size: 14px; }
+.cb .section-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -196,14 +122,12 @@ body {
   transition: var(--trans);
   animation: cardReveal .4s cubic-bezier(.34,1.56,.64,1) both;
 }
-.section-card:hover { border-color: rgba(139,92,246,.2); box-shadow: var(--glow); }
-
-@keyframes cardReveal {
+.cb .section-card:hover { border-color: rgba(139,92,246,.2); box-shadow: var(--glow); }
+@keyframes cardReveal{
   from { opacity: 0; transform: translateY(16px) scale(.98); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
-
-.section-header {
+.cb .section-header {
   display: flex; align-items: center; gap: 10px;
   padding: 14px 18px;
   background: var(--bg-card-2);
@@ -211,102 +135,90 @@ body {
   cursor: pointer; user-select: none;
   transition: var(--trans);
 }
-.section-header:hover { background: var(--bg-hover); }
-
-.section-drag-handle { color: var(--text-muted); cursor: grab; font-size: 15px; }
-.section-drag-handle:hover { color: var(--accent); }
-
-.section-toggle-icon {
-  color: var(--text-muted); font-size: 13px; transition: transform .25s;
+.cb .section-header:hover { background: var(--bg-hover); }
+.cb .section-drag-handle { color: var(--text-muted); cursor: grab; font-size: 15px; }
+.cb .section-drag-handle:hover { color: var(--accent); }
+.cb .section-toggle-icon {
+  color: var(--text-muted); font-size: 13px; transition: transform .25s, color .25s;
 }
-.section-toggle-icon.collapsed { transform: rotate(-90deg); }
-
-.section-header-title { flex: 1; font-size: 14px; font-weight: 700; color: var(--text-h); }
-.section-meta { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
-.section-actions { display: flex; gap: 5px; }
-
-/* Inline edit form */
-.inline-edit-form {
+.cb .section-toggle-icon:not(.collapsed) { color: var(--accent); }
+.cb .section-toggle-icon.collapsed { transform: rotate(-90deg); }
+.cb .section-header-title { flex: 1; font-size: 14px; font-weight: 700; color: var(--text-h); }
+.cb .section-meta { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.cb .section-actions { display: flex; gap: 5px; }
+.cb .section-actions .btn-danger, .cb .lesson-actions .btn-danger {
+  background: transparent; color: var(--text-muted); border: 1px solid var(--border);
+}
+.cb .section-actions .btn-danger:hover, .cb .lesson-actions .btn-danger:hover {
+  background: rgba(251,113,133,.12); color: var(--danger); border-color: rgba(251,113,133,.35);
+}
+.cb .inline-edit-form {
   display: none; padding: 12px 18px;
   background: var(--bg-base); border-bottom: 1px solid var(--border);
   gap: 8px; align-items: center;
 }
-.inline-edit-form.active { display: flex; }
-.inline-edit-form input {
+.cb .inline-edit-form.active { display: flex; }
+.cb .inline-edit-form input {
   flex: 1; padding: 8px 12px; border: 1.5px solid var(--border);
   border-radius: var(--radius-sm); font-size: 14px; font-family: var(--font-body);
   outline: none; transition: var(--trans);
   background: var(--bg-card); color: var(--text-h);
 }
-.inline-edit-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(139,92,246,.1); }
-
-/* ═══ LESSON LIST ═══════════════════════════════════════════════════ */
-.lesson-list { padding: 0; list-style: none; }
-.lesson-list:empty::after {
+.cb .inline-edit-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(139,92,246,.1); }
+.cb .lesson-list { padding: 0; list-style: none; }
+.cb .lesson-list:empty::after {
   content: 'No lessons yet. Add your first lesson below.';
   display: block; padding: 18px 20px; color: var(--text-muted);
   font-size: 13px; font-style: italic;
 }
-
-.lesson-item {
+.cb .lesson-item {
   display: flex; align-items: center; gap: 10px;
   padding: 12px 18px; border-bottom: 1px solid rgba(255,255,255,.03);
   transition: var(--trans);
 }
-.lesson-item:last-child { border-bottom: none; }
-.lesson-item:hover { background: var(--bg-hover); }
-
-.lesson-drag-handle { color: var(--text-muted); cursor: grab; font-size: 14px; }
-.lesson-drag-handle:hover { color: var(--accent); }
-
-.lesson-type-icon { width: 28px; text-align: center; font-size: 14px; }
-.lesson-type-icon.video   { color: var(--sky-400); }
-.lesson-type-icon.text    { color: var(--violet-400); }
-.lesson-type-icon.article { color: var(--gold-400); }
-
-.lesson-title-text { flex: 1; font-size: 14px; font-weight: 500; color: var(--text-p); }
-.lesson-meta { font-size: 12px; color: var(--text-muted); display: flex; gap: 7px; align-items: center; }
-
-.badge {
+.cb .lesson-item:last-child { border-bottom: none; }
+.cb .lesson-item:hover { background: var(--bg-hover); }
+.cb .lesson-drag-handle { color: var(--text-muted); cursor: grab; font-size: 14px; }
+.cb .lesson-drag-handle:hover { color: var(--accent); }
+.cb .lesson-type-icon { width: 28px; text-align: center; font-size: 14px; }
+.cb .lesson-type-icon.video { color: var(--sky-400); }
+.cb .lesson-type-icon.text { color: var(--violet-400); }
+.cb .lesson-type-icon.article { color: var(--gold-400); }
+.cb .lesson-title-text { flex: 1; font-size: 14px; font-weight: 500; color: var(--text-p); }
+.cb .lesson-meta { font-size: 12px; color: var(--text-muted); display: flex; gap: 7px; align-items: center; }
+.cb .badge {
   font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
 }
-.badge-type    { background: var(--bg-base); color: var(--text-muted); border: 1px solid var(--border); }
-.badge-preview { background: rgba(52,211,153,.1); color: var(--success); border: 1px solid rgba(52,211,153,.2); }
-.badge-task    { background: var(--violet-glow); color: var(--violet-400); border: 1px solid var(--border-glow); }
-.badge-dur     { color: var(--text-muted); }
-
-.lesson-actions { display: flex; gap: 4px; }
-
-/* ═══ ADD LESSON BAR ════════════════════════════════════════════════ */
-.add-lesson-bar {
+.cb .badge-type { background: var(--bg-base); color: var(--text-muted); border: 1px solid var(--border); }
+.cb .badge-preview { background: rgba(52,211,153,.1); color: var(--success); border: 1px solid rgba(52,211,153,.2); }
+.cb .badge-task { background: var(--violet-glow); color: var(--violet-400); border: 1px solid var(--border-glow); }
+.cb .badge-dur { color: var(--text-muted); }
+.cb .lesson-actions { display: flex; gap: 4px; }
+.cb .add-lesson-bar {
   display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
   padding: 12px 18px;
   background: var(--bg-base); border-top: 1px dashed rgba(139,92,246,.2);
 }
-.add-lesson-bar-label {
+.cb .add-lesson-bar-label {
   font-size: 11px; font-weight: 700; text-transform: uppercase;
   letter-spacing: .5px; color: var(--text-muted); margin-right: 4px;
 }
-
-/* ═══ ADD SECTION BAR ═══════════════════════════════════════════════ */
-.add-section-bar {
+.cb .add-section-bar {
   border: 2px dashed rgba(139,92,246,.25); border-radius: var(--radius-lg);
   padding: 20px; text-align: center; cursor: pointer;
   color: var(--accent); font-size: 14px; font-weight: 600;
   transition: var(--trans); background: var(--bg-card); margin-bottom: 24px;
   display: flex; align-items: center; justify-content: center; gap: 8px;
 }
-.add-section-bar:hover { border-color: var(--accent); background: var(--violet-glow); }
-
-/* ═══ MODAL ═════════════════════════════════════════════════════════ */
-.modal-overlay {
+.cb .add-section-bar:hover { border-color: var(--accent); background: var(--violet-glow); }
+.cb .modal-overlay {
   display: none; position: fixed; inset: 0;
   background: rgba(0,0,0,.6); z-index: 700;
   justify-content: center; align-items: center; padding: 16px;
   backdrop-filter: blur(6px);
 }
-.modal-overlay.active { display: flex; }
-.modal-box {
+.cb .modal-overlay.active { display: flex; }
+.cb .modal-box {
   background: var(--bg-panel); border-radius: var(--radius-xl);
   width: 100%; max-width: 560px;
   border: 1px solid var(--border);
@@ -314,185 +226,161 @@ body {
   animation: modalIn .25s cubic-bezier(.34,1.56,.64,1);
   max-height: 90vh; overflow-y: auto;
 }
-.modal-box.wide { max-width: 700px; }
-@keyframes modalIn { from { transform: translateY(30px) scale(.96); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
-
-.modal-header {
+.cb .modal-box.wide { max-width: 700px; }
+@keyframes modalIn{ from { transform: translateY(30px) scale(.96); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+.cb .modal-header {
   display: flex; align-items: center; justify-content: space-between;
   padding: 18px 22px; border-bottom: 1px solid var(--border);
   position: sticky; top: 0; background: var(--bg-panel); z-index: 1;
 }
-.modal-header h2 {
+.cb .modal-header h2 {
   font-family: var(--font-display);
   font-size: 17px; font-weight: 700; color: var(--text-h);
   display: flex; align-items: center; gap: 8px;
 }
-.modal-header h2 i { color: var(--accent); }
-.modal-close {
+.cb .modal-header h2 i { color: var(--accent); }
+.cb .modal-close {
   background: var(--bg-card); border: 1px solid var(--border);
   width: 32px; height: 32px; border-radius: 50%;
   font-size: 16px; cursor: pointer; color: var(--text-muted);
   display: flex; align-items: center; justify-content: center;
   transition: var(--trans);
 }
-.modal-close:hover { border-color: var(--danger); color: var(--danger); }
-.modal-body { padding: 22px; }
-.modal-footer {
+.cb .modal-close:hover { border-color: var(--danger); color: var(--danger); }
+.cb .modal-body { padding: 22px; }
+.cb .modal-footer {
   padding: 16px 22px; border-top: 1px solid var(--border);
   display: flex; gap: 8px; justify-content: flex-end;
   position: sticky; bottom: 0; background: var(--bg-panel);
 }
-
-/* ═══ FORM ELEMENTS ═════════════════════════════════════════════════ */
-.form-group { margin-bottom: 16px; }
-.form-group label {
+.cb .form-group { margin-bottom: 16px; }
+.cb .form-group label {
   display: block; font-size: 12px; font-weight: 700;
   margin-bottom: 6px; color: var(--text-muted);
   text-transform: uppercase; letter-spacing: .4px;
 }
-.form-control {
+.cb .form-control {
   width: 100%; padding: 10px 13px;
   border: 1.5px solid var(--border); border-radius: var(--radius-sm);
   font-size: 14px; font-family: var(--font-body);
   outline: none; transition: var(--trans);
   background: var(--bg-base); color: var(--text-h);
 }
-.form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(139,92,246,.1); }
-.form-control::placeholder { color: var(--text-muted); }
-.form-control.textarea { min-height: 100px; resize: vertical; }
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-
-select.form-control {
+.cb .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(139,92,246,.1); }
+.cb .form-control::placeholder { color: var(--text-muted); }
+.cb .form-control.textarea { min-height: 100px; resize: vertical; }
+.cb .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cb select.form-control {
   cursor: pointer;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%235a6585' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 12px center;
   padding-right: 32px; appearance: none;
 }
-
-/* ── Type Tabs ── */
-.type-tabs { display: flex; gap: 8px; margin-bottom: 4px; }
-.type-tab {
+.cb .type-tabs { display: flex; gap: 8px; margin-bottom: 4px; }
+.cb .type-tab {
   flex: 1; padding: 10px 8px; border: 1.5px solid var(--border);
   border-radius: var(--radius-sm); text-align: center; cursor: pointer;
   font-size: 12px; font-weight: 700; transition: var(--trans);
   background: var(--bg-card); color: var(--text-muted);
 }
-.type-tab:hover { border-color: var(--accent); color: var(--accent); }
-.type-tab.active { border-color: var(--accent); background: var(--violet-glow); color: var(--accent); }
-.type-tab i { display: block; font-size: 18px; margin-bottom: 4px; }
-
-/* Task type tabs */
-.task-type-tab {
+.cb .type-tab:hover { border-color: var(--accent); color: var(--accent); }
+.cb .type-tab.active { border-color: var(--accent); background: var(--violet-glow); color: var(--accent); }
+.cb .type-tab i { display: block; font-size: 18px; margin-bottom: 4px; }
+.cb .task-type-tab {
   flex: 1; padding: 9px; border: 1.5px solid var(--border);
   border-radius: var(--radius-sm); text-align: center; cursor: pointer;
   font-size: 11px; font-weight: 700; transition: var(--trans);
   background: var(--bg-card); color: var(--text-muted);
 }
-.task-type-tab:hover { border-color: var(--violet-400); color: var(--violet-400); }
-.task-type-tab.active { border-color: var(--violet-400); background: var(--violet-glow); color: var(--violet-400); }
-.task-type-tab i { display: block; font-size: 16px; margin-bottom: 3px; }
-
-.field-group { display: none; }
-.field-group.active { display: block; }
-.task-field-group { display: none; }
-
-/* ── Checkbox ── */
-.check-label {
+.cb .task-type-tab:hover { border-color: var(--violet-400); color: var(--violet-400); }
+.cb .task-type-tab.active { border-color: var(--violet-400); background: var(--violet-glow); color: var(--violet-400); }
+.cb .task-type-tab i { display: block; font-size: 16px; margin-bottom: 3px; }
+.cb .field-group { display: none; }
+.cb .field-group.active { display: block; }
+.cb .task-field-group { display: none; }
+.cb .check-label {
   display: flex; align-items: center; gap: 8px;
   font-size: 13px; cursor: pointer; color: var(--text-p);
 }
-.check-label input[type=checkbox] {
+.cb .check-label input[type=checkbox] {
   width: 16px; height: 16px; cursor: pointer;
   accent-color: var(--accent);
 }
-
-/* ── Video picker ── */
-.video-picker-section {
+.cb .video-picker-section {
   background: var(--bg-base); border: 1.5px solid var(--border-glow);
   border-radius: var(--radius-md); padding: 14px; margin-bottom: 16px;
 }
-.video-picker-section h4 {
+.cb .video-picker-section h4 {
   font-size: 12px; font-weight: 700; color: var(--accent);
   text-transform: uppercase; letter-spacing: .4px; margin-bottom: 10px;
   display: flex; align-items: center; gap: 6px;
 }
-.divider-or {
+.cb .divider-or {
   text-align: center; font-size: 11px; color: var(--text-muted);
   margin: 10px 0; position: relative;
 }
-.divider-or::before, .divider-or::after {
+.cb .divider-or::before, .cb .divider-or::after {
   content: ''; position: absolute; top: 50%; width: 44%; height: 1px; background: var(--border);
 }
-.divider-or::before { left: 0; } .divider-or::after { right: 0; }
-
-/* ── Rich Editor ── */
-.rich-editor-wrap { border: 1.5px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
-.rich-editor-toolbar {
+.cb .divider-or::before { left: 0; }
+.cb .divider-or::after { right: 0; }
+.cb .rich-editor-wrap { border: 1.5px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.cb .rich-editor-toolbar {
   display: flex; flex-wrap: wrap; gap: 2px; padding: 6px;
   background: var(--bg-base); border-bottom: 1px solid var(--border);
 }
-.rich-editor-toolbar button {
+.cb .rich-editor-toolbar button {
   padding: 4px 8px; border: none; background: none; cursor: pointer;
   border-radius: 4px; color: var(--text-p); font-size: 13px; transition: var(--trans);
 }
-.rich-editor-toolbar button:hover { background: var(--bg-card-2); color: var(--accent); }
-#lesson-content-editor {
+.cb .rich-editor-toolbar button:hover { background: var(--bg-card-2); color: var(--accent); }
+.cb #lesson-content-editor {
   min-height: 160px; padding: 14px; outline: none;
   font-size: 14px; font-family: var(--font-body); line-height: 1.7;
   background: var(--bg-card); color: var(--text-p);
 }
-#lesson-content-editor:empty::before {
+.cb #lesson-content-editor:empty::before {
   content: attr(data-placeholder); color: var(--text-muted); pointer-events: none;
 }
-
-/* ── MCQ Builder ── */
-.mcq-builder-wrap {
+.cb .mcq-builder-wrap {
   max-height: 340px; overflow-y: auto;
   border: 1.5px solid var(--border); border-radius: var(--radius-md);
   padding: 12px; background: var(--bg-base); margin-bottom: 10px;
 }
-.mcq-question-card {
+.cb .mcq-question-card {
   background: var(--bg-card); border: 1px solid var(--border);
   border-radius: var(--radius-md); padding: 14px; margin-bottom: 10px;
 }
-.mcq-question-card:last-child { margin-bottom: 0; }
-.mcq-q-header {
+.cb .mcq-question-card:last-child { margin-bottom: 0; }
+.cb .mcq-q-header {
   display: flex; justify-content: space-between; align-items: center;
   margin-bottom: 10px;
 }
-.mcq-q-label { font-size: 11px; font-weight: 700; color: var(--violet-400); text-transform: uppercase; letter-spacing: .4px; }
-.mcq-option-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
-.mcq-option-row input[type=radio] { accent-color: var(--accent); flex-shrink: 0; }
-
-/* ── External link info ── */
-.info-panel {
+.cb .mcq-q-label { font-size: 11px; font-weight: 700; color: var(--violet-400); text-transform: uppercase; letter-spacing: .4px; }
+.cb .mcq-option-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.cb .mcq-option-row input[type=radio] { accent-color: var(--accent); flex-shrink: 0; }
+.cb .info-panel {
   background: var(--bg-base); border: 1px solid var(--border-glow);
   border-radius: var(--radius-md); padding: 16px;
   display: flex; gap: 10px; align-items: flex-start;
   font-size: 13px; color: var(--text-p); line-height: 1.65;
 }
-.info-panel i { color: var(--sky-400); margin-top: 2px; flex-shrink: 0; }
-
-/* ═══ GHOST (DRAG) ══════════════════════════════════════════════════ */
-.sortable-ghost { opacity: .35; background: var(--violet-glow) !important; border-color: var(--border-glow) !important; }
-
-/* ═══ TOAST ═════════════════════════════════════════════════════════ */
-.toast-container {
+.cb .info-panel i { color: var(--sky-400); margin-top: 2px; flex-shrink: 0; }
+.cb .sortable-ghost { opacity: .35; background: var(--violet-glow) !important; border-color: var(--border-glow) !important; }
+.cb .toast-container {
   position: fixed; bottom: 90px; right: 24px; z-index: 900;
   display: flex; flex-direction: column; gap: 8px;
 }
-.toast {
+.cb .toast {
   padding: 12px 18px; border-radius: var(--radius-md); font-size: 13px; font-weight: 600;
   box-shadow: 0 8px 32px rgba(0,0,0,.4); animation: toastIn .3s ease;
   display: flex; align-items: center; gap: 8px; min-width: 240px; max-width: 340px;
 }
-@keyframes toastIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-.toast.success { background: rgba(52,211,153,.12); color: var(--success); border: 1px solid rgba(52,211,153,.25); }
-.toast.error   { background: rgba(251,113,133,.12); color: var(--danger); border: 1px solid rgba(251,113,133,.25); }
-.toast.warning { background: rgba(251,191,36,.1); color: var(--gold-400); border: 1px solid rgba(251,191,36,.2); }
-
-/* ═══ NAV BAR ═══════════════════════════════════════════════════════ */
-.lesson-nav {
+@keyframes toastIn{ from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.cb .toast.success { background: rgba(52,211,153,.12); color: var(--success); border: 1px solid rgba(52,211,153,.25); }
+.cb .toast.error { background: rgba(251,113,133,.12); color: var(--danger); border: 1px solid rgba(251,113,133,.25); }
+.cb .toast.warning { background: rgba(251,191,36,.1); color: var(--gold-400); border: 1px solid rgba(251,191,36,.2); }
+.cb .lesson-nav {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 500;
   display: flex; justify-content: space-between; align-items: center;
   padding: 14px 24px;
@@ -500,71 +388,69 @@ select.form-control {
   backdrop-filter: blur(20px) saturate(180%);
   border-top: 1px solid var(--border);
 }
-[data-theme="light"] .lesson-nav { background: rgba(255,255,255,.92); }
-
-.nav-btn {
+.cb .nav-btn {
   padding: 10px 20px; border-radius: var(--radius-md);
   font-size: 13px; font-weight: 600; border: 1px solid var(--border);
   color: var(--text-muted); background: var(--bg-card);
   text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
   transition: var(--trans); cursor: pointer; font-family: inherit;
 }
-.nav-btn:hover { border-color: var(--accent); color: var(--accent); }
-.nav-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-.nav-btn.primary:hover { background: var(--accent-d); }
-.nav-btn.gold    { background: rgba(251,191,36,.12); color: var(--gold-400); border-color: rgba(251,191,36,.25); }
-.nav-btn.gold:hover { background: rgba(251,191,36,.22); }
-
-.nav-center {
+.cb .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+.cb .nav-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cb .nav-btn.primary:hover { background: var(--accent-d); }
+.cb .nav-btn.gold { background: rgba(251,191,36,.12); color: var(--gold-400); border-color: rgba(251,191,36,.25); }
+.cb .nav-btn.gold:hover { background: rgba(251,191,36,.22); }
+.cb .nav-center {
   display: flex; align-items: center;
   font-size: 13px; color: var(--text-muted); gap: 6px;
 }
-.nav-center .course-name {
+.cb .nav-center .course-name {
   font-family: var(--font-display); font-weight: 700; color: var(--text-p);
   max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-
-/* ═══ RESPONSIVE ════════════════════════════════════════════════════ */
-@media(max-width:640px){
-  .form-row { grid-template-columns: 1fr; }
-  .section-actions .btn span { display: none; }
-  .lesson-nav { padding: 10px 14px; }
-  .nav-center { display: none; }
-  .topbar { padding: 0 14px; }
+@media(max-width:640px) {
+  .cb .lesson-item { flex-wrap: wrap; row-gap: 8px; }
+  .cb .lesson-title-text { flex: 1 1 auto; min-width: 0; }
+  .cb .lesson-meta { flex-wrap: wrap; row-gap: 6px; }
+  .cb .lesson-actions { flex-wrap: wrap; margin-inline-start: auto; }
+  .cb .lesson-actions .btn { max-width: 100%; }
+  .cb .section-header { flex-wrap: wrap; row-gap: 8px; }
+  .cb .section-header-title { flex: 1 1 100%; order: -1; }
+  .cb .form-row { grid-template-columns: 1fr; }
+  .cb .section-actions .btn span { display: none; }
+  .cb .lesson-nav { padding: 10px 14px; }
+  .cb .nav-center { display: none; }
 }
 </style>
-</head>
-<body>
+{% endblock %}
 
-<!-- Topbar -->
-<header class="topbar">
-  <a href="/" class="topbar-logo">Eduvia</a>
-  <div class="topbar-sep"></div>
-  <div class="topbar-breadcrumb">
-    <a href="{% url 'courses:instructor_dashboard' %}">Dashboard</a>
-    <span class="sep">›</span>
+{% block content %}
+<div class="cb">
+
+<!-- In-content bar -->
+<div class="cb-bar">
+  <nav class="cb-breadcrumb" aria-label="{% trans 'Breadcrumb' %}">
+    <a href="{% url 'courses:instructor_dashboard' %}">{% trans 'Dashboard' %}</a>
+    <i class="fas fa-chevron-right sep cb-flip"></i>
     <span>{{ course.title|truncatechars:40 }}</span>
-    <span class="sep">›</span>
-    <span class="current">Curriculum</span>
-  </div>
-  <div class="topbar-actions">
-    <button class="ctrl-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">
-      <i class="fas fa-moon" id="theme-icon"></i>
-    </button>
+    <i class="fas fa-chevron-right sep cb-flip"></i>
+    <span class="current">{% trans 'Curriculum' %}</span>
+  </nav>
+  <div class="cb-actions">
     <a href="{% url 'courses:course_curriculum' course_id=course.id course_slug=course_slug %}"
        class="tb-btn tb-btn-ghost" target="_blank">
-      <i class="fas fa-eye"></i> Preview
+      <i class="fas fa-eye"></i> {% trans 'Preview' %}
     </a>
     <a href="{% url 'courses:instructor_dashboard' %}" class="tb-btn tb-btn-ghost">
-      <i class="fas fa-arrow-left"></i> Back
+      <i class="fas fa-arrow-left cb-flip"></i> {% trans 'Back' %}
     </a>
   </div>
-</header>
+</div>
 
 <div class="page-wrap">
   <div class="page-header">
-    <h1><i class="fas fa-list-ul"></i> Course Curriculum</h1>
-    <p>Build your course sections and lessons. Add tasks to each lesson. Drag to reorder.</p>
+    <h1><i class="fas fa-list-ul"></i> {% trans 'Course Curriculum' %}</h1>
+    <p>{% trans 'Build your course sections and lessons. Add tasks to each lesson. Drag to reorder.' %}</p>
   </div>
 
   <div id="sections-container">
@@ -577,13 +463,13 @@ select.form-control {
         <div class="section-header-title">
           <span class="section-title-text">{{ section.title }}</span>
         </div>
-        <span class="section-meta">{{ section.lessons.count }} lesson{{ section.lessons.count|pluralize }}</span>
+        <span class="section-meta">{% blocktrans count counter=section.lessons.count %}{{ counter }} lesson{% plural %}{{ counter }} lessons{% endblocktrans %}</span>
         <div class="section-actions" onclick="event.stopPropagation()">
-          <button class="btn btn-ghost btn-sm btn-icon" title="Edit Section"
+          <button class="btn btn-ghost btn-sm btn-icon" title="{% trans 'Edit Section' %}"
             onclick="openEditSection({{ section.id }}, '{{ section.title|escapejs }}')">
             <i class="fas fa-pen"></i>
           </button>
-          <button class="btn btn-danger btn-sm btn-icon" title="Delete Section"
+          <button class="btn btn-danger btn-sm btn-icon" title="{% trans 'Delete Section' %}"
             onclick="deleteSection({{ section.id }})">
             <i class="fas fa-trash"></i>
           </button>
@@ -592,9 +478,9 @@ select.form-control {
 
       <div class="inline-edit-form" id="edit-section-{{ section.id }}">
         <input type="text" id="edit-section-input-{{ section.id }}"
-               placeholder="Section title…" value="{{ section.title|escapejs }}">
-        <button class="btn btn-primary btn-sm" onclick="saveSection({{ section.id }})">Save</button>
-        <button class="btn btn-ghost btn-sm" onclick="cancelEditSection({{ section.id }})">Cancel</button>
+               placeholder="{% trans 'Section title…' %}" value="{{ section.title|escapejs }}">
+        <button class="btn btn-primary btn-sm" onclick="saveSection({{ section.id }})">{% trans 'Save' %}</button>
+        <button class="btn btn-ghost btn-sm" onclick="cancelEditSection({{ section.id }})">{% trans 'Cancel' %}</button>
       </div>
 
       <ul class="lesson-list" id="lessons-{{ section.id }}" data-section-id="{{ section.id }}">
@@ -606,17 +492,17 @@ select.form-control {
           </div>
           <div class="lesson-title-text">{{ lesson.title }}</div>
           <div class="lesson-meta">
-            <span class="badge badge-type">{{ lesson.get_type_label }}</span>
-            {% if lesson.is_preview %}<span class="badge badge-preview">Preview</span>{% endif %}
+            <span class="badge badge-type">{% if lesson.lesson_type == 'video' %}{% trans 'Video' %}{% elif lesson.lesson_type == 'text' %}{% trans 'Text' %}{% elif lesson.lesson_type == 'article' %}{% trans 'Article' %}{% else %}{% trans 'Lesson' %}{% endif %}</span>
+            {% if lesson.is_preview %}<span class="badge badge-preview">{% trans 'Preview' %}</span>{% endif %}
             {% if lesson.lesson_type == 'video' and lesson.video_duration %}
-              <span class="badge-dur">{{ lesson.get_duration_display }}</span>
+              <span class="badge-dur">{{ lesson.video_duration|floatformat:"0" }} {% trans 'min' %}</span>
             {% endif %}
             {% if lesson.task %}
-              <span class="badge badge-task"><i class="fas fa-tasks"></i> Task</span>
+              <span class="badge badge-task"><i class="fas fa-tasks"></i> {% trans 'Task' %}</span>
             {% endif %}
           </div>
           <div class="lesson-actions">
-            <button class="btn btn-ghost btn-sm btn-icon" title="Edit Lesson"
+            <button class="btn btn-ghost btn-sm btn-icon" title="{% trans 'Edit Lesson' %}"
               onclick="openEditLesson(
                 {{ section.id }}, {{ lesson.id }},
                 '{{ lesson.title|escapejs }}',
@@ -629,21 +515,21 @@ select.form-control {
               <i class="fas fa-pen"></i>
             </button>
             {% if lesson.task %}
-            <button class="btn btn-violet btn-sm btn-icon" title="Edit Task"
+            <button class="btn btn-violet btn-sm btn-icon" title="{% trans 'Edit Task' %}"
               onclick="openTaskModal({{ section.id }}, {{ lesson.id }}, 'edit')">
               <i class="fas fa-tasks"></i>
             </button>
-            <button class="btn btn-gold btn-sm btn-icon" title="Delete Task"
+            <button class="btn btn-gold btn-sm btn-icon" title="{% trans 'Delete Task' %}"
               onclick="deleteTask({{ section.id }}, {{ lesson.id }})">
               <i class="fas fa-times"></i>
             </button>
             {% else %}
-            <button class="btn btn-violet btn-sm" title="Add Task"
+            <button class="btn btn-ghost btn-sm" title="{% trans 'Add Task' %}"
               onclick="openTaskModal({{ section.id }}, {{ lesson.id }}, 'create')">
-              <i class="fas fa-plus"></i> Task
+              <i class="fas fa-plus"></i> {% trans 'Task' %}
             </button>
             {% endif %}
-            <button class="btn btn-danger btn-sm btn-icon" title="Delete Lesson"
+            <button class="btn btn-danger btn-sm btn-icon" title="{% trans 'Delete Lesson' %}"
               onclick="deleteLesson({{ section.id }}, {{ lesson.id }})">
               <i class="fas fa-trash"></i>
             </button>
@@ -653,15 +539,15 @@ select.form-control {
       </ul>
 
       <div class="add-lesson-bar">
-        <span class="add-lesson-bar-label">Add:</span>
+        <span class="add-lesson-bar-label">{% trans 'Add:' %}</span>
         <button class="btn btn-sky btn-sm" onclick="openAddLesson({{ section.id }}, 'video')">
-          <i class="fas fa-play-circle"></i> Video
+          <i class="fas fa-play-circle"></i> {% trans 'Video' %}
         </button>
         <button class="btn btn-violet btn-sm" onclick="openAddLesson({{ section.id }}, 'text')">
-          <i class="fas fa-file-alt"></i> Text
+          <i class="fas fa-file-alt"></i> {% trans 'Text' %}
         </button>
         <button class="btn btn-gold btn-sm" onclick="openAddLesson({{ section.id }}, 'article')">
-          <i class="fas fa-newspaper"></i> Article
+          <i class="fas fa-newspaper"></i> {% trans 'Article' %}
         </button>
       </div>
     </div>
@@ -669,90 +555,90 @@ select.form-control {
   </div>
 
   <div class="add-section-bar" id="add-section-bar" onclick="openAddSection()">
-    <i class="fas fa-plus-circle"></i> Add New Section
+    <i class="fas fa-plus-circle"></i> {% trans 'Add New Section' %}
   </div>
 </div>
 
 <!-- Toast Container -->
 <div class="toast-container" id="toast-container"></div>
 
-<!-- ═══ MODAL: Section ═══════════════════════════════════════════════ -->
+<!-- MODAL: Section -->
 <div class="modal-overlay" id="section-modal">
   <div class="modal-box">
     <div class="modal-header">
-      <h2><i class="fas fa-folder-plus"></i> <span id="section-modal-title">Add Section</span></h2>
+      <h2><i class="fas fa-folder-plus"></i> <span id="section-modal-title">{% trans 'Add Section' %}</span></h2>
       <button class="modal-close" onclick="closeModal('section-modal')">×</button>
     </div>
     <div class="modal-body">
       <div class="form-group">
-        <label>Section Title *</label>
+        <label>{% trans 'Section Title *' %}</label>
         <input type="text" id="section-title-input" class="form-control"
-               placeholder="e.g. Introduction to the Course"
+               placeholder="{% trans 'e.g. Introduction to the Course' %}"
                onkeydown="if(event.key==='Enter') document.getElementById('section-modal-save').click()">
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('section-modal')">Cancel</button>
+      <button class="btn btn-ghost" onclick="closeModal('section-modal')">{% trans 'Cancel' %}</button>
       <button class="btn btn-primary" id="section-modal-save" onclick="saveNewSection()">
-        <i class="fas fa-plus"></i> Add Section
+        <i class="fas fa-plus"></i> {% trans 'Add Section' %}
       </button>
     </div>
   </div>
 </div>
 
-<!-- ═══ MODAL: Lesson ════════════════════════════════════════════════ -->
+<!-- MODAL: Lesson -->
 <div class="modal-overlay" id="lesson-modal">
   <div class="modal-box" style="max-width:620px;">
     <div class="modal-header">
-      <h2><i class="fas fa-book-open"></i> <span id="lesson-modal-title">Add Lesson</span></h2>
+      <h2><i class="fas fa-book-open"></i> <span id="lesson-modal-title">{% trans 'Add Lesson' %}</span></h2>
       <button class="modal-close" onclick="closeModal('lesson-modal')">×</button>
     </div>
     <div class="modal-body">
 
       <div class="form-group">
-        <label>Lesson Type</label>
+        <label>{% trans 'Lesson Type' %}</label>
         <div class="type-tabs">
           <div class="type-tab active" data-type="video" onclick="switchType('video')">
-            <i class="fas fa-play-circle" style="color:var(--sky-400)"></i> Video
+            <i class="fas fa-play-circle" style="color:var(--sky-400)"></i> {% trans 'Video' %}
           </div>
           <div class="type-tab" data-type="text" onclick="switchType('text')">
-            <i class="fas fa-file-alt" style="color:var(--violet-400)"></i> Text
+            <i class="fas fa-file-alt" style="color:var(--violet-400)"></i> {% trans 'Text' %}
           </div>
           <div class="type-tab" data-type="article" onclick="switchType('article')">
-            <i class="fas fa-newspaper" style="color:var(--gold-400)"></i> Article
+            <i class="fas fa-newspaper" style="color:var(--gold-400)"></i> {% trans 'Article' %}
           </div>
         </div>
         <input type="hidden" id="lesson-type-hidden" value="video">
       </div>
 
       <div id="existing-video-picker" class="video-picker-section" style="display:none;">
-        <h4><i class="fas fa-film"></i> Use an existing course video</h4>
+        <h4><i class="fas fa-film"></i> {% trans 'Use an existing course video' %}</h4>
         <select class="form-control" id="existing-video-select" onchange="onExistingVideoSelected()">
-          <option value="">— Select a video —</option>
+          <option value="">{% trans '— Select a video —' %}</option>
         </select>
-        <p style="font-size:11px;color:var(--text-muted);margin-top:6px;">Selecting a video will auto-fill title, URL and duration.</p>
-        <div class="divider-or">OR</div>
+        <p style="font-size:11px;color:var(--text-muted);margin-top:6px;">{% trans 'Selecting a video will auto-fill title, URL and duration.' %}</p>
+        <div class="divider-or">{% trans 'OR' %}</div>
       </div>
 
       <div class="form-group">
-        <label>Lesson Title *</label>
-        <input type="text" id="lesson-title-input" class="form-control" placeholder="e.g. Introduction to Variables">
+        <label>{% trans 'Lesson Title *' %}</label>
+        <input type="text" id="lesson-title-input" class="form-control" placeholder="{% trans 'e.g. Introduction to Variables' %}">
       </div>
 
       <div class="field-group active" id="field-video">
         <div class="form-group">
-          <label>Video URL *</label>
+          <label>{% trans 'Video URL *' %}</label>
           <input type="url" id="lesson-video-url" class="form-control" placeholder="https://…">
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Duration (minutes)</label>
-            <input type="number" id="lesson-duration" class="form-control" placeholder="e.g. 10.5" step="0.1" min="0">
+            <label>{% trans 'Duration (minutes)' %}</label>
+            <input type="number" id="lesson-duration" class="form-control" placeholder="{% trans 'e.g. 10.5' %}" step="0.1" min="0">
           </div>
           <div class="form-group" style="display:flex;align-items:flex-end;padding-bottom:4px;">
             <label class="check-label">
               <input type="checkbox" id="lesson-is-preview">
-              Free Preview
+              {% trans 'Free Preview' %}
             </label>
           </div>
         </div>
@@ -760,12 +646,12 @@ select.form-control {
 
       <div class="field-group" id="field-text">
         <div class="form-group">
-          <label>Content *</label>
+          <label>{% trans 'Content *' %}</label>
           <div class="rich-editor-wrap">
             <div class="rich-editor-toolbar">
               <button type="button" onclick="execCmd('bold')"><b>B</b></button>
               <button type="button" onclick="execCmd('italic')"><i>I</i></button>
-              <button type="button" onclick="execCmd('underline')"><u>U</u></button>
+              <button type="button" onclick="execCmd('underline')">U</button>
               <button type="button" onclick="execCmd('insertOrderedList')"><i class="fas fa-list-ol"></i></button>
               <button type="button" onclick="execCmd('insertUnorderedList')"><i class="fas fa-list-ul"></i></button>
               <button type="button" onclick="insertHeading()"><i class="fas fa-heading"></i></button>
@@ -773,50 +659,50 @@ select.form-control {
               <button type="button" onclick="insertLink()"><i class="fas fa-link"></i></button>
             </div>
             <div id="lesson-content-editor" contenteditable="true" spellcheck="false"
-                 data-placeholder="Write your lesson content here…"></div>
+                 data-placeholder="{% trans 'Write your lesson content here…' %}"></div>
           </div>
         </div>
       </div>
 
       <div class="form-group">
-        <label>Description <span style="font-weight:400;text-transform:none;letter-spacing:0;">(optional)</span></label>
+        <label>{% trans 'Description' %} <span style="font-weight:400;text-transform:none;letter-spacing:0;">{% trans '(optional)' %}</span></label>
         <textarea id="lesson-description" class="form-control textarea" rows="2"
-          placeholder="Brief description…"></textarea>
+          placeholder="{% trans 'Brief description…' %}"></textarea>
       </div>
       <input type="hidden" id="existing-video-id" value="">
     </div>
     <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('lesson-modal')">Cancel</button>
+      <button class="btn btn-ghost" onclick="closeModal('lesson-modal')">{% trans 'Cancel' %}</button>
       <button class="btn btn-primary" id="lesson-modal-save" onclick="saveLesson()">
-        <i class="fas fa-plus"></i> Add Lesson
+        <i class="fas fa-plus"></i> {% trans 'Add Lesson' %}
       </button>
     </div>
   </div>
 </div>
 
-<!-- ═══ MODAL: Task ══════════════════════════════════════════════════ -->
+<!-- MODAL: Task -->
 <div class="modal-overlay" id="task-modal">
   <div class="modal-box wide">
     <div class="modal-header">
-      <h2><i class="fas fa-tasks"></i> <span id="task-modal-title">Add Task</span></h2>
+      <h2><i class="fas fa-tasks"></i> <span id="task-modal-title">{% trans 'Add Task' %}</span></h2>
       <button class="modal-close" onclick="closeModal('task-modal')">×</button>
     </div>
     <div class="modal-body">
 
       <div class="form-group">
-        <label>Task Type</label>
+        <label>{% trans 'Task Type' %}</label>
         <div class="type-tabs">
           <div class="task-type-tab active" data-type="mcq" onclick="switchTaskType('mcq')">
-            <i class="fas fa-list-ul"></i> MCQ
+            <i class="fas fa-list-ul"></i> {% trans 'MCQ' %}
           </div>
           <div class="task-type-tab" data-type="essay" onclick="switchTaskType('essay')">
-            <i class="fas fa-pen-nib"></i> Essay
+            <i class="fas fa-pen-nib"></i> {% trans 'Essay' %}
           </div>
           <div class="task-type-tab" data-type="file_upload" onclick="switchTaskType('file_upload')">
-            <i class="fas fa-file-upload"></i> File Upload
+            <i class="fas fa-file-upload"></i> {% trans 'File Upload' %}
           </div>
           <div class="task-type-tab" data-type="external_link" onclick="switchTaskType('external_link')">
-            <i class="fas fa-external-link-alt"></i> External Link
+            <i class="fas fa-external-link-alt"></i> {% trans 'External Link' %}
           </div>
         </div>
         <input type="hidden" id="task-type-hidden" value="mcq">
@@ -824,32 +710,32 @@ select.form-control {
 
       <div class="form-row">
         <div class="form-group">
-          <label>Task Title *</label>
-          <input type="text" id="task-title-input" class="form-control" placeholder="e.g. Chapter Quiz">
+          <label>{% trans 'Task Title *' %}</label>
+          <input type="text" id="task-title-input" class="form-control" placeholder="{% trans 'e.g. Chapter Quiz' %}">
         </div>
         <div class="form-group">
-          <label>Passing Score % (0–100)</label>
+          <label>{% trans 'Passing score (0–100)' %}</label>
           <input type="number" id="task-passing-input" class="form-control" value="70" min="0" max="100">
         </div>
       </div>
 
       <div class="form-group">
-        <label>Description <span style="font-weight:400;text-transform:none;letter-spacing:0;">(optional)</span></label>
-        <input type="text" id="task-desc-input" class="form-control" placeholder="Brief task description…">
+        <label>{% trans 'Description' %} <span style="font-weight:400;text-transform:none;letter-spacing:0;">{% trans '(optional)' %}</span></label>
+        <input type="text" id="task-desc-input" class="form-control" placeholder="{% trans 'Brief task description…' %}">
       </div>
 
       <!-- MCQ -->
       <div class="task-field-group" id="task-field-mcq" style="display:block;">
         <div class="form-group">
-          <label>Questions</label>
+          <label>{% trans 'Questions' %}</label>
           <div class="mcq-builder-wrap" id="mcq-questions-container">
             <div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px;">
               <i class="fas fa-plus-circle" style="font-size:28px;display:block;margin-bottom:8px;opacity:.3;color:var(--accent);"></i>
-              No questions yet. Click "Add Question" to start.
+              {% trans 'No questions yet. Click "Add Question" to start.' %}
             </div>
           </div>
           <button type="button" class="btn btn-ghost btn-sm" onclick="addMCQQuestion()" style="margin-top:8px;">
-            <i class="fas fa-plus"></i> Add Question
+            <i class="fas fa-plus"></i> {% trans 'Add Question' %}
           </button>
         </div>
       </div>
@@ -857,9 +743,9 @@ select.form-control {
       <!-- Essay -->
       <div class="task-field-group" id="task-field-essay">
         <div class="form-group">
-          <label>Essay Questions (one per line)</label>
+          <label>{% trans 'Essay Questions (one per line)' %}</label>
           <textarea id="task-essay-q-input" class="form-control textarea" rows="5"
-            placeholder="e.g.&#10;Explain the concept of OOP.&#10;What are the 4 pillars of OOP?"></textarea>
+            placeholder="{% trans 'e.g. Explain the concept of OOP.' %}"></textarea>
         </div>
       </div>
 
@@ -867,49 +753,115 @@ select.form-control {
       <div class="task-field-group" id="task-field-file_upload">
         <div class="info-panel">
           <i class="fas fa-info-circle"></i>
-          <span>Students will upload a file (PDF, DOCX, ZIP, or image) as their task submission. The task is auto-passed upon file upload.</span>
+          <span>{% trans 'Students will upload a file (PDF, DOCX, ZIP, or image) as their task submission. The task is auto-passed upon file upload.' %}</span>
         </div>
       </div>
 
       <!-- External Link -->
       <div class="task-field-group" id="task-field-external_link">
         <div class="form-group">
-          <label>External URL *</label>
+          <label>{% trans 'External URL ' %}</label>
           <input type="url" id="task-ext-url-input" class="form-control"
-                 placeholder="https://forms.google.com/… or any external resource">
+                 placeholder="{% trans 'https://forms.google.com/… or any external resource' %}">
           <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">
-            Students must visit this link and confirm completion to pass the task.
+            {% trans 'Students must visit this link and confirm completion to pass the task.' %}
           </p>
         </div>
       </div>
 
     </div>
     <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('task-modal')">Cancel</button>
+      <button class="btn btn-ghost" onclick="closeModal('task-modal')">{% trans 'Cancel' %}</button>
       <button class="btn btn-violet" id="task-modal-save" onclick="saveTask()" style="background:var(--accent);color:#fff;border:none;">
-        <i class="fas fa-plus"></i> Add Task
+        <i class="fas fa-plus"></i> {% trans 'Add Task' %}
       </button>
     </div>
   </div>
 </div>
 
-<!-- Bottom Nav Bar -->
-<nav class="lesson-nav">
-  <a href="{% url 'courses:instructor_dashboard' %}" class="nav-btn">
-    <i class="fas fa-arrow-left"></i> Dashboard
-  </a>
-  <div class="nav-center">
-    <i class="fas fa-book" style="color:var(--accent);font-size:13px;"></i>
-    <span class="course-name">{{ course.title }}</span>
-  </div>
-  <a href="{% url 'courses:course_curriculum' course_id=course.id course_slug=course_slug %}"
-     class="nav-btn primary" target="_blank">
-    <i class="fas fa-eye"></i> Preview
-  </a>
-</nav>
+</div>
+{% endblock %}
 
+{% block extra_js %}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script id="cb-i18n" type="application/json">
+{
+  "addSectionTitle": "{% trans 'Add New Section'|escapejs %}",
+  "addSectionBtn": "{% trans 'Add Section'|escapejs %}",
+  "sectionTitleRequired": "{% trans 'Section title required.'|escapejs %}",
+  "sectionAdded": "{% trans 'Section added!'|escapejs %}",
+  "titleRequired": "{% trans 'Title required.'|escapejs %}",
+  "sectionUpdated": "{% trans 'Section updated!'|escapejs %}",
+  "confirmDeleteSection": "{% trans 'Delete this section and ALL its lessons?'|escapejs %}",
+  "sectionDeleted": "{% trans 'Section deleted.'|escapejs %}",
+  "addLessonTitle": "{% trans 'Add Lesson'|escapejs %}",
+  "addLessonBtn": "{% trans 'Add Lesson'|escapejs %}",
+  "editLessonTitle": "{% trans 'Edit Lesson'|escapejs %}",
+  "saveChanges": "{% trans 'Save Changes'|escapejs %}",
+  "lessonTitleRequired": "{% trans 'Lesson title required.'|escapejs %}",
+  "videoUrlRequired": "{% trans 'Video URL required.'|escapejs %}",
+  "contentRequired": "{% trans 'Content required.'|escapejs %}",
+  "lessonAdded": "{% trans 'Lesson added!'|escapejs %}",
+  "lessonUpdated": "{% trans 'Lesson updated!'|escapejs %}",
+  "confirmDeleteLesson": "{% trans 'Delete this lesson?'|escapejs %}",
+  "lessonDeleted": "{% trans 'Lesson deleted.'|escapejs %}",
+  "taskLoadFailed": "{% trans 'Could not load task.'|escapejs %}",
+  "taskTitleRequired": "{% trans 'Task title required.'|escapejs %}",
+  "addOneQuestion": "{% trans 'Add at least one question.'|escapejs %}",
+  "externalUrlRequired": "{% trans 'External URL required.'|escapejs %}",
+  "confirmDeleteTask": "{% trans 'Delete this task?'|escapejs %}",
+  "taskDeleted": "{% trans 'Task deleted.'|escapejs %}",
+  "reorderFailed": "{% trans 'Reorder failed.'|escapejs %}",
+  "noQuestions": "{% trans 'No questions yet. Click "Add Question" to start.'|escapejs %}",
+  "addTaskTitle": "{% trans 'Add Task'|escapejs %}",
+  "addTaskBtn": "{% trans 'Add Task'|escapejs %}",
+  "editTaskTitle": "{% trans 'Edit Task'|escapejs %}",
+  "netError": "{% trans 'Network error'|escapejs %}",
+  "httpError": "{% trans 'HTTP %n%'|escapejs %}",
+  "nonJson": "{% trans 'Non-JSON (%n%)'|escapejs %}",
+  "saving": "{% trans 'Saving…'|escapejs %}",
+  "failed": "{% trans 'Failed.'|escapejs %}",
+  "markCorrect": "{% trans 'Mark correct'|escapejs %}",
+  "deleteLabel": "{% trans 'Delete'|escapejs %}",
+  "deleteTaskLabel": "{% trans 'Delete Task'|escapejs %}",
+  "preview": "{% trans 'Preview'|escapejs %}",
+  "task": "{% trans 'Task'|escapejs %}",
+  "min": "{% trans 'min'|escapejs %}",
+  "videoOption": "{% trans '(%n% min)'|escapejs %}",
+  "enterUrl": "{% trans 'Enter URL:'|escapejs %}",
+  "codeHere": "{% trans 'code here'|escapejs %}",
+  "taskAdded": "{% trans 'Task added!'|escapejs %}",
+  "taskUpdated": "{% trans 'Task updated!'|escapejs %}",
+  "qTextRequired": "{% trans 'Q%n%: text required.'|escapejs %}",
+  "qMarkCorrect": "{% trans 'Q%n%: mark correct answer.'|escapejs %}",
+  "qNeedOptions": "{% trans 'Q%n%: need at least 2 options.'|escapejs %}",
+  "questionN": "{% trans 'Question %n%'|escapejs %}",
+  "questionText": "{% trans 'Question text *'|escapejs %}",
+  "enterQuestion": "{% trans 'Enter question…'|escapejs %}",
+  "optionsLabel": "{% trans '${T.optionsLabel}'|escapejs %}",
+  "optionN": "{% trans 'Option %n%'|escapejs %}",
+  "video": "{% trans 'Video'|escapejs %}",
+  "text": "{% trans 'Text'|escapejs %}",
+  "article": "{% trans 'Article'|escapejs %}",
+  "lessonLabel": "{% trans 'Lesson'|escapejs %}",
+  "plural": {
+    "zero": "{% trans 'Arabic lesson count: zero'|escapejs %}",
+    "one": "{% trans 'Arabic lesson count: one'|escapejs %}",
+    "two": "{% trans 'Arabic lesson count: two'|escapejs %}",
+    "few": "{% trans 'Arabic lesson count: few'|escapejs %}",
+    "many": "{% trans 'Arabic lesson count: many'|escapejs %}",
+    "other": "{% trans 'Arabic lesson count: other'|escapejs %}"
+  }
+}
+</script>
 <script>
+const T = JSON.parse(document.getElementById('cb-i18n').textContent);
+const fmt = (s, v) => String(s).replace(/%n%/g, v);
+function lessonCount(n) {
+  if (document.documentElement.lang !== 'ar') return n === 1 ? '1 lesson' : n + ' lessons';
+  const form = T.plural[new Intl.PluralRules('ar').select(n)] || T.plural.other;
+  return fmt(form, n);
+}
 const COURSE_ID = {{ course.id }};
 const CSRF      = '{{ csrf_token }}';
 
@@ -924,17 +876,6 @@ let taskLessonId    = null;
 let currentTaskType = 'mcq';
 let mcqQuestions    = [];
 
-/* ── Theme ── */
-function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  document.getElementById('theme-icon').className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
-  localStorage.setItem('theme', theme);
-}
-function toggleTheme() {
-  const cur = document.documentElement.getAttribute('data-theme');
-  applyTheme(cur === 'dark' ? 'light' : 'dark');
-}
-
 /* ── API ── */
 async function api(url, body = null, method = 'POST') {
   try {
@@ -945,12 +886,12 @@ async function api(url, body = null, method = 'POST') {
     if (body !== null) opts.body = JSON.stringify(body);
     const response = await fetch(url, opts);
     let data;
-    try { data = await response.json(); } catch { throw new Error(`Non-JSON (${response.status})`); }
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    try { data = await response.json(); } catch { throw new Error(fmt(T.nonJson, response.status)); }
+    if (!response.ok) throw new Error(data.error || fmt(T.httpError, response.status));
     return data;
   } catch (err) {
     console.error('[api]', err);
-    return { ok: false, error: err.message || 'Network error' };
+    return { ok: false, error: err.message || T.netError };
   }
 }
 
@@ -959,7 +900,10 @@ function toast(msg, type = 'success') {
   const el = document.createElement('div');
   el.className = `toast ${type}`;
   const icons = { success:'fa-check-circle', error:'fa-exclamation-circle', warning:'fa-exclamation-triangle' };
-  el.innerHTML = `<i class="fas ${icons[type]||'fa-info-circle'}"></i> ${msg}`;
+  const icon = document.createElement('i');
+  icon.className = `fas ${icons[type]||'fa-info-circle'}`;
+  el.appendChild(icon);
+  el.appendChild(document.createTextNode(' ' + msg));
   document.getElementById('toast-container').appendChild(el);
   setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),400); }, 3500);
 }
@@ -976,7 +920,7 @@ document.addEventListener('keydown', e => {
 
 /* ── Button loading ── */
 function setLoading(btn, on) {
-  if(on) { btn.classList.add('btn-loading'); btn._orig=btn.innerHTML; btn.innerHTML='Saving…'; }
+  if(on) { btn.classList.add('btn-loading'); btn._orig=btn.innerHTML; btn.innerHTML=T.saving; }
   else   { btn.classList.remove('btn-loading'); if(btn._orig) btn.innerHTML=btn._orig; }
 }
 
@@ -994,25 +938,25 @@ function toggleSection(header) {
 
 /* ── Section CRUD ── */
 function openAddSection() {
-  document.getElementById('section-modal-title').textContent='Add New Section';
+  document.getElementById('section-modal-title').textContent=T.addSectionTitle;
   document.getElementById('section-title-input').value='';
   const btn=document.getElementById('section-modal-save');
-  btn.innerHTML='<i class="fas fa-plus"></i> Add Section';
+  btn.innerHTML='<i class="fas fa-plus"></i> '+T.addSectionBtn;
   btn.onclick=saveNewSection;
   openModal('section-modal');
   setTimeout(()=>document.getElementById('section-title-input').focus(),80);
 }
 async function saveNewSection() {
   const title=document.getElementById('section-title-input').value.trim();
-  if(!title){toast('Section title required.','error');return;}
+  if(!title){toast(T.sectionTitleRequired,'error');return;}
   const btn=document.getElementById('section-modal-save');
   setLoading(btn,true);
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/create/`,{title});
   setLoading(btn,false);
-  if(!res.ok){toast(res.error||'Failed.','error');return;}
+  if(!res.ok){toast(res.error||T.failed,'error');return;}
   closeModal('section-modal');
   renderNewSection(res.section);
-  toast('Section added!');
+  toast(T.sectionAdded);
 }
 function openEditSection(id,title) {
   const form=document.getElementById(`edit-section-${id}`);
@@ -1024,20 +968,20 @@ function cancelEditSection(id){document.getElementById(`edit-section-${id}`)?.cl
 async function saveSection(id) {
   const inp=document.getElementById(`edit-section-input-${id}`);
   const title=inp?inp.value.trim():'';
-  if(!title){toast('Title required.','error');return;}
+  if(!title){toast(T.titleRequired,'error');return;}
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${id}/update/`,{title});
-  if(!res.ok){toast(res.error||'Failed.','error');return;}
+  if(!res.ok){toast(res.error||T.failed,'error');return;}
   document.querySelector(`[data-section-id="${id}"] .section-title-text`).textContent=title;
   cancelEditSection(id);
-  toast('Section updated!');
+  toast(T.sectionUpdated);
 }
 async function deleteSection(id) {
-  if(!confirm('Delete this section and ALL its lessons?'))return;
+  if(!confirm(T.confirmDeleteSection))return;
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${id}/delete/`);
-  if(!res.ok){toast(res.error||'Failed.','error');return;}
+  if(!res.ok){toast(res.error||T.failed,'error');return;}
   const card=document.querySelector(`[data-section-id="${id}"]`);
   if(card){card.style.opacity='0';card.style.transition='opacity .3s';setTimeout(()=>card.remove(),300);}
-  toast('Section deleted.','warning');
+  toast(T.sectionDeleted,'warning');
 }
 
 /* ── Legacy videos ── */
@@ -1076,9 +1020,9 @@ function onExistingVideoSelected() {
 /* ── Lesson CRUD ── */
 async function openAddLesson(sectionId,type='video') {
   lessonModalMode='add'; lessonSectionId=sectionId; lessonEditId=null;
-  document.getElementById('lesson-modal-title').textContent='Add Lesson';
+  document.getElementById('lesson-modal-title').textContent=T.addLessonTitle;
   const btn=document.getElementById('lesson-modal-save');
-  btn.innerHTML='<i class="fas fa-plus"></i> Add Lesson'; btn.onclick=saveLesson;
+  btn.innerHTML='<i class="fas fa-plus"></i> '+T.addLessonBtn; btn.onclick=saveLesson;
   clearLessonForm(); switchType(type);
   const picker=document.getElementById('existing-video-picker');
   if(type==='video'){picker.style.display='';const vids=await fetchLegacyVideos();populateVideoDropdown(vids);}
@@ -1088,9 +1032,9 @@ async function openAddLesson(sectionId,type='video') {
 }
 function openEditLesson(sId,lId,title,type,videoUrl,duration,isPreview,desc,content) {
   lessonModalMode='edit'; lessonSectionId=sId; lessonEditId=lId;
-  document.getElementById('lesson-modal-title').textContent='Edit Lesson';
+  document.getElementById('lesson-modal-title').textContent=T.editLessonTitle;
   const btn=document.getElementById('lesson-modal-save');
-  btn.innerHTML='<i class="fas fa-save"></i> Save Changes'; btn.onclick=saveLesson;
+  btn.innerHTML='<i class="fas fa-save"></i> '+T.saveChanges; btn.onclick=saveLesson;
   document.getElementById('lesson-title-input').value=title;
   document.getElementById('lesson-video-url').value=videoUrl;
   document.getElementById('lesson-duration').value=duration||'';
@@ -1131,9 +1075,9 @@ async function saveLesson() {
   const description=document.getElementById('lesson-description').value.trim();
   const content=document.getElementById('lesson-content-editor').innerHTML.trim();
   const existing_video=document.getElementById('existing-video-id').value;
-  if(!title){toast('Lesson title required.','error');return;}
-  if(type==='video'&&!video_url&&!existing_video){toast('Video URL required.','error');return;}
-  if(type!=='video'&&!content){toast('Content required.','error');return;}
+  if(!title){toast(T.lessonTitleRequired,'error');return;}
+  if(type==='video'&&!video_url&&!existing_video){toast(T.videoUrlRequired,'error');return;}
+  if(type!=='video'&&!content){toast(T.contentRequired,'error');return;}
   const btn=document.getElementById('lesson-modal-save');
   setLoading(btn,true);
   const body={title,lesson_type:type,video_url,video_duration:duration,is_preview,description,content};
@@ -1141,74 +1085,108 @@ async function saveLesson() {
   let res;
   if(lessonModalMode==='add'){
     res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${lessonSectionId}/lesson/create/`,body);
-    if(res.ok){appendLessonItem(lessonSectionId,res.lesson);updateSectionMeta(lessonSectionId);toast('Lesson added!');}
+    if(res.ok){appendLessonItem(lessonSectionId,res.lesson);updateSectionMeta(lessonSectionId);toast(T.lessonAdded);}
   } else {
     res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${lessonSectionId}/lesson/${lessonEditId}/update/`,body);
-    if(res.ok){updateLessonItem(lessonEditId,res.lesson);toast('Lesson updated!');}
+    if(res.ok){updateLessonItem(lessonEditId,res.lesson);toast(T.lessonUpdated);}
   }
   setLoading(btn,false);
-  if(!res.ok){toast(res.error||'Failed.','error');return;}
+  if(!res.ok){toast(res.error||T.failed,'error');return;}
   closeModal('lesson-modal');
 }
 async function deleteLesson(sId,lId) {
-  if(!confirm('Delete this lesson?'))return;
+  if(!confirm(T.confirmDeleteLesson))return;
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${sId}/lesson/${lId}/delete/`);
-  if(!res.ok){toast(res.error||'Failed.','error');return;}
+  if(!res.ok){toast(res.error||T.failed,'error');return;}
   const li=document.querySelector(`[data-lesson-id="${lId}"]`);
   if(li){li.style.opacity='0';li.style.transition='opacity .3s';setTimeout(()=>{li.remove();updateSectionMeta(sId);},300);}
-  toast('Lesson deleted.','warning');
+  toast(T.lessonDeleted,'warning');
 }
 
 /* ── Render helpers ── */
 const TYPE_ICONS={video:'fas fa-play-circle',text:'fas fa-file-alt',article:'fas fa-newspaper'};
-const TYPE_LABELS={video:'Video',text:'Text',article:'Article'};
+const TYPE_LABELS={video:T.video,text:T.text,article:T.article};
 const TYPE_COLORS={video:'var(--sky-400)',text:'var(--violet-400)',article:'var(--gold-400)'};
 function esc(s){return(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")}
 function escBt(s){return(s||'').replace(/`/g,'\\`').replace(/\\/g,'\\\\')}
 
-function lessonItemHTML(l,sId) {
-  const dur=(l.lesson_type==='video'&&l.video_duration)?`<span class="badge-dur">${l.duration_display||l.video_duration+'m'}</span>`:'';
-  const prev=l.is_preview?`<span class="badge badge-preview">Preview</span>`:'';
-  return `
-<li class="lesson-item" data-lesson-id="${l.id}">
-  <i class="fas fa-grip-vertical lesson-drag-handle"></i>
-  <div class="lesson-type-icon ${l.lesson_type}"><i class="${TYPE_ICONS[l.lesson_type]||'fas fa-file'}"></i></div>
-  <div class="lesson-title-text">${l.title}</div>
-  <div class="lesson-meta">
-    <span class="badge badge-type">${TYPE_LABELS[l.lesson_type]||l.lesson_type}</span>
-    ${prev}${dur}
-  </div>
-  <div class="lesson-actions">
-    <button class="btn btn-ghost btn-sm btn-icon" title="Edit Lesson"
-      onclick="openEditLesson(${sId},${l.id},'${esc(l.title)}','${l.lesson_type}','${esc(l.video_url||'')}',${l.video_duration||0},${l.is_preview?'true':'false'},'${esc(l.description||'')}',\`${escBt(l.content||'')}\`)">
-      <i class="fas fa-pen"></i>
-    </button>
-    <button class="btn btn-violet btn-sm" title="Add Task" onclick="openTaskModal(${sId},${l.id},'create')">
-      <i class="fas fa-plus"></i> Task
-    </button>
-    <button class="btn btn-danger btn-sm btn-icon" title="Delete" onclick="deleteLesson(${sId},${l.id})">
-      <i class="fas fa-trash"></i>
-    </button>
-  </div>
-</li>`;
+function lessonItemEl(l, sId) {
+  const li = document.createElement('li');
+  li.className = 'lesson-item';
+  li.dataset.lessonId = l.id;
+  const grip = document.createElement('i');
+  grip.className = 'fas fa-grip-vertical lesson-drag-handle';
+  li.appendChild(grip);
+  const iconWrap = document.createElement('div');
+  iconWrap.className = 'lesson-type-icon ' + (l.lesson_type || '');
+  const icon = document.createElement('i');
+  icon.className = TYPE_ICONS[l.lesson_type] || 'fas fa-file';
+  iconWrap.appendChild(icon);
+  li.appendChild(iconWrap);
+  const title = document.createElement('div');
+  title.className = 'lesson-title-text';
+  title.textContent = l.title || '';
+  li.appendChild(title);
+  const meta = document.createElement('div');
+  meta.className = 'lesson-meta';
+  const badge = document.createElement('span');
+  badge.className = 'badge badge-type';
+  badge.textContent = TYPE_LABELS[l.lesson_type] || l.lesson_type || '';
+  meta.appendChild(badge);
+  if (l.is_preview) {
+    const prev = document.createElement('span');
+    prev.className = 'badge badge-preview';
+    prev.textContent = T.preview;
+    meta.appendChild(prev);
+  }
+  if (l.lesson_type === 'video' && l.video_duration) {
+    const dur = document.createElement('span');
+    dur.className = 'badge-dur';
+    dur.textContent = l.video_duration + ' ' + T.min;
+    meta.appendChild(dur);
+  }
+  li.appendChild(meta);
+  const actions = document.createElement('div');
+  actions.className = 'lesson-actions';
+  const edit = document.createElement('button');
+  edit.className = 'btn btn-ghost btn-sm btn-icon';
+  edit.title = T.editLessonTitle;
+  edit.appendChild(Object.assign(document.createElement('i'), { className: 'fas fa-pen' }));
+  edit.onclick = () => openEditLesson(sId, l.id, l.title || '', l.lesson_type, l.video_url || '',
+    l.video_duration || 0, !!l.is_preview, l.description || '', l.content || '');
+  actions.appendChild(edit);
+  const taskBtn = document.createElement('button');
+  taskBtn.className = 'btn btn-ghost btn-sm';
+  taskBtn.title = T.addTaskTitle;
+  taskBtn.appendChild(Object.assign(document.createElement('i'), { className: 'fas fa-plus' }));
+  taskBtn.appendChild(document.createTextNode(' ' + T.task));
+  taskBtn.onclick = () => openTaskModal(sId, l.id, 'create');
+  actions.appendChild(taskBtn);
+  const del = document.createElement('button');
+  del.className = 'btn btn-danger btn-sm btn-icon';
+  del.title = T.deleteLabel;
+  del.appendChild(Object.assign(document.createElement('i'), { className: 'fas fa-trash' }));
+  del.onclick = () => deleteLesson(sId, l.id);
+  actions.appendChild(del);
+  li.appendChild(actions);
+  return li;
 }
-
 function appendLessonItem(sId,lesson) {
   const ul=document.getElementById(`lessons-${sId}`);
   if(!ul)return;
-  ul.insertAdjacentHTML('beforeend',lessonItemHTML(lesson,sId));
+  ul.appendChild(lessonItemEl(lesson,sId));
   initLessonSortable(sId);
 }
 function updateLessonItem(lId,lesson) {
   const li=document.querySelector(`[data-lesson-id="${lId}"]`);
   if(!li)return;
-  li.outerHTML=lessonItemHTML(lesson,lessonSectionId);
+  li.replaceWith(lessonItemEl(lesson,lessonSectionId));
 }
 function updateSectionMeta(sId) {
   const ul=document.getElementById(`lessons-${sId}`);
   const count=ul?ul.querySelectorAll('.lesson-item').length:0;
   const card=document.querySelector(`[data-section-id="${sId}"]`);
-  if(card)card.querySelector('.section-meta').textContent=`${count} lesson${count!==1?'s':''}`;
+  if(card)card.querySelector('.section-meta').textContent=lessonCount(count);
 }
 function renderNewSection(section) {
   const container=document.getElementById('sections-container');
@@ -1246,17 +1224,17 @@ function renderNewSection(section) {
 /* ── Rich text ── */
 function execCmd(cmd,val=null){document.getElementById('lesson-content-editor').focus();document.execCommand(cmd,false,val);}
 function insertHeading(){execCmd('formatBlock','h3');}
-function insertCode(){const sel=window.getSelection();const txt=sel&&sel.toString()?sel.toString():'code here';document.execCommand('insertHTML',false,`<code>${txt}</code>`);}
-function insertLink(){const url=prompt('Enter URL:');if(url)execCmd('createLink',url);}
+function insertCode(){const sel=window.getSelection();const txt=sel&&sel.toString()?sel.toString():T.codeHere;document.execCommand('insertHTML',false,`<code>${txt}</code>`);}
+function insertLink(){const url=prompt(T.enterUrl);if(url)execCmd('createLink',url);}
 
 /* ═══════════════════════════════════════════════════════════
    TASK SYSTEM
    ═══════════════════════════════════════════════════════════ */
 async function openTaskModal(sId, lId, mode='create') {
   taskModalMode=mode; taskSectionId=sId; taskLessonId=lId; mcqQuestions=[];
-  document.getElementById('task-modal-title').textContent=mode==='create'?'Add Task':'Edit Task';
+  document.getElementById('task-modal-title').textContent=mode==='create'?T.addTaskTitle:T.editTaskTitle;
   const btn=document.getElementById('task-modal-save');
-  btn.innerHTML=mode==='create'?'<i class="fas fa-plus"></i> Add Task':'<i class="fas fa-save"></i> Save Changes';
+  btn.innerHTML=mode==='create'?'<i class="fas fa-plus"></i> '+T.addTaskBtn:'<i class="fas fa-save"></i> '+T.saveChanges;
   clearTaskForm();
   if(mode==='edit') {
     try {
@@ -1265,7 +1243,7 @@ async function openTaskModal(sId, lId, mode='create') {
         null,'GET'
       );
       if(res.ok&&res.task) prefillTaskForm(res.task);
-    } catch(e){toast('Could not load task.','error');return;}
+    } catch(e){toast(T.taskLoadFailed,'error');return;}
   }
   switchTaskType(currentTaskType);
   openModal('task-modal');
@@ -1316,27 +1294,27 @@ function renderMCQBuilder() {
   if(mcqQuestions.length===0){
     c.innerHTML=`<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px;">
       <i class="fas fa-plus-circle" style="font-size:28px;display:block;margin-bottom:8px;opacity:.3;color:var(--accent);"></i>
-      No questions yet. Click "Add Question" to start.</div>`;
+      ${T.noQuestions}</div>`;
     return;
   }
   function escV(s){return(s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
   c.innerHTML=mcqQuestions.map((q,qi)=>`
     <div class="mcq-question-card">
       <div class="mcq-q-header">
-        <span class="mcq-q-label">Question ${qi+1}</span>
+        <span class="mcq-q-label">${fmt(T.questionN, qi+1)}</span>
         <button onclick="removeMCQQuestion(${qi})" class="btn btn-danger btn-sm btn-icon"><i class="fas fa-trash"></i></button>
       </div>
       <div class="form-group" style="margin-bottom:10px;">
-        <label style="font-size:11px;">Question text *</label>
-        <input type="text" class="form-control" placeholder="Enter question…"
+        <label style="font-size:11px;">${T.questionText}</label>
+        <input type="text" class="form-control" placeholder="${T.enterQuestion}"
           value="${escV(q.question)}" onchange="mcqQuestions[${qi}].question=this.value">
       </div>
-      <label style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:8px;">Options (select correct answer)</label>
+      <label style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:8px;">${T.optionsLabel}</label>
       ${q.options.map((opt,oi)=>`
         <div class="mcq-option-row">
           <input type="radio" name="correct_${qi}" ${q.correct_answer===opt&&opt?'checked':''}
-            onchange="mcqQuestions[${qi}].correct_answer=mcqQuestions[${qi}].options[${oi}]" title="Mark correct">
-          <input type="text" class="form-control" style="flex:1;" placeholder="Option ${oi+1}"
+            onchange="mcqQuestions[${qi}].correct_answer=mcqQuestions[${qi}].options[${oi}]" title="${T.markCorrect}">
+          <input type="text" class="form-control" style="flex:1;" placeholder="${fmt(T.optionN, oi+1)}"
             value="${escV(opt)}" oninput="mcqQuestions[${qi}].options[${oi}]=this.value">
         </div>`).join('')}
     </div>`).join('');
@@ -1348,23 +1326,23 @@ async function saveTask() {
   const description=document.getElementById('task-desc-input').value.trim();
   const passingScore=parseInt(document.getElementById('task-passing-input').value)||70;
   const externalUrl=document.getElementById('task-ext-url-input').value.trim();
-  if(!title){toast('Task title required.','error');return;}
+  if(!title){toast(T.taskTitleRequired,'error');return;}
   let questions=[];
   if(type==='mcq'){
-    if(mcqQuestions.length===0){toast('Add at least one question.','error');return;}
+    if(mcqQuestions.length===0){toast(T.addOneQuestion,'error');return;}
     for(let i=0;i<mcqQuestions.length;i++){
       const q=mcqQuestions[i];
-      if(!q.question.trim()){toast(`Q${i+1}: text required.`,'error');return;}
-      if(!q.correct_answer){toast(`Q${i+1}: mark correct answer.`,'error');return;}
-      if(q.options.filter(o=>o.trim()).length<2){toast(`Q${i+1}: need ≥2 options.`,'error');return;}
+      if(!q.question.trim()){toast(fmt(T.qTextRequired, i+1),'error');return;}
+      if(!q.correct_answer){toast(fmt(T.qMarkCorrect, i+1),'error');return;}
+      if(q.options.filter(o=>o.trim()).length<2){toast(fmt(T.qNeedOptions, i+1),'error');return;}
     }
     questions=mcqQuestions.map(q=>({question:q.question,options:q.options.filter(o=>o.trim()),correct_answer:q.correct_answer}));
   } else if(type==='essay'){
     const raw=document.getElementById('task-essay-q-input').value.trim();
-    if(!raw){toast('Add at least one question.','error');return;}
+    if(!raw){toast(T.addOneQuestion,'error');return;}
     questions=raw.split('\n').filter(l=>l.trim()).map(l=>({question:l.trim()}));
   } else if(type==='external_link'&&!externalUrl){
-    toast('External URL required.','error');return;
+    toast(T.externalUrlRequired,'error');return;
   }
   const body={task_type:type,title,description,questions,passing_score:passingScore,external_url:externalUrl};
   const btn=document.getElementById('task-modal-save');
@@ -1374,18 +1352,18 @@ async function saveTask() {
     :`/courses/instructor/curriculum/${COURSE_ID}/section/${taskSectionId}/lesson/${taskLessonId}/task/update/`;
   const res=await api(url,body);
   setLoading(btn,false);
-  if(!res.ok){toast(res.error||'Failed.','error');return;}
+  if(!res.ok){toast(res.error||T.failed,'error');return;}
   closeModal('task-modal');
   updateLessonTaskBadge(taskLessonId,true,taskSectionId);
-  toast(taskModalMode==='create'?'Task added!':'Task updated!');
+  toast(taskModalMode==='create'?T.taskAdded:T.taskUpdated);
 }
 
 async function deleteTask(sId,lId) {
-  if(!confirm('Delete this task?'))return;
+  if(!confirm(T.confirmDeleteTask))return;
   const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${sId}/lesson/${lId}/task/delete/`);
-  if(!res.ok){toast(res.error||'Failed.','error');return;}
+  if(!res.ok){toast(res.error||T.failed,'error');return;}
   updateLessonTaskBadge(lId,false,sId);
-  toast('Task deleted.','warning');
+  toast(T.taskDeleted,'warning');
 }
 
 function updateLessonTaskBadge(lId,hasTask,sId) {
@@ -1424,7 +1402,7 @@ function initSectionSortable() {
     onEnd:async()=>{
       const ids=[...document.querySelectorAll('[data-section-id]')].map(e=>parseInt(e.dataset.sectionId));
       const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/reorder/`,{order:ids});
-      if(!res.ok)toast('Reorder failed.','warning');
+      if(!res.ok)toast(T.reorderFailed,'warning');
     }
   });
 }
@@ -1435,17 +1413,15 @@ function initLessonSortable(sId) {
     onEnd:async()=>{
       const ids=[...el.querySelectorAll('[data-lesson-id]')].map(li=>parseInt(li.dataset.lessonId));
       const res=await api(`/courses/instructor/curriculum/${COURSE_ID}/section/${sId}/lesson/reorder/`,{order:ids});
-      if(!res.ok)toast('Reorder failed.','warning');
+      if(!res.ok)toast(T.reorderFailed,'warning');
     }
   });
 }
 
 document.addEventListener('DOMContentLoaded',()=>{
-  applyTheme(localStorage.getItem('theme') || 'dark');
   initSectionSortable();
   document.querySelectorAll('[id^="lessons-"]').forEach(ul=>initLessonSortable(ul.dataset.sectionId));
   fetchLegacyVideos();
 });
 </script>
-</body>
-</html>
+{% endblock %}

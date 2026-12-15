@@ -1,11 +1,9 @@
-<!DOCTYPE html>
+{% extends "base.html" %}
 {% load static %}
-<html lang="en" dir="ltr" id="html-root" data-theme="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title data-translate="chat-title">Chat with {{ other_user.username }} - Eduvia</title>
+{% block title %}Chat with {{ other_user.username }} - Eduvia{% endblock %}
+
+{% block extra_css %}
     <meta name="description" content="Chat with {{ other_user.username }} on Eduvia.">
     <meta name="keywords" content="Eduvia, chat, messaging, online learning, education platform">
     <meta name="author" content="Eduvia Team">
@@ -26,30 +24,21 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'accounts/user_chat.css' %}">
-</head>
-<body>
+    <style>
+      #e20d-chat .page-actions { margin-block-end: 0.75rem; }
+      #e20d-chat .page-actions .btn { color: var(--text-h); }
+      #e20d-chat .chat-page { min-height: 0; }
+      #e20d-chat .chat-container { min-width: 0; }
+      @media (max-width: 640px) {
+        #e20d-chat .message-list { min-height: 220px; max-height: max(240px, 42dvh); }
+      }
+    </style>
+{% endblock %}
 
-<!-- Header -->
-<header class="header">
-    <div class="logo">Eduvia</div>
-    <button class="hamburger" onclick="toggleMenu()" aria-label="Toggle menu">
-        <i class="fas fa-bars"></i>
-    </button>
-    <nav class="menu" id="main-menu">
-        <a href="/" data-translate="nav-home">Home</a>
-        <a href="/courses/" data-translate="nav-courses">Courses</a>
-        <a href="/chatbot/" data-translate="nav-chatbot">Chatbot</a>
-        <a href="/competitions/" data-translate="nav-competitions">Competitions</a>
-        <a href="/performance/dashboard/" data-translate="nav-performance">Performance</a>
-        <a href="/about/" data-translate="nav-about">About Us</a>
-        <a href="/contact_us/" data-translate="nav-contact">Contact Us</a>
-        {% if user.is_authenticated %}
-            {% if user.is_superuser or user.courses_profile and user.courses_profile.role == 'instructor' %}
-                <a href="{% url 'courses:instructor_dashboard' %}" data-translate="nav-dashboard">Dashboard</a>
-            {% endif %}
-            <a href="/accounts/profile/" data-translate="nav-profile">Profile</a>
-            <a href="/accounts/logout/" data-translate="nav-logout">Logout</a>
-            {% if user.courses_profile %}
+{% block content %}
+<div id="e20d-chat">
+<div class="page-actions" style="display:flex;align-items:center;justify-content:flex-end;gap:.75rem;flex-wrap:wrap">
+  {% if user.courses_profile %}
                 <span class="coins-display">
                     <i class="fas fa-coins coins-icon"></i>
                     <span data-translate="nav-coins">Coins:</span> {{ user.courses_profile.coins }}
@@ -60,20 +49,14 @@
                     <span data-translate="nav-coins">Coins:</span> 0
                 </span>
             {% endif %}
-        {% else %}
-            <a href="/accounts/register/" data-translate="nav-login">Login</a>
-        {% endif %}
-        <div class="dark-mode-toggle" onclick="toggleDarkMode()" title="Toggle theme">
-            <i class="fas fa-moon"></i>
-        </div>
-        <div class="language-toggle" onclick="toggleLanguage()" title="Toggle language">
-            <i class="fas fa-globe"></i>
-        </div>
-    </nav>
-</header>
+  <button type="button" class="dark-mode-toggle" onclick="toggleDarkMode()" aria-label="Toggle theme" data-translate-aria="theme-toggle">
+    <i class="fas fa-moon" aria-hidden="true"></i>
+  </button>
+  <a class="btn btn--ghost" href="{% url 'accounts:user_messages' %}"><span data-translate="messages-back">My Messages</span></a>
+</div>
 
 <!-- Chat Page -->
-<main class="chat-page">
+<div class="chat-page">
     <div class="chat-container">
 
         <!-- Chat Header -->
@@ -128,7 +111,7 @@
         <div class="chat-input-area">
             <form method="post" enctype="multipart/form-data" class="chat-form" id="chat-form">
                 {% csrf_token %}
-                <label class="chat-file-label" for="chat-file-input" title="Attach file">
+                <label class="chat-file-label" for="chat-file-input" title="Attach file" aria-label="Attach file" data-translate-aria="chat-attach">
                     <i class="fas fa-paperclip"></i>
                 </label>
                 <input type="file" id="chat-file-input" name="file" class="chat-file-input"
@@ -140,27 +123,27 @@
                         <span id="file-name-display"></span>
                     </div>
                 </div>
-                <button type="submit" class="chat-send-btn" data-translate="chat-send" title="Send">
-                    <i class="fas fa-paper-plane"></i>
+                <button type="submit" class="chat-send-btn" aria-label="Send" data-translate-aria="chat-send">
+                    <i class="fas fa-paper-plane" aria-hidden="true"></i>
                 </button>
             </form>
         </div>
 
     </div>
-</main>
-
-<!-- Footer -->
-<footer class="footer">
-    <p data-translate="footer-text">© 2025 Eduvia. All rights reserved.</p>
-</footer>
+</div>
 
 <div class="toast-wrap" id="toast-wrap"></div>
 
+</div>
+{% endblock %}
+
+{% block extra_js %}
 <script>
 /* ── Translations ─────────────────────────────────────────────────── */
 const translations = {
     en: {
-        "chat-title":    "Chat with {{ other_user.username }} - Eduvia",
+        "theme-toggle": "Toggle theme", "chat-attach": "Attach file", "messages-back": "My Messages",
+        "chat-title":    "Chat with {{ other_user.username|escapejs }} - Eduvia",
         "chat-empty":    "No messages yet. Start the conversation!",
         "chat-send":     "Send",
         "chat-status":   "Online",
@@ -174,7 +157,8 @@ const translations = {
         "footer-text": "© 2025 Eduvia. All rights reserved."
     },
     ar: {
-        "chat-title":    "الدردشة مع {{ other_user.username }} - إدوفيا",
+        "theme-toggle": "تبديل المظهر", "chat-attach": "إرفاق ملف", "messages-back": "رسائلي",
+        "chat-title":    "الدردشة مع {{ other_user.username|escapejs }} - إدوفيا",
         "chat-empty":    "لا توجد رسائل بعد. ابدأ المحادثة!",
         "chat-send":     "إرسال",
         "chat-status":   "متصل",
@@ -202,35 +186,22 @@ function toggleDarkMode() {
 }
 
 /* ── Language ────────────────────────────────────────────────────── */
+const pageRoot = document.getElementById('e20d-chat');
+const pageLang = document.documentElement.lang.startsWith('ar') ? 'ar' : 'en';
 function applyLang(lang) {
-    const root = document.getElementById('html-root');
-    root.setAttribute('lang', lang);
-    root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-    document.querySelectorAll('[data-translate]').forEach(el => {
-        const key = el.getAttribute('data-translate');
-        if (translations[lang] && translations[lang][key]) el.textContent = translations[lang][key];
+    const t = translations[lang];
+    pageRoot.querySelectorAll('[data-translate]').forEach(el => {
+        const v = t[el.dataset.translate];
+        if (!v) return;
+        if (el.matches('input, textarea')) el.placeholder = v;
+        else el.textContent = v;
     });
-    const username = "{{ other_user.username }}";
-    if (translations[lang]["chat-title"])
-        document.title = translations[lang]["chat-title"].replace("{{ other_user.username }}", username);
-    localStorage.setItem('language', lang);
+    pageRoot.querySelectorAll('[data-translate-aria]').forEach(el => {
+        const v = t[el.dataset.translateAria];
+        if (v) el.setAttribute('aria-label', v);
+    });
+    document.title = t['chat-title'];
 }
-function toggleLanguage() {
-    const current = document.getElementById('html-root').getAttribute('lang');
-    applyLang(current === 'en' ? 'ar' : 'en');
-}
-
-/* ── Menu ────────────────────────────────────────────────────────── */
-function toggleMenu() {
-    document.getElementById('main-menu').classList.toggle('active');
-}
-document.addEventListener('click', e => {
-    const menu = document.getElementById('main-menu');
-    const hamburger = document.querySelector('.hamburger');
-    if (menu && hamburger && !menu.contains(e.target) && !hamburger.contains(e.target)) {
-        menu.classList.remove('active');
-    }
-});
 
 /* ── File Preview ────────────────────────────────────────────────── */
 function showFilePreview(input) {
@@ -253,7 +224,7 @@ function initTextareaResize() {
     const textarea = document.querySelector('.chat-textarea, #id_content, textarea[name="content"]');
     if (!textarea) return;
     textarea.classList.add('chat-textarea');
-    textarea.setAttribute('placeholder', document.getElementById('html-root').getAttribute('lang') === 'ar'
+    textarea.setAttribute('placeholder', pageLang === 'ar'
         ? 'اكتب رسالتك...' : 'Type a message...');
     textarea.addEventListener('input', function() {
         this.style.height = 'auto';
@@ -270,10 +241,9 @@ function initTextareaResize() {
 /* ── Init ────────────────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
     applyTheme(localStorage.getItem('theme') || 'dark');
-    applyLang(localStorage.getItem('language') || 'en');
+    applyLang(pageLang);
     scrollToBottom();
     initTextareaResize();
 });
 </script>
-</body>
-</html>
+{% endblock %}

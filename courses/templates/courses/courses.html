@@ -1,12 +1,9 @@
-{% load course_tags %}
-{% load static %}
-{% load i18n %}
-<!DOCTYPE html>
-<html lang="en" dir="ltr" id="html-root" data-theme="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title data-translate="page-title">{% trans "Courses - Eduvia" %}</title>
+{% extends "base.html" %}
+{% load course_tags static i18n %}
+
+{% block title %}{% trans "Courses - Eduvia" %}{% endblock %}
+
+{% block extra_css %}
     <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -24,9 +21,9 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg-base:     #080b14;
-  --bg-panel:    #0d1120;
-  --bg-card:     #131929;
+  --bg-base:     var(--academy-bg);
+  --bg-panel:    var(--academy-panel);
+  --bg-card:     var(--academy-card);
   --bg-card-2:   #1a2236;
   --bg-hover:    #1e2840;
   --border:      rgba(120,130,180,.12);
@@ -44,11 +41,11 @@
   --sky-400:     #38bdf8;
   --sky-500:     #0ea5e9;
 
-  --text-h:      #f1f5ff;
+  --text-h:      var(--academy-text);
   --text-p:      #94a3c4;
   --text-muted:  #5a6585;
 
-  --accent:      var(--violet-500);
+  --accent:      var(--academy-accent);
   --accent-d:    var(--violet-600);
   --success:     var(--emerald-400);
   --warning:     var(--gold-400);
@@ -92,40 +89,13 @@ body {
   overflow-x: hidden;
   transition: background .35s, color .35s;
 }
-[lang="ar"] body, [lang="ar"] * { font-family: var(--font-arabic), sans-serif !important; }
+[lang="ar"] #course-catalog { font-family: var(--font-arabic), sans-serif; }
 [lang="ar"] { direction: rtl; }
 
 ::-webkit-scrollbar { width: 5px; }
 ::-webkit-scrollbar-track { background: var(--bg-base); }
 ::-webkit-scrollbar-thumb { background: var(--bg-card-2); border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
-
-/* ═══ TOPBAR ════════════════════════════════════════════════════════════ */
-.topbar {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 600;
-  height: var(--topbar-h);
-  background: rgba(8,11,20,.88);
-  backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center;
-  padding: 0 24px; gap: 16px;
-}
-[data-theme="light"] .topbar { background: rgba(255,255,255,.88); }
-
-.topbar-logo {
-  font-family: var(--font-display);
-  font-size: 22px; font-weight: 800;
-  background: linear-gradient(135deg, var(--violet-400), var(--gold-400));
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  letter-spacing: -0.5px; flex-shrink: 0; text-decoration: none;
-}
-.topbar-sep { width: 1px; height: 20px; background: var(--border); }
-.topbar-page {
-  font-size: 13px; color: var(--text-muted);
-  display: flex; align-items: center; gap: 6px; flex: 1;
-}
-.topbar-page i { color: var(--accent); }
-.topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
 .ctrl-btn {
   width: 36px; height: 36px; border-radius: 50%;
@@ -156,34 +126,11 @@ body {
 .coins-badge i { animation: spin 3s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.nav-links { display: flex; align-items: center; gap: 4px; }
-.nav-link {
-  padding: 7px 13px; border-radius: var(--radius-sm);
-  font-size: 12px; font-weight: 500; color: var(--text-muted);
-  text-decoration: none; transition: var(--trans);
-  display: inline-flex; align-items: center; gap: 5px;
-}
-.nav-link:hover { color: var(--text-h); background: var(--bg-card); }
-.nav-link.active { color: var(--accent); background: var(--violet-glow); }
-
-.hamburger {
-  display: none; background: var(--bg-card); border: 1px solid var(--border);
-  color: var(--text-p); width: 36px; height: 36px; border-radius: var(--radius-sm);
-  align-items: center; justify-content: center; cursor: pointer; font-size: 16px;
-}
-
-/* ── Mobile dropdown menu ── */
-.mobile-menu {
-  display: none; position: fixed; top: var(--topbar-h); left: 0; right: 0;
-  background: var(--bg-panel); border-bottom: 1px solid var(--border);
-  z-index: 599; padding: 12px; flex-direction: column; gap: 4px;
-  box-shadow: 0 8px 32px rgba(0,0,0,.3);
-}
-.mobile-menu.open { display: flex; }
-.mobile-menu .nav-link { font-size: 14px; }
-
 /* ═══ PAGE CONTENT ══════════════════════════════════════════════════════ */
-.page-wrap { padding-top: var(--topbar-h); }
+#course-catalog { padding-top: 0; }
+#course-catalog .course-tools { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; padding: 0 16px 12px; }
+#course-catalog .search-wrap { min-width: 0; }
+#course-catalog .search-wrap input { min-width: 0; }
 
 /* ── Hero ── */
 .hero {
@@ -435,24 +382,6 @@ body {
 }
 .empty-courses p { font-size: 14px; color: var(--text-muted); }
 
-/* ═══ FOOTER ════════════════════════════════════════════════════════════ */
-.site-footer {
-  border-top: 1px solid var(--border);
-  background: var(--bg-panel);
-  padding: 24px 32px;
-  display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: 16px;
-}
-.footer-logo {
-  font-family: var(--font-display); font-size: 18px; font-weight: 800;
-  background: linear-gradient(135deg, var(--violet-400), var(--gold-400));
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-}
-.footer-copy { font-size: 12px; color: var(--text-muted); }
-.footer-links { display: flex; gap: 16px; }
-.footer-links a { font-size: 12px; color: var(--text-muted); text-decoration: none; transition: var(--trans); }
-.footer-links a:hover { color: var(--accent); }
-
 /* ── Toast ── */
 .toast-wrap {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
@@ -469,44 +398,22 @@ body {
 .toast-info    { background: rgba(139,92,246,.12);  color: var(--violet-400); border: 1px solid rgba(139,92,246,.25); }
 
 /* ═══ MOBILE ════════════════════════════════════════════════════════════ */
-@media (max-width: 960px) {
-  .nav-links { display: none; }
-  .hamburger { display: flex; }
-}
 @media (max-width: 640px) {
-  .topbar { padding: 0 14px; gap: 10px; }
   .hero { padding: 48px 20px 40px; }
   .hero-stats { gap: 20px; }
   .search-section { padding: 12px 16px; }
+  #course-catalog .search-wrap { flex: 1 1 100%; }
   .courses-section { padding: 20px 16px; }
   .site-footer { padding: 16px; flex-direction: column; text-align: center; }
 }
     </style>
-</head>
-<body>
+{% endblock %}
+
+{% block content %}
 <form style="display:none;">{% csrf_token %}</form>
 
-<!-- ── TOPBAR ──────────────────────────────────────────────────────────── -->
-<header class="topbar">
-    <a href="/" class="topbar-logo">Eduvia</a>
-    <div class="topbar-sep"></div>
-    <div class="topbar-page">
-        <i class="fas fa-book-open"></i>
-        <span>{% trans "Courses" %}</span>
-    </div>
-
-    <!-- Nav links (desktop) -->
-    <nav class="nav-links">
-        <a href="/" class="nav-link"><i class="fas fa-home"></i> {% trans "Home" %}</a>
-        <a href="/courses/" class="nav-link active"><i class="fas fa-book-open"></i> {% trans "Courses" %}</a>
-        <a href="/chatbot/" class="nav-link"><i class="fas fa-robot"></i> {% trans "Chatbot" %}</a>
-        <a href="/competitions/" class="nav-link"><i class="fas fa-trophy"></i> {% trans "Competitions" %}</a>
-        <a href="/performance/dashboard/" class="nav-link"><i class="fas fa-chart-line"></i> {% trans "Performance" %}</a>
-        <a href="/about/" class="nav-link"><i class="fas fa-info-circle"></i> {% trans "About" %}</a>
-        <a href="/contact_us/" class="nav-link"><i class="fas fa-envelope"></i> {% trans "Contact" %}</a>
-    </nav>
-
-    <div class="topbar-actions">
+<div class="page-wrap" id="course-catalog">
+    <div class="course-tools">
         {% if user.is_authenticated %}
             {% if user.courses_profile %}
             <div class="coins-badge">
@@ -514,42 +421,16 @@ body {
                 <span>{{ user.courses_profile.coins }}</span>
             </div>
             {% endif %}
-            <a href="{% url 'courses:instructor_dashboard' %}" class="tb-btn tb-btn-ghost">
-                <i class="fas fa-tachometer-alt"></i>
-                <span>{% trans "Dashboard" %}</span>
-            </a>
-            <a href="/accounts/profile/" class="ctrl-btn" title="Profile"><i class="fas fa-user-circle"></i></a>
-            <a href="/accounts/logout/" class="ctrl-btn" title="Logout"><i class="fas fa-sign-out-alt"></i></a>
         {% else %}
-            <a href="/accounts/register/" class="tb-btn tb-btn-accent">
+            <a href="{% url 'accounts:register' %}" class="tb-btn tb-btn-accent">
                 <i class="fas fa-sign-in-alt"></i>
-                {% trans "Login" %}
+                {% trans "Register" %}
             </a>
         {% endif %}
-        <button class="ctrl-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">
-            <i class="fas fa-moon" id="theme-icon"></i>
-        </button>
-        <button class="ctrl-btn" onclick="toggleLang()" title="Toggle language">
-            <i class="fas fa-globe"></i>
-        </button>
-        <button class="hamburger" id="hamburger-btn" onclick="toggleMobileMenu()">
-            <i class="fas fa-bars"></i>
+        <button type="button" class="ctrl-btn" id="theme-btn" onclick="toggleTheme()" title="{% trans 'Toggle theme' %}" aria-label="{% trans 'Toggle theme' %}">
+            <i class="fas fa-moon" id="theme-icon" aria-hidden="true"></i>
         </button>
     </div>
-</header>
-
-<!-- Mobile Menu -->
-<nav class="mobile-menu" id="mobile-menu">
-    <a href="/" class="nav-link"><i class="fas fa-home"></i> {% trans "Home" %}</a>
-    <a href="/courses/" class="nav-link active"><i class="fas fa-book-open"></i> {% trans "Courses" %}</a>
-    <a href="/chatbot/" class="nav-link"><i class="fas fa-robot"></i> {% trans "Chatbot" %}</a>
-    <a href="/competitions/" class="nav-link"><i class="fas fa-trophy"></i> {% trans "Competitions" %}</a>
-    <a href="/performance/dashboard/" class="nav-link"><i class="fas fa-chart-line"></i> {% trans "Performance" %}</a>
-    <a href="/about/" class="nav-link"><i class="fas fa-info-circle"></i> {% trans "About" %}</a>
-    <a href="/contact_us/" class="nav-link"><i class="fas fa-envelope"></i> {% trans "Contact" %}</a>
-</nav>
-
-<div class="page-wrap">
 
     <!-- ── Flash Messages ───────────────────────────────────────────── -->
     {% if messages %}
@@ -581,7 +462,7 @@ body {
 
         <div class="hero-stats">
             <div class="hero-stat">
-                <div class="hero-stat-num">{{ courses|length }}+</div>
+                <div class="hero-stat-num" data-testid="course-count">{{ courses|length }}</div>
                 <div class="hero-stat-lbl">{% trans "Courses" %}</div>
             </div>
             <div class="hero-stat">
@@ -662,7 +543,7 @@ body {
                         {% if course.average_rating %}
                         <div class="card-meta">
                             <span><i class="fas fa-star star"></i> {{ course.average_rating|floatformat:1 }}</span>
-                            <span><i class="fas fa-users"></i> Students</span>
+                            <span><i class="fas fa-users"></i> {% trans "Students" %}</span>
                         </div>
                         {% endif %}
                     </div>
@@ -705,24 +586,13 @@ body {
         </div>
     </section>
 
-    <!-- ── Footer ────────────────────────────────────────────────────── -->
-    <footer class="site-footer">
-        <div>
-            <div class="footer-logo">Eduvia</div>
-            <div class="footer-copy" style="margin-top:4px;">© 2025 Eduvia &amp; creativitycode. All rights reserved.</div>
-        </div>
-        <div class="footer-links">
-            <a href="/about/">{% trans "About" %}</a>
-            <a href="/contact_us/">{% trans "Contact" %}</a>
-            <a href="/chatbot/">{% trans "Chatbot" %}</a>
-            <a href="/competitions/">{% trans "Competitions" %}</a>
-        </div>
-    </footer>
-
 </div><!-- /page-wrap -->
 
 <div class="toast-wrap" id="toast-wrap"></div>
 
+{% endblock %}
+
+{% block extra_js %}
 <script>
 /* ── Theme ───────────────────────────────────────────────────────────── */
 function applyTheme(theme) {
@@ -733,28 +603,6 @@ function applyTheme(theme) {
 function toggleTheme() {
   applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
 }
-
-/* ── Lang ────────────────────────────────────────────────────────────── */
-function toggleLang() {
-  const root = document.getElementById('html-root');
-  const newLang = root.getAttribute('lang') === 'en' ? 'ar' : 'en';
-  root.setAttribute('lang', newLang);
-  root.setAttribute('dir', newLang === 'ar' ? 'rtl' : 'ltr');
-  localStorage.setItem('lang', newLang);
-  window.location.reload();
-}
-
-/* ── Mobile menu ─────────────────────────────────────────────────────── */
-function toggleMobileMenu() {
-  document.getElementById('mobile-menu').classList.toggle('open');
-}
-document.addEventListener('click', e => {
-  const menu = document.getElementById('mobile-menu');
-  const btn = document.getElementById('hamburger-btn');
-  if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
-    menu.classList.remove('open');
-  }
-});
 
 /* ── Filter chips ────────────────────────────────────────────────────── */
 function filterCards(type, chip) {
@@ -786,12 +634,6 @@ function toast(msg, type = 'info', dur = 3200) {
 document.addEventListener('DOMContentLoaded', () => {
   const savedTheme = localStorage.getItem('theme') || 'dark';
   applyTheme(savedTheme);
-  const savedLang = localStorage.getItem('lang');
-  if (savedLang && savedLang !== document.documentElement.getAttribute('lang')) {
-    document.getElementById('html-root').setAttribute('dir', savedLang === 'ar' ? 'rtl' : 'ltr');
-    document.getElementById('html-root').setAttribute('lang', savedLang);
-  }
 });
 </script>
-</body>
-</html>
+{% endblock %}
