@@ -391,3 +391,50 @@ class VerificationCodeTests(TestCase):
     def test_resend_requires_post(self):
         response = self.client.get(reverse('accounts:resend_code'))
         self.assertEqual(response.status_code, 405)
+
+
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import TestCase
+from django.urls import reverse
+
+
+class LoginLockoutTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.password = 'StrongPass!123'
+        get_user_model().objects.create_user(
+            username='lockuser',
+            email='lockuser@example.com',
+            password=self.password,
+        )
+        self.url = reverse('accounts:login')
+
+    def _login(self, password):
+        return self.client.post(self.url, {'username': 'lockuser', 'password': password})
+
+    def _fail(self, times):
+        for _ in range(times):
+            response = self._login('wrong-password')
+            self.assertContains(response, 'Invalid username or password')
+
+    def test_sixth_attempt_is_rejected_even_with_correct_password(self):
+        self._fail(5)
+
+        response = self._login(self.password)
+
+        self.assertContains(response, 'Too many failed attempts')
+
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_successful_login_resets_counter(self):
+        self._fail(4)
+        self.assertEqual(self._login(self.password).status_code, 302)
+        self.client.logout()
+
+        self._fail(4)
+        response = self._login(self.password)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('_auth_user_id', self.client.session)

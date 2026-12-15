@@ -106,10 +106,10 @@ def enroll_course(request, course_id, course_slug):
     if not request.user.is_authenticated:
         messages.error(request, _('You must be logged in to continue checkout.'))
         return redirect('accounts:login')
+    if course.price and course.price > 0:
+        return redirect(reverse('payments:start_course_payment', args=[course.id]))
     slugified_title = slugify(clean_text(course.title), allow_unicode=True) or 'default-title'
     return redirect(f"/courses/details/{course.id}/{slugified_title}/")
-
-
 # ─────────────────────────────────────────────────────────────────────────────
 # CERTIFICATE DOWNLOAD
 # ─────────────────────────────────────────────────────────────────────────────

@@ -20,7 +20,7 @@ class Enrollment(TimeStampedModel):
     class Source(models.TextChoices):
         ENROLLMENT_CODE = "enrollment_code", "Enrollment Code"
         ADMIN = "admin", "Admin"
-
+        PAYMOB = "paymob", "Paymob"
     student = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,

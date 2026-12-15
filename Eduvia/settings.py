@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     'rest_framework',                          # ✅ جديد
     'marketplace.apps.MarketplaceConfig',      # ✅ جديد
     'groups',
+    'payments',
 ]
 
 ASGI_APPLICATION = 'Eduvia.asgi.application'
@@ -212,3 +213,11 @@ LOGGING = {
 }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'eduvia-default',
+    }
+}

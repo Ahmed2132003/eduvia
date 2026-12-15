@@ -376,6 +376,12 @@ body { margin-top: var(--topbar-h); }
             <p>استنى رد الإدارة قبل ما تقدر ترفع إثبات تاني.</p>
         </div>
         {% else %}
+        <div style="margin-bottom:18px;">
+            <a href="{% url 'payments:start_group_payment' subscription.id %}" class="submit-btn" style="display:inline-block;text-decoration:none;padding:12px 22px;">
+                <i class="fas fa-credit-card"></i> Pay online
+            </a>
+            <p style="margin-top:10px;font-size:13px;opacity:.8;">Or upload the bank transfer receipt below.</p>
+        </div>
         <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
 
