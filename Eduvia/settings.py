@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'marketplace.apps.MarketplaceConfig',      # ✅ جديد
     'groups',
     'payments',
+    'notifications.apps.NotificationsConfig',
 ]
 
 ASGI_APPLICATION = 'Eduvia.asgi.application'
@@ -72,6 +73,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -83,16 +85,16 @@ MIDDLEWARE = [
 ROOT_URLCONF = 'Eduvia.urls'
 AUTH_USER_MODEL = 'accounts.User'
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'ar'
 USE_I18N = True
-USE_L10N = True
+
 LANGUAGES = [
+    ('ar', 'العربية'),
     ('en', 'English'),
-    ('ar', 'Arabic'),
 ]
-LOCALE_PATHS = [
-    BASE_DIR / 'locale',
-]
+
+LOCALE_PATHS = [BASE_DIR / 'locale']
+USE_L10N = True
 
 TEMPLATES = [
     {
@@ -105,6 +107,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'core.context_processors.language_context',
+                'core.context_processors.unread_notifications',
             ],
         },
     },
@@ -221,3 +225,10 @@ CACHES = {
         'LOCATION': 'eduvia-default',
     }
 }
+
+
+# WhatsApp Cloud API (إشعارات واتساب)
+WHATSAPP_TOKEN = config('WHATSAPP_TOKEN', default='')
+WHATSAPP_PHONE_NUMBER_ID = config('WHATSAPP_PHONE_NUMBER_ID', default='')
+WHATSAPP_API_VERSION = config('WHATSAPP_API_VERSION', default='v20.0')
+WHATSAPP_ENABLED = config('WHATSAPP_ENABLED', default=False, cast=bool)

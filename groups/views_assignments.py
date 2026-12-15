@@ -95,6 +95,17 @@ def create_group_assignment(request, group_id):
             due_date=due_date,
             max_grade=max_grade,
         )
+        from django.urls import reverse
+        from notifications.models import Notification
+        from notifications.services import safe_notify_group
+
+        safe_notify_group(
+            group,
+            Notification.Kind.ASSIGNMENT,
+            f'واجب جديد: {title}',
+            f'تم إضافة واجب "{title}" في الجروب.',
+            reverse('groups:group_assignments_list', kwargs={'group_id': group.id}),
+        )
         messages.success(request, 'تم إنشاء الواجب بنجاح.')
         return redirect('groups:group_assignments_list', group_id=group.id)
 

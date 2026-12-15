@@ -1,0 +1,50 @@
+/* الخط العربي للنصوص والعناوين: Syne مش بيدعم العربي */
+[dir="rtl"] body,
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3,
+[dir="rtl"] .site-logo {
+    font-family: 'Cairo', system-ui, sans-serif;
+}
+
+/* letter-spacing بيكسر اتصال الحروف العربية */
+[dir="rtl"] .site-logo,
+[dir="rtl"] .site-nav a,
+[dir="rtl"] .btn {
+    letter-spacing: normal;
+}
+
+/* أسهم Font Awesome الأفقية: بتتقلب عشان "التالي/الرجوع" يفضلوا في الاتجاه الصح */
+[dir="rtl"] .fa-arrow-right,
+[dir="rtl"] .fa-arrow-left,
+[dir="rtl"] .fa-chevron-right,
+[dir="rtl"] .fa-chevron-left,
+[dir="rtl"] .fa-angle-right,
+[dir="rtl"] .fa-angle-left,
+[dir="rtl"] .fa-arrow-right-long,
+[dir="rtl"] .fa-arrow-left-long {
+    transform: scaleX(-1);
+}
+
+/* كلاس عام لأي أيقونة اتجاهية تانية محتاجة قلب في RTL */
+[dir="rtl"] .icon-flip {
+    transform: scaleX(-1);
+}
+
+
+/* حقول المحتوى اللاتيني (إيميل/رابط/تليفون/رقم) تفضل LTR جوّه صفحة RTL */
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="url"],
+[dir="rtl"] input[type="tel"],
+[dir="rtl"] input[type="number"] {
+    direction: ltr;
+    text-align: end;
+}
+
+/* الكود والـ pre يفضلوا LTR عشان يتقروا صح */
+[dir="rtl"] code,
+[dir="rtl"] pre {
+    direction: ltr;
+    text-align: start;
+    unicode-bidi: embed;
+}
