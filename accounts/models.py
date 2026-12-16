@@ -13,9 +13,9 @@ class User(AbstractUser):
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='student')
 
     # E49: optional TOTP two-factor. totp_last_step blocks replay of a used code.
-    totp_secret = models.CharField(max_length=64, blank=True)
+    totp_secret = models.CharField(max_length=255, blank=True)
     totp_enabled = models.BooleanField(default=False)
-    totp_pending_secret = models.CharField(max_length=64, blank=True)
+    totp_pending_secret = models.CharField(max_length=255, blank=True)
     totp_last_step = models.BigIntegerField(null=True, blank=True)
 
     def __str__(self):
@@ -102,7 +102,23 @@ class UserMessage(models.Model):
     sent_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"Message from {self.sender.username} in Chat {self.chat.id}"
+        return f"Message from {self.sender.username} in Chat {self.chat.id}"
+
+
+class RecoveryCode(models.Model):
+    """E51: one-time recovery code for the TOTP two-factor. Only an HMAC-SHA256
+    hash is stored; the plaintext exists only in the response that shows it."""
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='recovery_codes')
+    code_hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f'RecoveryCode(user={self.user_id}, used={self.used_at is not None})'
 
 
 class InstructorApplication(models.Model):

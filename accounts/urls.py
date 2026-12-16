@@ -16,6 +16,7 @@ urlpatterns = [
     path('profile/', views.profile_view, name='profile'),
     path('profile/edit/', views.edit_profile_view, name='edit_profile'),
     path('profile/2fa/', views.two_factor_setup_view, name='2fa_setup'),
+    path('profile/2fa/recovery-codes/', views.two_factor_recovery_codes_view, name='2fa_recovery_codes'),
     path('profile/<str:username>/', views.profile_view, name='profile_view'),
     path('chat/start/<int:user_id>/', views.start_chat, name='start_chat'),
     path('chat/<int:chat_id>/', views.user_chat, name='user_chat'),

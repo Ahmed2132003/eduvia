@@ -343,6 +343,19 @@ from django.db.models import Q  # noqa: E402
 
 from . import totp  # noqa: E402
 
+import logging  # noqa: E402
+
+from django.db import transaction  # noqa: E402
+from django.views.decorators.cache import never_cache  # noqa: E402
+
+from . import recovery, secret_store  # noqa: E402
+
+twofactor_log = logging.getLogger('accounts.twofactor')
+
+TOTP_SUPPORT_MESSAGE = 'تعذّر التحقق بسبب إعداد الخادم. تواصل مع الدعم.'
+TOTP_KEY_MISSING_MESSAGE = 'لا يمكن تفعيل التحقق بخطوتين حاليًا لأن مفتاح التشفير غير مضبوط على الخادم. تواصل مع مسؤول النظام.'
+TOTP_PENDING_RESET_MESSAGE = 'تعذّر قراءة المفتاح المؤقت. أعد تحميل الصفحة للحصول على مفتاح جديد.'
+
 TOTP_MAX_ATTEMPTS = 5
 TOTP_LOCK_SECONDS = 15 * 60
 TOTP_PENDING_SECONDS = 5 * 60
@@ -377,6 +390,33 @@ def _totp_clear_pending(session):
         session.pop(key, None)
 
 
+def _totp_read_secret(user, stored, where):
+    """(plaintext, problem). problem is None, 'key_missing' or 'invalid_token'.
+    Both failure cases are logged at ERROR with the user id and are
+    distinguishable in the log line. Never falls back to anything else."""
+    try:
+        return secret_store.decrypt_secret(stored), None
+    except secret_store.TotpKeyMissing as exc:
+        twofactor_log.error('2FA secret unreadable: user_id=%s where=%s cause=key_missing detail=%s',
+                            user.pk, where, exc)
+        return '', 'key_missing'
+    except secret_store.SecretUnreadable:
+        twofactor_log.error('2FA secret unreadable: user_id=%s where=%s cause=invalid_token',
+                            user.pk, where)
+        return '', 'invalid_token'
+
+
+def _totp_reencrypt_if_legacy(user, stored, plain):
+    """A plaintext secret from before E51 is encrypted after its next successful use."""
+    if not plain or secret_store.is_encrypted(stored):
+        return
+    try:
+        encrypted = secret_store.encrypt_secret(plain)
+    except secret_store.TotpKeyMissing:
+        return
+    User.objects.filter(pk=user.pk, totp_secret=stored).update(totp_secret=encrypted)
+
+
 def two_factor_code_view(request):
     pk = request.session.get('totp_user_id')
     started = request.session.get('totp_user_ts') or 0
@@ -394,8 +434,26 @@ def two_factor_code_view(request):
         if attempts > TOTP_MAX_ATTEMPTS:
             messages.error(request, 'محاولات كثيرة خاطئة. حاول مرة أخرى بعد 15 دقيقة.')
             return render(request, 'accounts/two_factor.html', status=429)
-        step = totp.verify(user.totp_secret, request.POST.get('code', ''))
-        if step is not None and _totp_consume_step(user, step):
+
+        submitted = request.POST.get('code', '')
+        authenticated = False
+        used_recovery = False
+        if totp.normalize_code(submitted) is not None:
+            # Six digits: the existing TOTP path.
+            stored = user.totp_secret
+            plain, problem = _totp_read_secret(user, stored, 'login')
+            if problem:
+                messages.error(request, TOTP_SUPPORT_MESSAGE)
+                return render(request, 'accounts/two_factor.html')
+            step = totp.verify(plain, submitted)
+            if step is not None and _totp_consume_step(user, step):
+                authenticated = True
+                _totp_reencrypt_if_legacy(user, stored, plain)
+        elif recovery.consume_code(user, submitted):
+            authenticated = True
+            used_recovery = True
+
+        if authenticated:
             cache.delete(key)
             backend = request.session.get('totp_backend')
             if backend not in settings.AUTHENTICATION_BACKENDS:
@@ -405,12 +463,23 @@ def two_factor_code_view(request):
             Profile.objects.get_or_create(user=user)
             login(request, user, backend=backend)
             request.session['totp_ok'] = True
+            if used_recovery:
+                left = recovery.remaining(user)
+                if left:
+                    messages.warning(
+                        request,
+                        f'سجّلت الدخول برمز استرداد. تبقّى لديك {left} من أصل {recovery.CODE_COUNT} رموز. '
+                        'أنشئ رموزًا جديدة من صفحة التحقق بخطوتين.')
+                else:
+                    messages.warning(
+                        request,
+                        'سجّلت الدخول برمز استرداد، ولم يتبقَّ لديك أي رمز. '
+                        'أنشئ رموزًا جديدة من صفحة التحقق بخطوتين الآن.')
             return _offline_session_reset_redirect()
         if attempts == TOTP_MAX_ATTEMPTS:
             cache.touch(key, TOTP_LOCK_SECONDS)
         messages.error(request, 'رمز التحقق غير صحيح أو سبق استخدامه.')
     return render(request, 'accounts/two_factor.html')
-
 
 def _totp_group(secret):
     return ' '.join(secret[i:i + 4] for i in range(0, len(secret), 4))
@@ -427,50 +496,116 @@ def two_factor_setup_view(request):
 
     if request.method == 'POST':
         action = request.POST.get('action', '')
+        if action == 'enable' and not user.totp_enabled and not secret_store.key_configured():
+            messages.error(request, TOTP_KEY_MISSING_MESSAGE)
+            return redirect('accounts:2fa_setup')
+
         key = _totp_attempt_key(request, user.pk)
         if _totp_count_attempt(key) > TOTP_MAX_ATTEMPTS:
             messages.error(request, 'محاولات كثيرة خاطئة. حاول مرة أخرى بعد 15 دقيقة.')
             return redirect('accounts:2fa_setup')
         code = request.POST.get('code', '')
 
-
         if action == 'enable' and not user.totp_enabled:
-            pending = user.totp_pending_secret
+            pending, problem = _totp_read_secret(user, user.totp_pending_secret, 'setup_enable')
             step = totp.verify(pending, code) if pending else None
-            if step is None:
+            if problem:
+                messages.error(request, TOTP_PENDING_RESET_MESSAGE)
+            elif step is None:
                 messages.error(request, 'رمز التحقق غير صحيح.')
             else:
-                cache.delete(key)
-                User.objects.filter(pk=user.pk).update(
-                    totp_secret=pending, totp_pending_secret='',
-                    totp_enabled=True, totp_last_step=step)
-                request.session.cycle_key()
-                request.session['totp_ok'] = True      # this session just proved the code
-                messages.success(request, 'تم تفعيل التحقق بخطوتين.')
+                encrypted = secret_store.encrypt_secret(pending)
+                plain_codes = None
+                with transaction.atomic():
+                    changed = User.objects.filter(pk=user.pk, totp_enabled=False).update(
+                        totp_secret=encrypted, totp_pending_secret='',
+                        totp_enabled=True, totp_last_step=step)
+                    if changed == 1:
+                        plain_codes = recovery.issue_codes(user)
+                if plain_codes is not None:
+                    cache.delete(key)
+                    request.session.cycle_key()
+                    request.session['totp_ok'] = True      # this session just proved the code
+                    request.session['new_recovery_codes'] = plain_codes
+                    messages.success(request, 'تم تفعيل التحقق بخطوتين. احفظ رموز الاسترداد الآن.')
+                    return redirect('accounts:2fa_recovery_codes')
         elif action == 'disable' and user.totp_enabled:
-            step = totp.verify(user.totp_secret, code)
-            if step is None or not _totp_consume_step(user, step):
-                messages.error(request, 'رمز التحقق غير صحيح أو سبق استخدامه.')
+            stored = user.totp_secret
+            plain, problem = _totp_read_secret(user, stored, 'setup_disable')
+            if problem:
+                messages.error(request, TOTP_SUPPORT_MESSAGE)
             else:
-                cache.delete(key)
-                User.objects.filter(pk=user.pk).update(
-                    totp_secret='', totp_pending_secret='',
-                    totp_enabled=False, totp_last_step=None)
-                request.session.pop('totp_ok', None)
-                messages.success(request, 'تم إيقاف التحقق بخطوتين.')
+                step = totp.verify(plain, code)
+                if step is None or not _totp_consume_step(user, step):
+                    messages.error(request, 'رمز التحقق غير صحيح أو سبق استخدامه.')
+                else:
+                    cache.delete(key)
+                    with transaction.atomic():
+                        User.objects.filter(pk=user.pk).update(
+                            totp_secret='', totp_pending_secret='',
+                            totp_enabled=False, totp_last_step=None)
+                        recovery.clear_codes(user)
+                    request.session.pop('totp_ok', None)
+                    request.session.pop('new_recovery_codes', None)
+                    messages.success(request, 'تم إيقاف التحقق بخطوتين.')
+        elif action == 'regenerate' and user.totp_enabled:
+            # A current TOTP code is required. A recovery code is not six digits,
+            # so totp.verify rejects it and nothing is regenerated.
+            stored = user.totp_secret
+            plain, problem = _totp_read_secret(user, stored, 'setup_regenerate')
+            if problem:
+                messages.error(request, TOTP_SUPPORT_MESSAGE)
+            else:
+                step = totp.verify(plain, code)
+                if step is None or not _totp_consume_step(user, step):
+                    messages.error(request, 'رمز التحقق غير صحيح أو سبق استخدامه.')
+                else:
+                    cache.delete(key)
+                    _totp_reencrypt_if_legacy(user, stored, plain)
+                    plain_codes = recovery.issue_codes(user)
+                    request.session['new_recovery_codes'] = plain_codes
+                    messages.success(
+                        request, 'تم إنشاء رموز استرداد جديدة وأُبطلت الرموز القديمة كلها.')
+                    return redirect('accounts:2fa_recovery_codes')
         return redirect('accounts:2fa_setup')
 
     secret = ''
-    if not user.totp_enabled:
-        if not user.totp_pending_secret:
-            user.totp_pending_secret = totp.generate_secret()
-            User.objects.filter(pk=user.pk).update(totp_pending_secret=user.totp_pending_secret)
+    key_missing = not secret_store.key_configured()
+    if not user.totp_enabled and not key_missing:
+        pending_plain, problem = '', None
+        if user.totp_pending_secret:
+            pending_plain, problem = _totp_read_secret(user, user.totp_pending_secret, 'setup_page')
+        if problem or not pending_plain:
+            # No pending secret, or one that cannot be read: start a new one.
+            pending_plain = totp.generate_secret()
+            User.objects.filter(pk=user.pk).update(
+                totp_pending_secret=secret_store.encrypt_secret(pending_plain))
 
-        secret = _totp_group(user.totp_pending_secret)
+        secret = _totp_group(pending_plain)
     return render(request, 'accounts/2fa_setup.html', {
         'enabled': user.totp_enabled,
         'secret': secret,
+        'key_missing': key_missing,
+        'recovery_remaining': recovery.remaining(user) if user.totp_enabled else 0,
         'account_name': user.get_username(),
+    })
+
+
+@login_required
+@never_cache
+def two_factor_recovery_codes_view(request):
+    """The only place recovery codes are ever visible. The session key is
+    popped on this request, so a reload shows only the 'shown once' note."""
+    user = request.user
+    codes = request.session.pop('new_recovery_codes', None)
+    if not user.totp_enabled:
+        return redirect('accounts:2fa_setup')
+    if not isinstance(codes, list):
+        codes = []
+    codes = [c for c in codes if isinstance(c, str)]
+    return render(request, 'accounts/2fa_recovery_codes.html', {
+        'codes': codes,
+        'remaining': recovery.remaining(user),
     })
 
 
