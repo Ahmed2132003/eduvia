@@ -7,7 +7,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('accounts', '0009_user_totp_fields'),
+        ('accounts', '0010_instructor_application'),
     ]
 
     operations = [
