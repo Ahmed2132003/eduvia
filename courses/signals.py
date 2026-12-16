@@ -7,33 +7,32 @@ User = get_user_model()
 
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
+    """E37: البروفايل مش مصدر دور، والإشارة مش بتكتب is_staff في التحديث خالص.
+
+    - عند الإنشاء: بنعمل البروفايل، ولو الدور instructor بنرفع is_staff
+      (نفس سلوك الإشارة القديمة عند الإنشاء).
+    - بعد كده: مفيش أي كتابة على is_staff. الإشارة القديمة كانت بتقرأ
+      profile.role وترفع/تنزّل is_staff على أساسه؛ الحفظة اللي بتغيّر
+      User.role مكانتش بتلمسه، فمفيش ترقية جديدة ومفيش سلب صلاحيات.
+    """
     if created:
-        profile, profile_created = UserProfile.objects.get_or_create(
+        UserProfile.objects.get_or_create(
             user=instance,
-            defaults={'role': 'student', 'coins': 300}
+            defaults={'role': 'student', 'coins': 300},
         )
-        # إذا كان المستخدم إنستراكتور، فعّل is_staff
-        if hasattr(instance, 'role') and instance.role == 'instructor':
+        if getattr(instance, 'role', None) == 'instructor' and not instance.is_superuser:
             instance.is_staff = True
             instance.is_active = True
-            instance.save()
-            profile.role = 'instructor'
-            profile.save()
-    else:
-        # تحديث is_staff لو الدور اتغيّر، لكن تجاهل لو المستخدم superuser
-        try:
-            profile = instance.courses_profile
-            if not instance.is_superuser:  # إضافة الشرط ده
-                if profile.role == 'instructor' and not instance.is_staff:
-                    instance.is_staff = True
-                    instance.is_active = True
-                    instance.save()
-                elif profile.role != 'instructor' and instance.is_staff:
-                    instance.is_staff = False
-                    instance.save()
-        except UserProfile.DoesNotExist:
-            pass
-        
+            instance.save(update_fields=['is_staff', 'is_active'])
+        return
+
+    # مفيش أي كتابة على is_staff في التحديث.
+    # الإشارة القديمة كانت بتقرأ profile.role في الحفظة دي: لو instructor ترفع is_staff،
+    # ولو مش instructor تنزّله. الحفظة اللي بتغيّر User.role لـ instructor مكانتش
+    # بتلمس is_staff خالص (لأن البروفايل بيفضل student)، فمفيش ترقية جديدة هنا.
+    return
+
+
 from django.db.models.signals import post_save, post_delete
  
 @receiver(post_save, sender=LessonRating)

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load tz %}
+
+{% block title %}خطة المذاكرة | Eduvia{% endblock %}
+
+{% block extra_css %}
+<style>
+.sp-wrap{max-inline-size:48rem;margin-inline:auto;padding:1.5rem 1rem;color:var(--text,#1e293b)}
+.sp-note{color:var(--text-muted,#64748b);font-size:.9rem}
+.sp-btn{font:inherit;cursor:pointer;border:0;border-radius:.6rem;padding:.6rem 1.2rem;background:var(--violet-600,#7c3aed);color:#fff}
+.sp-btn:focus-visible{outline:3px solid var(--violet-600,#7c3aed);outline-offset:2px}
+.sp-err{color:#b45309}
+.sp-days{list-style:none;padding:0;margin:1rem 0}
+.sp-day{border:1px solid var(--border,#e2e8f0);border-radius:var(--radius,.75rem);background:var(--surface,#fff);padding:1rem;margin-block:.75rem}
+.sp-empty-range{padding:.35rem .2rem;color:#475569;font-size:.9rem}
+.sp-day h3{margin:0 0 .5rem;font-size:1.05rem}
+.sp-day h4{margin:.5rem 0 .25rem;font-size:.95rem}
+.sp-day ul{margin:0;padding-inline-start:1.2rem;overflow-wrap:anywhere}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="sp-wrap" aria-labelledby="sp-title">
+  <h1 id="sp-title">خطة المذاكرة للأيام السبعة القادمة</h1>
+  <p class="sp-note">تبدأ الخطة اليوم. تُحسب داخل المنصة، دون إرسال بياناتك إلى أي مزوّد خارجي. المواعيد المجدولة حقيقية، أما أيام المذاكرة فمجرد اقتراحات بلا أوقات محددة.</p>
+  <form method="post" action="{% url 'assistant:study_plan' %}">
+    {% csrf_token %}
+    <button type="submit" class="sp-btn">اعرض خطة الأسبوع</button>
+  </form>
+
+  {% if error == 'quota' %}
+  <p class="sp-err" role="alert">تم بلوغ الحد اليومي لعرض الخطة. حاول غدًا.</p>
+  {% endif %}
+
+  {% if plan %}
+    {% timezone plan.tz_name %}
+    {% if plan.empty == 'no_courses' %}
+      <p data-testid="plan-empty" role="status">لست مسجلًا في أي كورس حاليًا، ولا توجد مواعيد مجدولة.</p>
+    {% elif plan.empty == 'nothing_to_do' %}
+      <p data-testid="plan-empty" role="status">لا توجد دروس غير مكتملة ولا مواعيد مجدولة خلال الأيام السبعة القادمة.</p>
+    {% else %}
+      <ol class="sp-days">
+        {% for day in plan.display_days %}
+        {% if day.empty_start %}
+        <li class="sp-empty-range" data-testid="plan-empty-range">
+          {{ day.empty_start|date:"l j F" }}{% if day.empty_end != day.empty_start %} إلى {{ day.empty_end|date:"l j F" }}{% endif %}: لا مواعيد أو اقتراحات.
+        </li>
+        {% else %}
+        <li class="sp-day">
+          <h3>{{ day.date|date:"l j F" }}</h3>
+          {% if day.events %}
+          <h4>مواعيد مجدولة</h4>
+          <ul>
+            {% for e in day.events %}
+            <li><time datetime="{{ e.when|date:'c' }}">{{ e.when|time:"H:i" }}</time> — {{ e.title }}{% if e.group %} ({{ e.group }}){% endif %}</li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+          {% if day.suggested %}
+          <h4>اقتراح للمذاكرة</h4>
+          <ul>
+            {% for s in day.suggested %}
+            <li><a href="{{ s.url }}">{{ s.title }}</a> <span class="sp-note">— {{ s.course_title }}</span></li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </li>
+        {% endif %}
+        {% endfor %}
+      </ol>
+    {% endif %}
+    {% endtimezone %}
+  {% endif %}
+</section>
+{% endblock %}

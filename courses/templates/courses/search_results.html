@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n %}{% load static %}
 
 {% block title %}{% get_current_language as LANGUAGE_CODE %}{% if LANGUAGE_CODE|slice:":2" == "ar" %}نتائج البحث - Eduvia{% else %}Search Results - Eduvia{% endif %}{% endblock %}
 
@@ -8,12 +8,12 @@
     <meta name="keywords" content="Eduvia, online courses, search courses, education platform, learning">
     <meta name="author" content="Eduvia">
     <meta name="robots" content="index, follow">
-    <link rel="canonical" href="https://eduvia-ai.fly.dev/courses/search_results/">
+    <link rel="canonical" href="{{ SITE_URL }}/courses/search_results/">
     <!-- 🌍 Open Graph -->
     <meta property="og:title" content="Search Results - Eduvia">
     <meta property="og:description" content="View search results for online courses on Eduvia to enhance your skills and knowledge.">
     <meta property="og:image" content="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png">
-    <meta property="og:url" content="https://eduvia-ai.fly.dev/courses/search_results/">
+    <meta property="og:url" content="{{ SITE_URL }}/courses/search_results/">
     <meta property="og:type" content="website">
     <!-- 🐦 Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
@@ -21,7 +21,7 @@
     <meta name="twitter:description" content="View search results for online courses on Eduvia to enhance your skills and knowledge.">
     <meta name="twitter:image" content="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png">
     <!-- 🖼️ Favicon -->
-    <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
+    <link rel="icon" href="{% static 'images/pwa-icon-192.png' %}" type="image/png">
     <!-- 🌐 Fonts & Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;700&display=swap" rel="stylesheet">
@@ -33,9 +33,9 @@
         "@graph": [
             {
                 "@type": "Organization",
-                "@id": "https://eduvia-ai.fly.dev/#organization",
+                "@id": "{{ SITE_URL }}/#organization",
                 "name": "Eduvia",
-                "url": "https://eduvia-ai.fly.dev",
+                "url": "{{ SITE_URL }}",
                 "logo": {
                     "@type": "ImageObject",
                     "url": "https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png"
@@ -48,30 +48,30 @@
             },
             {
                 "@type": "WebPage",
-                "@id": "https://eduvia-ai.fly.dev/courses/search_results/#webpage",
-                "url": "https://eduvia-ai.fly.dev/courses/search_results/",
+                "@id": "{{ SITE_URL }}/courses/search_results/#webpage",
+                "url": "{{ SITE_URL }}/courses/search_results/",
                 "name": "Search Results - Eduvia",
                 "description": "View search results for courses on Eduvia. Find expert-led courses tailored to your interests.",
                 "breadcrumb": {
-                    "@id": "https://eduvia-ai.fly.dev/courses/search_results/#breadcrumb"
+                    "@id": "{{ SITE_URL }}/courses/search_results/#breadcrumb"
                 },
                 "inLanguage": "en"
             },
             {
                 "@type": "BreadcrumbList",
-                "@id": "https://eduvia-ai.fly.dev/courses/search_results/#breadcrumb",
+                "@id": "{{ SITE_URL }}/courses/search_results/#breadcrumb",
                 "itemListElement": [
                     {
                         "@type": "ListItem",
                         "position": 1,
                         "name": "Eduvia",
-                        "item": "https://eduvia-ai.fly.dev/"
+                        "item": "{{ SITE_URL }}/"
                     },
                     {
                         "@type": "ListItem",
                         "position": 2,
                         "name": "Search Results",
-                        "item": "https://eduvia-ai.fly.dev/courses/search_results/"
+                        "item": "{{ SITE_URL }}/courses/search_results/"
                     }
                 ]
             }
@@ -130,6 +130,8 @@ body { background: var(--academy-bg); color: var(--academy-text); }
             <i class="fas fa-moon" aria-hidden="true"></i>
         </button>
     </div>
+
+    {% include "courses/_catalog_filters.html" %}
 
     <!-- Messages -->
     {% if messages %}

@@ -25,3 +25,18 @@ def language_context(request):
         'current_language': code,
         'is_rtl': code in RTL_LANGUAGES,
     }
+
+
+def site_url(request):
+    """Public origin, so templates never hardcode the host."""
+    from django.conf import settings
+    return {'SITE_URL': settings.SITE_URL}
+
+
+def pwa_enabled(request):
+    """E40: الـ service worker بيتسجل في الإنتاج بس.
+
+    في التطوير بيعلق نسخة قديمة في المتصفح وبتلخبط كل تعديل بعده.
+    """
+    from django.conf import settings
+    return {'PWA_ENABLED': not settings.DEBUG}

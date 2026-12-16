@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://i.postimg.cc/sxgZmKDY/profile.jpg">
 <meta property="og:url" content="{{ request.build_absolute_uri }}">
 <meta property="og:type" content="website">
-<link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
+<link rel="icon" href="{% static 'images/pwa-icon-192.png' %}" type="image/png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
 
@@ -706,7 +706,44 @@ body {
   </div>
 
 </div><!-- /page-inner -->
+{% if user.is_authenticated and request.resolver_match.url_name == 'profile' %}
+{% if user.role == 'instructor' or user.is_staff or user.is_superuser or user.totp_enabled %}
+<section class="two-factor-card" data-testid="two-factor-card" aria-labelledby="two-factor-title"
+         style="max-width:40rem;margin:1.5rem auto;padding:1rem;border:1px solid var(--border,#e2e8f0);border-radius:.75rem;background:var(--surface,#fff)">
+  <h2 id="two-factor-title" style="font-size:1.15rem;margin:0 0 .5rem">التحقق بخطوتين</h2>
+  <p>الحالة: <strong>{% if user.totp_enabled %}مفعّل{% else %}غير مفعّل{% endif %}</strong></p>
+  <p style="color:var(--text-muted,#64748b);font-size:.9rem">يضيف رمزًا من تطبيق المصادقة على هاتفك إلى كلمة المرور، وهو اختياري.</p>
+  <p><a href="{% url 'accounts:2fa_setup' %}">{% if user.totp_enabled %}إدارة التحقق بخطوتين{% else %}تفعيل التحقق بخطوتين{% endif %}</a></p>
+</section>
+{% endif %}
+{% endif %}
 </div><!-- /page-layout -->
+{% load parents_tags %}
+{% if user.is_authenticated and user.role == 'student' %}
+{% parent_invite_info user as pinfo %}
+<section class="parent-invite" data-testid="parent-invite" aria-labelledby="parent-invite-title"
+         style="max-width:40rem;margin:1.5rem auto;padding:1rem;border:1px solid var(--border,#e2e8f0);border-radius:.75rem;background:var(--surface,#fff)">
+  <h2 id="parent-invite-title" style="font-size:1.15rem;margin:0 0 .5rem">ربط ولي الأمر</h2>
+  <p style="color:var(--text-muted,#64748b);font-size:.9rem">يستطيع ولي الأمر متابعة الجلسات والدرجات والتقدم بعد إدخال رمز الدعوة في صفحة الربط. الرمز يُستخدم مرة واحدة وصالح لمدة سبعة أيام.</p>
+  {% if pinfo.parents %}
+  <p>أولياء الأمور المرتبطون:</p>
+  <ul>{% for name in pinfo.parents %}<li><bdi>{{ name }}</bdi></li>{% endfor %}</ul>
+  {% else %}
+  <p>لا يوجد ولي أمر مرتبط بحسابك حاليًا.</p>
+  {% endif %}
+  {% if pinfo.code %}
+  <p>رمز الدعوة الحالي: <bdi dir="ltr" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.2rem;letter-spacing:.15em">{{ pinfo.code }}</bdi></p>
+  {% endif %}
+  <form method="post" action="{% url 'parents:invite' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn">{% if pinfo.code %}عرض الرمز الحالي{% else %}إنشاء رمز دعوة{% endif %}</button>
+  </form>
+  <p><a href="{% url 'parents:link' %}">صفحة ربط ولي الأمر</a></p>
+</section>
+{% endif %}
+{% if user.is_authenticated and request.resolver_match.url_name == 'profile' %}
+{% include "gamification/_badges.html" %}
+{% endif %}
 <div class="toast-wrap" id="toast-wrap"></div>
 {% endblock %}
 

@@ -23,7 +23,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.units import inch
 from reportlab.pdfgen import canvas
 
-from core.access import can_access_performance_analysis, ACCESS_DENIED_MESSAGE
+from core.access import can_access, access_denied_message, ACCESS_DENIED_MESSAGE
 from types import SimpleNamespace
 from courses.models import Course
 from performance_analysis.models import PerformanceReport, UserReport
@@ -56,7 +56,7 @@ def _access_denied_response(request):
 @login_required
 def performance_dashboard(request):
     """لوحة أداء المستخدم - محمية بفحص الكورسات الحديثة."""
-    if not can_access_performance_analysis(request.user):
+    if not can_access(request.user, 'performance_analysis'):
         return _access_denied_response(request)
 
     performance_data = analyze_user_performance(request.user)
@@ -85,7 +85,7 @@ def performance_dashboard(request):
 @login_required
 def download_report(request, report_id):
     """تحميل تقرير PDF - محمي بفحص الكورسات الحديثة."""
-    if not can_access_performance_analysis(request.user):
+    if not can_access(request.user, 'performance_analysis'):
         return _access_denied_response(request)
 
     try:
@@ -124,7 +124,7 @@ def _draw_background(p, width, height, color):
 @login_required
 def request_report_email(request):
     """إرسال تقرير PDF بالبريد الإلكتروني - محمي بفحص الكورسات الحديثة."""
-    if not can_access_performance_analysis(request.user):
+    if not can_access(request.user, 'performance_analysis'):
         return _access_denied_response(request)
 
     if request.method != 'POST':

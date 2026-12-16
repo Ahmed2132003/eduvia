@@ -1,0 +1,26 @@
+{% if resume %}
+<section class="cr-block" data-testid="catalog-resume" aria-labelledby="cr-title"
+         style="margin:1rem 0;padding:.75rem 1rem;border:1px solid var(--border,#e2e8f0);border-radius:.75rem;background:var(--surface,#fff)">
+  <h2 id="cr-title" style="font-size:1.1rem;margin:0 0 .4rem">آخر درس غير مكتمل في سجلك</h2>
+  <p style="margin:0 0 .4rem"><a href="{{ resume.url }}"><bdi>{{ resume.lesson_title }}</bdi></a> — <bdi>{{ resume.course_title }}</bdi></p>
+  <p style="margin:0;color:var(--text-muted,#64748b);font-size:.9rem">سجل تقدم الدروس لا يحمل وقتًا، لذلك هذا أحدث سجل بحسب ترتيب التسجيل لا وقت المشاهدة.</p>
+</section>
+{% endif %}
+{% if recommended %}
+<section class="cr-block" data-testid="catalog-recommended" aria-labelledby="cr-rec-title"
+         style="margin:1rem 0;padding:.75rem 1rem;border:1px solid var(--border,#e2e8f0);border-radius:.75rem;background:var(--surface,#fff)">
+  <h2 id="cr-rec-title" style="font-size:1.1rem;margin:0 0 .4rem">اقتراحات بحسب التصنيفات التي تدرسها حاليًا</h2>
+  <ul style="margin:0;padding-inline-start:1.2rem;overflow-wrap:anywhere">
+    {% for c in recommended %}<li><a href="{{ c.url }}"><bdi>{{ c.title }}</bdi></a></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if resume_video %}
+<section class="cr-block" data-testid="catalog-resume-video" aria-labelledby="cr-v-title"
+         style="margin:1rem 0;padding:.75rem 1rem;border:1px solid var(--border,#e2e8f0);border-radius:.75rem;background:var(--surface,#fff)">
+  <h2 id="cr-v-title" style="font-size:1.1rem;margin:0 0 .4rem">آخر فيديو غير مكتمل في سجلك</h2>
+  <p style="margin:0 0 .4rem"><a href="{{ resume_video.url }}"><bdi>{{ resume_video.video_title }}</bdi></a> — <bdi>{{ resume_video.course_title }}</bdi></p>
+  <p style="margin:0;color:var(--text-muted,#64748b);font-size:.9rem">سجل تقدم الفيديوهات لا يحمل وقتًا أيضًا، لذلك هذا أحدث سجل بحسب ترتيب التسجيل لا وقت المشاهدة.</p>
+</section>
+{% endif %}

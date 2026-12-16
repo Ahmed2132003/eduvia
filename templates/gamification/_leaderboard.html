@@ -1,0 +1,30 @@
+{% load gamification_tags %}
+{% weekly_leaderboard user as board %}
+<section class="gm-board" data-testid="weekly-leaderboard" aria-labelledby="gm-board-title"
+         style="margin:1rem 0;padding:1rem;border:1px solid var(--border,#e2e8f0);border-radius:.75rem;background:var(--surface,#fff)">
+  <h2 id="gm-board-title" style="font-size:1.15rem;margin:0 0 .4rem">ترتيب هذا الأسبوع</h2>
+  <p style="color:var(--text-muted,#64748b);font-size:.9rem;margin:0 0 .6rem">نقاط الخبرة المكتسبة هذا الأسبوع منذ يوم الاثنين، وتُحتسب فيها أحداث النقاط المسجلة فقط.</p>
+  {% if board %}
+  <div style="overflow-x:auto">
+    <table style="inline-size:100%;border-collapse:collapse;font-size:.95rem">
+      <caption style="text-align:start;font-weight:600;padding-block:.3rem">أعلى عشرة طلاب</caption>
+      <thead><tr>
+        <th scope="col" style="text-align:start;padding:.35rem">الترتيب</th>
+        <th scope="col" style="text-align:start;padding:.35rem">الاسم</th>
+        <th scope="col" style="text-align:start;padding:.35rem">نقاط الأسبوع</th>
+      </tr></thead>
+      <tbody>
+      {% for row in board %}
+        <tr{% if row.is_me %} aria-current="true" style="background:#ede9fe;font-weight:700"{% endif %}>
+          <td style="padding:.35rem">{{ row.rank }}</td>
+          <th scope="row" style="text-align:start;padding:.35rem"><bdi>{{ row.name }}</bdi>{% if row.is_me %} (أنت){% endif %}</th>
+          <td style="padding:.35rem">{{ row.xp }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>لا توجد نقاط مسجلة هذا الأسبوع بعد.</p>
+  {% endif %}
+</section>

@@ -49,20 +49,10 @@ def instructor_required(view_func):
             messages.error(request, 'You need to be logged in.')
             return redirect('accounts:login')
 
-        # 2. Superusers bypass role checks
-        if request.user.is_superuser:
+        # 2. الدور الرسمي بس (E37) — السوبر يوزر جوه الهيلبر، ومفيش رجوع للبروفايل
+        from accounts.access import is_instructor
+        if is_instructor(request.user):
             return view_func(request, *args, **kwargs)
-
-        # 3. Check the role on the User model (accounts.User)
-        if getattr(request.user, 'role', None) == 'instructor':
-            return view_func(request, *args, **kwargs)
-
-        # 4. Fallback: check the courses UserProfile role
-        try:
-            if request.user.courses_profile.role == 'instructor':
-                return view_func(request, *args, **kwargs)
-        except Exception:
-            pass
 
         # 5. Student (or any non-instructor) → access denied
         if _is_ajax(request):

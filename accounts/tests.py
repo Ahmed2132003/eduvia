@@ -1,9 +1,12 @@
 import re
+import time
 from django.core import mail
 from django.test import TestCase, Client
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
+
+from accounts import totp
 from datetime import timedelta
 from unittest.mock import patch, MagicMock
 
@@ -61,13 +64,13 @@ class AccessControlTests(TestCase):
             from mentorship.access_control import has_recent_course_access as hrc
             self.assertTrue(hrc(self.user))
 
-    def test_can_access_mentorship_delegates_to_has_recent_course_access(self):
-        """can_access_mentorship يجب أن يعود بنفس نتيجة has_recent_course_access."""
-        from mentorship.access_control import can_access_mentorship, has_recent_course_access
+    def test_can_access_mentorship_delegates_to_the_policy(self):
+        """can_access_mentorship بيستدعي السياسة الواحدة بمفتاح mentorship (E36)."""
+        from mentorship.access_control import can_access_mentorship
 
-        with patch('mentorship.access_control.has_recent_course_access', return_value=True) as mock_fn:
+        with patch('core.access.can_access', return_value=True) as mock_fn:
             result = can_access_mentorship(self.user)
-            mock_fn.assert_called_once_with(self.user)
+            mock_fn.assert_called_once_with(self.user, 'mentorship')
             self.assertTrue(result)
 
         with patch('mentorship.access_control.has_recent_course_access', return_value=False) as mock_fn:
@@ -547,3 +550,390 @@ class LoginLockoutTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertIn('_auth_user_id', self.client.session)
+
+
+from courses.models import UserProfile  # noqa: E402  (E37 tests)
+
+
+class RoleSourceOfTruthTests(TestCase):
+    """E37 — الدور الرسمي في accounts.User.role، والقرار من accounts.access.is_instructor."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.User = get_user_model()
+
+    def test_a_user_who_is_instructor_only_on_the_account_passes_every_instructor_check(self):
+        from accounts.access import is_instructor
+        from courses.decorators import instructor_required
+        from groups.views import _is_instructor as groups_is_instructor
+        from workshops.views import _is_instructor as workshops_is_instructor
+
+        user = self.User.objects.create_user(username='role-acc-only', password='x')
+        user.role = 'instructor'
+        user.save()
+        self.assertTrue(is_instructor(user))
+        self.assertTrue(groups_is_instructor(user))
+        self.assertTrue(workshops_is_instructor(user))
+        # البروفايل لسه student، ومش المفروض يفرق
+        self.assertEqual(user.courses_profile.role, 'student')
+
+        from django.test import RequestFactory
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        request = RequestFactory().get('/')
+        request.user = user
+        setattr(request, 'session', {})
+        setattr(request, '_messages', FallbackStorage(request))
+        called = {}
+
+        @instructor_required
+        def view(request):
+            called['yes'] = True
+            from django.http import HttpResponse
+            return HttpResponse('ok')
+
+        response = view(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(called.get('yes'), 'the instructor decorator must let the account role through')
+
+    def test_an_instructor_profile_cannot_grant_access_to_a_student_account(self):
+        from accounts.access import is_instructor
+        user = self.User.objects.create_user(username='role-profile-only', password='x')
+        profile = user.courses_profile
+        profile.role = 'instructor'
+        profile.save()
+        user.refresh_from_db()
+        self.assertEqual(user.role, 'student')
+        self.assertFalse(is_instructor(user), 'the profile must never be an authorization source')
+
+    def test_role_display_reads_the_account_role(self):
+        user = self.User.objects.create_user(username='role-display', password='x')
+        user.role = 'instructor'
+        user.save()
+        self.assertEqual(user.courses_profile.role_display, 'instructor')
+
+    def test_an_ordinary_save_never_takes_is_staff_away(self):
+        """القاعدة: حفظ عادي مش بيغيّر is_staff، ولا بيلمس الدور."""
+        user = self.User.objects.create_user(username='staff-kept', password='x', is_staff=True)
+        user.refresh_from_db()
+        self.assertTrue(user.is_staff)
+        for _ in range(2):
+            user.first_name = 'x'
+            user.save()
+            user.refresh_from_db()
+            self.assertTrue(user.is_staff, 'a plain save must not demote staff')
+            self.assertEqual(user.role, 'student')
+            self.assertEqual(user.courses_profile.role, 'student')
+
+    def test_changing_the_role_on_an_existing_user_does_not_move_is_staff(self):
+        """الإشارة القديمة مكانتش بترفع is_staff لما User.role يتغيّر — فمفيش ترقية جديدة."""
+        user = self.User.objects.create_user(username='role-raise', password='x')
+        self.assertFalse(user.is_staff)
+        user.role = 'instructor'
+        user.save()
+        user.refresh_from_db()
+        self.assertFalse(user.is_staff, 'a role edit must not hand out staff, which E36 ties to five surfaces')
+        self.assertEqual(user.role, 'instructor')
+        self.assertEqual(user.courses_profile.role, 'student', 'the profile is not written by the signal')
+
+    def test_creating_an_instructor_account_still_marks_them_staff(self):
+        """ده سلوك الإشارة القديمة عند الإنشاء، ومنقول زي ما هو."""
+        user = self.User.objects.create_user(username='born-instructor', password='x', role='instructor')
+        user.refresh_from_db()
+        self.assertTrue(user.is_staff)
+        self.assertTrue(user.is_active)
+
+    def test_is_staff_alone_never_makes_someone_an_instructor(self):
+        from accounts.access import is_instructor
+        user = self.User.objects.create_user(username='staff-not-teacher', password='x', is_staff=True)
+        self.assertFalse(is_instructor(user))
+
+    def test_the_migration_syncs_disagreeing_roles_to_the_account_role(self):
+        from django.apps import apps as django_apps
+        from importlib import import_module
+        module = import_module('accounts.migrations.0008_sync_roles')
+        user = self.User.objects.create_user(username='role-mismatch', password='x')
+        profile = user.courses_profile
+        profile.role = 'instructor'
+        profile.save()
+        module.sync_profile_roles(django_apps, None)
+        profile.refresh_from_db()
+        self.assertEqual(profile.role, 'student', 'the account role wins')
+
+
+class RoleCallSiteAgreementTests(TestCase):
+    """E37 — الأربع مواضع اللي بتسأل "هل ده مدرس؟" لازم ياخدوا نفس القرار."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.User = get_user_model()
+
+    def _answers(self, user):
+        from accounts.access import is_instructor
+        from groups.views import _is_instructor as groups_is_instructor
+        from workshops.views import _is_instructor as workshops_is_instructor
+        return {
+            'accounts.access': is_instructor(user),
+            'groups': groups_is_instructor(user),
+            'workshops': workshops_is_instructor(user),
+        }
+
+    def test_every_call_site_agrees_across_role_profile_staff_and_superuser(self):
+        User = self.User
+        combos = [
+            ('student', 'student', False, False),
+            ('student', 'instructor', False, False),
+            ('instructor', 'student', False, False),
+            ('instructor', 'instructor', False, False),
+            ('student', 'student', True, False),
+            ('instructor', 'student', True, False),
+            ('student', 'instructor', True, False),
+            ('student', 'student', False, True),
+        ]
+        for i, (account_role, profile_role, staff, superuser) in enumerate(combos):
+            user = User.objects.create_user(
+                username='agree-%d' % i, password='x', is_staff=staff, is_superuser=superuser,
+            )
+            User.objects.filter(pk=user.pk).update(role=account_role)
+            profile = user.courses_profile
+            UserProfile.objects.filter(pk=profile.pk).update(role=profile_role)
+            user.refresh_from_db()
+            answers = self._answers(user)
+            expected = superuser or account_role == 'instructor'
+            self.assertEqual(set(answers.values()), {expected},
+                             'call sites disagree for %r: %r' % ((account_role, profile_role, staff, superuser), answers))
+
+    def test_the_courses_instructor_decorator_agrees_with_the_helper(self):
+        from accounts.access import is_instructor
+        from courses.decorators import instructor_required
+        from django.test import RequestFactory
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        from django.http import HttpResponse
+
+        @instructor_required
+        def view(request):
+            return HttpResponse('ok')
+
+        for i, (account_role, profile_role) in enumerate(
+                [('student', 'student'), ('instructor', 'student'), ('student', 'instructor')]):
+            user = self.User.objects.create_user(username='dec-%d' % i, password='x')
+            self.User.objects.filter(pk=user.pk).update(role=account_role)
+            UserProfile.objects.filter(pk=user.courses_profile.pk).update(role=profile_role)
+            user.refresh_from_db()
+            request = RequestFactory().get('/')
+            request.user = user
+            setattr(request, 'session', {})
+            setattr(request, '_messages', FallbackStorage(request))
+            passed = view(request).status_code == 200
+            self.assertEqual(passed, is_instructor(user),
+                             'the decorator and the helper disagree for %r' % ((account_role, profile_role),))
+
+    def test_posting_the_instructor_role_to_signup_creates_a_student(self):
+        """E37: التسجيل العام مبياخدش دور. كان بياخده، وده كان تصعيد صلاحيات."""
+        from accounts.forms import RegistrationForm
+        form = RegistrationForm(data={
+            'username': 'self-service-instructor', 'email': 'x@example.com',
+            'role': 'instructor', 'password1': 'Zx9!passw0rd', 'password2': 'Zx9!passw0rd',
+        })
+        self.assertTrue(form.is_valid(), 'the extra role field must be ignored, not rejected')
+        self.assertNotIn('role', form.cleaned_data)
+        user = form.save()
+        user.refresh_from_db()
+        self.assertEqual(user.role, 'student')
+        self.assertFalse(user.is_staff)
+        self.assertFalse(getattr(user, 'is_superuser', False))
+
+
+PASSWORD = 'pw-12345-xyz'
+
+
+class TotpUnitTests(TestCase):
+    RFC_SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'    # ASCII "12345678901234567890"
+
+    def test_rfc_6238_vectors_truncated_to_six_digits(self):
+        self.assertEqual(totp.code_for(self.RFC_SECRET, at=59), '287082')
+        self.assertEqual(totp.code_for(self.RFC_SECRET, at=1111111109), '081804')
+        self.assertEqual(totp.code_for(self.RFC_SECRET, at=1234567890), '005924')
+
+    def test_verify_returns_step_tolerates_spaces_lowercase_and_window(self):
+        self.assertEqual(totp.verify(self.RFC_SECRET, '287082', at=59), 1)
+        self.assertEqual(totp.verify(self.RFC_SECRET.lower(), ' 287 082 ', at=59), 1)
+        self.assertEqual(totp.verify(self.RFC_SECRET, '287082', at=59 + 30), 1)      # one step late
+        self.assertIsNone(totp.verify(self.RFC_SECRET, '287082', at=59 + 90))        # outside the window
+        for bad in ('', '12345', '1234567', 'abcdef', None):
+            self.assertIsNone(totp.verify(self.RFC_SECRET, bad, at=59))
+        self.assertIsNone(totp.verify('not base32 !!', '287082', at=59))
+
+    def test_generated_secret_shape(self):
+        secret = totp.generate_secret()
+
+        self.assertEqual(len(secret), 32)
+        self.assertNotIn('=', secret)
+        self.assertEqual(len(totp.code_for(secret)), 6)
+
+
+class TwoFactorTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='tf-teacher', password=PASSWORD, role='instructor')
+        self.secret = totp.generate_secret()
+        User.objects.filter(pk=self.user.pk).update(totp_secret=self.secret, totp_enabled=True)
+        self.user.refresh_from_db()
+        self.login_url = reverse('accounts:login')
+        self.code_url = reverse('accounts:2fa_code')
+        self.setup_url = reverse('accounts:2fa_setup')
+
+    def good_code(self, secret=None):
+        return totp.code_for(secret or self.secret, at=time.time())
+
+    def password_login(self, client=None):
+        client = client or self.client
+        return client.post(self.login_url, {'username': 'tf-teacher', 'password': PASSWORD})
+
+    def logged_in(self, client):
+        return '_auth_user_id' in client.session
+
+    def verified_client(self, user=None):
+        client = Client()
+        client.force_login(user or self.user)
+        session = client.session
+        session['totp_ok'] = True
+
+        session.save()
+        return client
+
+    def test_a_password_alone_does_not_log_in_and_lands_on_the_code_page(self):
+        response = self.password_login()
+        self.assertRedirects(response, self.code_url, fetch_redirect_response=False)
+        self.assertFalse(self.logged_in(self.client))
+        self.assertEqual(self.client.session['totp_user_id'], self.user.pk)
+
+    def test_the_right_code_logs_in_and_sets_totp_ok(self):
+        self.password_login()
+        response = self.client.post(self.code_url, {'code': self.good_code()})
+        self.assertRedirects(response, reverse('home'), fetch_redirect_response=False)
+        self.assertEqual(self.client.session['_auth_user_id'], str(self.user.pk))
+        self.assertTrue(self.client.session['totp_ok'])
+        self.assertNotIn('totp_user_id', self.client.session)
+        self.assertEqual(self.client.get(reverse('accounts:profile')).status_code, 200)
+
+    def test_a_wrong_code_is_refused_and_does_not_log_in(self):
+        self.password_login()
+        valid = self.good_code()
+        wrong = str((int(valid) + 1) % 10 ** 6).zfill(6)
+        response = self.client.post(self.code_url, {'code': wrong})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'رمز التحقق غير صحيح')
+        self.assertFalse(self.logged_in(self.client))
+        self.user.refresh_from_db()
+        self.assertIsNone(self.user.totp_last_step)
+
+    def test_the_same_code_is_refused_the_second_time(self):
+        code = self.good_code()
+        self.password_login()
+
+        self.client.post(self.code_url, {'code': code})
+        self.assertTrue(self.logged_in(self.client))
+        second = Client()
+        self.password_login(second)
+        response = second.post(self.code_url, {'code': code})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.logged_in(second))
+
+    def test_five_wrong_codes_lock_further_attempts(self):
+        self.password_login()
+        valid = self.good_code()
+        wrong = str((int(valid) + 1) % 10 ** 6).zfill(6)
+        for _ in range(5):
+            self.client.post(self.code_url, {'code': wrong})
+        response = self.client.post(self.code_url, {'code': valid})
+        self.assertEqual(response.status_code, 429)
+        self.assertFalse(self.logged_in(self.client))
+
+    def test_disabling_clears_the_fields_and_password_login_goes_straight_through(self):
+        client = self.verified_client()
+        response = client.post(self.setup_url, {'action': 'disable', 'code': self.good_code()})
+        self.assertRedirects(response, self.setup_url, fetch_redirect_response=False)
+        self.user.refresh_from_db()
+        self.assertEqual((self.user.totp_secret, self.user.totp_pending_secret,
+                          self.user.totp_enabled, self.user.totp_last_step), ('', '', False, None))
+        fresh = Client()
+        response = self.password_login(fresh)
+        self.assertRedirects(response, reverse('home'), fetch_redirect_response=False)
+        self.assertTrue(self.logged_in(fresh))
+
+    def test_disabling_with_a_wrong_code_changes_nothing(self):
+        client = self.verified_client()
+
+        valid = self.good_code()
+        wrong = str((int(valid) + 1) % 10 ** 6).zfill(6)
+        client.post(self.setup_url, {'action': 'disable', 'code': wrong})
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.totp_enabled)
+
+    def test_enabling_works_only_with_the_own_pending_secret(self):
+        mine = User.objects.create_user(username='tf-mine', password=PASSWORD, role='instructor')
+        client = Client()
+        client.force_login(mine)
+        page = client.get(self.setup_url)
+        self.assertEqual(page.status_code, 200)
+        mine.refresh_from_db()
+        self.assertTrue(mine.totp_pending_secret)
+        self.assertContains(page, 'data-testid="totp-secret"')
+
+        # another user's valid code (and naming that user in the request) does nothing
+        theirs = self.good_code(self.secret)
+        client.post(self.setup_url, {'action': 'enable', 'code': theirs,
+                                     'user_id': self.user.pk, 'username': 'tf-teacher'})
+        mine.refresh_from_db()
+        self.assertFalse(mine.totp_enabled)
+        before = (self.user.totp_secret, self.user.totp_last_step)
+        self.user.refresh_from_db()
+        self.assertEqual((self.user.totp_secret, self.user.totp_last_step), before)
+        self.assertTrue(self.user.totp_enabled)
+
+        # the user's own code enables it on the user's own account only
+        client.post(self.setup_url, {'action': 'enable',
+                                     'code': totp.code_for(mine.totp_pending_secret, at=time.time()),
+                                     'user_id': self.user.pk})
+        mine.refresh_from_db()
+
+        self.assertTrue(mine.totp_enabled)
+        self.assertEqual(mine.totp_pending_secret, '')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.totp_secret, self.secret)
+        self.assertTrue(client.session['totp_ok'])
+
+    def test_students_cannot_enable(self):
+        student = User.objects.create_user(username='tf-student', password=PASSWORD, role='student')
+        client = Client()
+        client.force_login(student)
+        self.assertRedirects(client.get(self.setup_url), reverse('accounts:profile'),
+                             fetch_redirect_response=False)
+        client.post(self.setup_url, {'action': 'enable', 'code': '000000'})
+        student.refresh_from_db()
+        self.assertFalse(student.totp_enabled)
+
+    def test_middleware_logs_out_an_enabled_user_without_totp_ok(self):
+        client = Client()
+        client.force_login(self.user)            # like the admin login: no code step
+        response = client.get(reverse('accounts:profile'))
+        self.assertRedirects(response, self.login_url, fetch_redirect_response=False)
+        self.assertFalse(self.logged_in(client))
+
+    def test_middleware_lets_a_user_without_2fa_through(self):
+        plain = User.objects.create_user(username='tf-plain', password=PASSWORD, role='instructor')
+        client = Client()
+        client.force_login(plain)
+        self.assertEqual(client.get(reverse('accounts:profile')).status_code, 200)
+
+    def test_code_page_without_a_pending_login_goes_back_to_login(self):
+        self.assertRedirects(self.client.get(self.code_url), self.login_url,
+                             fetch_redirect_response=False)
+
+
+    def test_privacy_page_is_public_and_arabic(self):
+        response = Client().get(reverse('privacy'))
+        self.assertEqual(response.status_code, 200)
+        for text in ('سياسة الخصوصية', 'ما الذي نحفظه', 'كيف تطلب حذف بياناتك'):
+            self.assertContains(response, text)

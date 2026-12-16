@@ -41,7 +41,7 @@ def register_view(request):
                         username=form.cleaned_data['username'],
                         email=form.cleaned_data['email'],
                         password=form.cleaned_data['password1'],
-                        role=form.cleaned_data['role'],
+                        role='student',
                         is_active=False,
                     )
                     send_mail(
@@ -105,7 +105,7 @@ def verify_code_view(request):
         del request.session['temp_user_data']
         login(request, user)
         messages.success(request, 'Registration successful! Your profile has been created.')
-        return redirect('home')
+        return _offline_session_reset_redirect()
     return redirect('accounts:register')
 
 
@@ -169,8 +169,15 @@ def login_view(request):
         if user is not None:
             cache.delete(cache_key)
             Profile.objects.get_or_create(user=user)
+            if user.totp_enabled:
+                # E49: password is right but the user is NOT logged in yet.
+                request.session.cycle_key()
+                request.session['totp_user_id'] = user.pk
+                request.session['totp_user_ts'] = int(time.time())
+                request.session['totp_backend'] = getattr(user, 'backend', '')
+                return redirect('accounts:2fa_code')
             login(request, user)
-            return redirect('home')
+            return _offline_session_reset_redirect()
         else:
             if attempts == max_attempts:
                 cache.touch(cache_key, lock_seconds)
@@ -178,9 +185,17 @@ def login_view(request):
     return render(request, 'accounts/login.html')
 
 
+def _offline_session_reset_redirect():
+    response = redirect('home')
+    # This is a local display marker, never an authentication credential.
+    response.delete_cookie('eduvia_offline_partition', samesite='Strict')
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
 def logout_view(request):
     logout(request)
-    return redirect('home')
+    return _offline_session_reset_redirect()
 
 
 # ─────────────────────────────────────────────
@@ -317,4 +332,143 @@ def user_messages(request):
         'chat_data': chat_data,
         'service_orders_as_buyer': service_orders_as_buyer,
         'service_orders_as_provider': service_orders_as_provider,
+    })
+
+# ─────────────────────────────────────────────
+# E49: optional TOTP two-factor
+# ─────────────────────────────────────────────
+import time  # noqa: E402  (harmless if already imported above)
+
+from django.db.models import Q  # noqa: E402
+
+from . import totp  # noqa: E402
+
+TOTP_MAX_ATTEMPTS = 5
+TOTP_LOCK_SECONDS = 15 * 60
+TOTP_PENDING_SECONDS = 5 * 60
+
+
+def _totp_attempt_key(request, user_pk):
+    raw = f"{user_pk}|{request.META.get('REMOTE_ADDR', '')}"
+    return 'totp_attempts:' + hashlib.sha256(raw.encode()).hexdigest()
+
+
+def _totp_count_attempt(key):
+    """Same shape as the password lockout: count first, then verify."""
+    cache.add(key, 0, TOTP_LOCK_SECONDS)
+    try:
+        return cache.incr(key)
+    except ValueError:
+        cache.add(key, 1, TOTP_LOCK_SECONDS)
+        return 1
+
+
+def _totp_consume_step(user, step):
+    """Accept each 30-second step once. One conditional UPDATE, so two
+    simultaneous submissions of the same code cannot both succeed."""
+
+    return User.objects.filter(pk=user.pk).filter(
+        Q(totp_last_step__isnull=True) | Q(totp_last_step__lt=step)
+    ).update(totp_last_step=step) == 1
+
+
+def _totp_clear_pending(session):
+    for key in ('totp_user_id', 'totp_user_ts', 'totp_backend'):
+        session.pop(key, None)
+
+
+def two_factor_code_view(request):
+    pk = request.session.get('totp_user_id')
+    started = request.session.get('totp_user_ts') or 0
+    user = None
+    if isinstance(pk, int) and 0 <= time.time() - started <= TOTP_PENDING_SECONDS:
+        user = User.objects.filter(pk=pk, is_active=True, totp_enabled=True).first()
+    if user is None:
+        _totp_clear_pending(request.session)
+        messages.error(request, 'انتهت جلسة التحقق. سجّل الدخول مرة أخرى.')
+        return redirect('accounts:login')
+
+    if request.method == 'POST':
+        key = _totp_attempt_key(request, user.pk)
+        attempts = _totp_count_attempt(key)
+        if attempts > TOTP_MAX_ATTEMPTS:
+            messages.error(request, 'محاولات كثيرة خاطئة. حاول مرة أخرى بعد 15 دقيقة.')
+            return render(request, 'accounts/two_factor.html', status=429)
+        step = totp.verify(user.totp_secret, request.POST.get('code', ''))
+        if step is not None and _totp_consume_step(user, step):
+            cache.delete(key)
+            backend = request.session.get('totp_backend')
+            if backend not in settings.AUTHENTICATION_BACKENDS:
+
+                backend = settings.AUTHENTICATION_BACKENDS[0]
+            _totp_clear_pending(request.session)
+            Profile.objects.get_or_create(user=user)
+            login(request, user, backend=backend)
+            request.session['totp_ok'] = True
+            return _offline_session_reset_redirect()
+        if attempts == TOTP_MAX_ATTEMPTS:
+            cache.touch(key, TOTP_LOCK_SECONDS)
+        messages.error(request, 'رمز التحقق غير صحيح أو سبق استخدامه.')
+    return render(request, 'accounts/two_factor.html')
+
+
+def _totp_group(secret):
+    return ' '.join(secret[i:i + 4] for i in range(0, len(secret), 4))
+
+
+@login_required
+def two_factor_setup_view(request):
+    """Acts only on request.user; nothing in the request names another account."""
+    user = request.user
+    eligible = user.is_superuser or user.is_staff or user.role == 'instructor'
+    if not eligible and not user.totp_enabled:
+        messages.error(request, 'التحقق بخطوتين متاح للمدرسين والإداريين فقط.')
+        return redirect('accounts:profile')
+
+    if request.method == 'POST':
+        action = request.POST.get('action', '')
+        key = _totp_attempt_key(request, user.pk)
+        if _totp_count_attempt(key) > TOTP_MAX_ATTEMPTS:
+            messages.error(request, 'محاولات كثيرة خاطئة. حاول مرة أخرى بعد 15 دقيقة.')
+            return redirect('accounts:2fa_setup')
+        code = request.POST.get('code', '')
+
+
+        if action == 'enable' and not user.totp_enabled:
+            pending = user.totp_pending_secret
+            step = totp.verify(pending, code) if pending else None
+            if step is None:
+                messages.error(request, 'رمز التحقق غير صحيح.')
+            else:
+                cache.delete(key)
+                User.objects.filter(pk=user.pk).update(
+                    totp_secret=pending, totp_pending_secret='',
+                    totp_enabled=True, totp_last_step=step)
+                request.session.cycle_key()
+                request.session['totp_ok'] = True      # this session just proved the code
+                messages.success(request, 'تم تفعيل التحقق بخطوتين.')
+        elif action == 'disable' and user.totp_enabled:
+            step = totp.verify(user.totp_secret, code)
+            if step is None or not _totp_consume_step(user, step):
+                messages.error(request, 'رمز التحقق غير صحيح أو سبق استخدامه.')
+            else:
+                cache.delete(key)
+                User.objects.filter(pk=user.pk).update(
+                    totp_secret='', totp_pending_secret='',
+                    totp_enabled=False, totp_last_step=None)
+                request.session.pop('totp_ok', None)
+                messages.success(request, 'تم إيقاف التحقق بخطوتين.')
+        return redirect('accounts:2fa_setup')
+
+    secret = ''
+    if not user.totp_enabled:
+        if not user.totp_pending_secret:
+            user.totp_pending_secret = totp.generate_secret()
+            User.objects.filter(pk=user.pk).update(totp_pending_secret=user.totp_pending_secret)
+
+        secret = _totp_group(user.totp_pending_secret)
+    return render(request, 'accounts/2fa_setup.html', {
+        'enabled': user.totp_enabled,
+        'secret': secret,
+        'account_name': user.get_username(),
     })

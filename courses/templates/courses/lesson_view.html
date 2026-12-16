@@ -916,7 +916,14 @@ html[dir="rtl"] .lesson-page .video-empty-state { direction:rtl; }
 html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { transform:scaleX(-1); }
 
 
+@media (min-width:961px) {
+  .lesson-page:has(#ai-panel) .sidebar { width:clamp(235px,20vw,280px); }
+  .lesson-page:has(#ai-panel) .lesson-body-inner { max-width:780px; }
+}
 @media (max-width:960px) {
+  /* The shared sticky navigation can be more than 200px tall on a phone.
+     Let it scroll out in lesson pages so it cannot cover the lesson tools. */
+  body:has(#lesson-page) .site-header { position:relative; }
   .lesson-page a.lesson-chat-link { display:inline-flex; }
   .lesson-page .topbar-actions { flex-wrap:wrap; }
   .lesson-page .topbar-actions .sb-fab { position:relative; inset:auto; z-index:auto; width:36px; height:36px; font-size:14px; box-shadow:none; }
@@ -984,25 +991,16 @@ html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { tran
     <div class="lesson-player-column">
     <div class="video-shell" id="video-shell">
       {% if lesson.video_url %}
-        {% with url=lesson.video_url %}
-        {% if 'drive.google.com' in url %}
-          <iframe title="{{ lesson.title }}" src="{{ url|cut:'view'|add:'preview' }}" allowfullscreen allow="autoplay" id="lesson-iframe"></iframe>
-        {% elif 'vimeo.com' in url %}
-          {% with vid=url|cut:"https://vimeo.com/"|cut:"https://player.vimeo.com/video/" %}
-          <iframe title="{{ lesson.title }}" src="https://player.vimeo.com/video/{{ vid }}?autoplay=0&title=0&byline=0" allowfullscreen allow="autoplay; fullscreen" id="lesson-iframe"></iframe>
-          {% endwith %}
-        {% elif 'youtube.com' in url or 'youtu.be' in url %}
-          {% if 'youtu.be' in url %}
-            <iframe title="{{ lesson.title }}" src="https://www.youtube.com/embed/{{ url|cut:'https://youtu.be/' }}" allowfullscreen allow="autoplay; fullscreen" id="lesson-iframe"></iframe>
-          {% else %}
-            <iframe title="{{ lesson.title }}" src="https://www.youtube.com/embed/{{ url|cut:'https://www.youtube.com/watch?v=' }}" allowfullscreen allow="autoplay; fullscreen" id="lesson-iframe"></iframe>
-          {% endif %}
+        {% if video_token %}
+          {# E34: الفيديو بيتحمّل بتوكن مؤقت، مش بلينك دائم #}
+          <iframe title="{{ lesson.title }}" src="{% url 'courses:lesson_media' video_token.raw_token %}"
+                  allowfullscreen allow="autoplay; fullscreen" id="lesson-iframe"></iframe>
         {% else %}
-          <video id="lesson-video" controls preload="metadata" style="width:100%;height:100%;background:#000;">
-            <source src="{{ url }}">
-          </video>
+          <div class="video-empty-state" role="status">
+            <i class="fas fa-lock" aria-hidden="true"></i>
+            <p>{% trans "You need access to this course to watch the video." %}</p>
+          </div>
         {% endif %}
-        {% endwith %}
       {% endif %}
       <div id="video-unavailable" class="video-empty-state" role="status"{% if lesson.video_url %} hidden{% endif %}>
         <i class="fas fa-video-slash" aria-hidden="true"></i>
@@ -1018,7 +1016,7 @@ html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { tran
     {% if lesson.video_url %}
     <div class="video-help">
       <span>{% trans "Video not showing?" %}</span>
-      <a href="{{ lesson.video_url }}" target="_blank" rel="noopener noreferrer">{% trans "Open video in a new tab" %}</a>
+      <a href="{% if video_token %}{% url 'courses:lesson_media' video_token.raw_token %}{% else %}#{% endif %}" target="_blank" rel="noopener noreferrer">{% trans "Open video in a new tab" %}</a>
     </div>
     {% endif %}
     </div>
@@ -1051,6 +1049,38 @@ html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { tran
         {# Description #}
         {% if lesson.description %}
         <div class="desc-card">{{ lesson.description }}</div>
+        {% endif %}
+
+        {# E41: explicit offline copy, text and article lessons only. Hidden until the script confirms a service worker and a signed-in account. #}
+        {% if is_enrolled and lesson.lesson_type != 'video' %}
+        <div class="ol-panel" id="offline-panel" data-lesson-id="{{ lesson.id }}" hidden>
+          <button type="button" class="ol-btn" data-offline-save></button>
+          <button type="button" class="ol-btn ol-btn--ghost" data-offline-remove hidden></button>
+          <a class="ol-link" data-offline-library href="{% url 'courses:offline_library' %}"></a>
+          <span class="ol-status" data-offline-status role="status" aria-live="polite"></span>
+        </div>
+        {% endif %}
+
+        {# E42: AI summary / practice questions. Text and article lessons with real content only. Hidden until the script runs. #}
+        {% if is_enrolled and lesson.lesson_type != 'video' and lesson.content %}
+        <section class="ai-panel" id="ai-panel" aria-labelledby="ai-panel-title" hidden
+                 data-csrf="{{ csrf_token }}"
+                 data-summary-url="{% url 'assistant:lesson_summary' lesson.id %}"
+                 data-questions-url="{% url 'assistant:lesson_questions' lesson.id %}">
+          <h2 class="ai-title" id="ai-panel-title"></h2>
+          <div class="ai-actions">
+            <button type="button" class="ai-btn" data-ai-kind="summary"></button>
+            <button type="button" class="ai-btn ai-btn--ghost" data-ai-kind="questions"></button>
+          </div>
+          <p class="ai-note" data-ai-note></p>
+          <p class="ai-status" data-ai-status role="status" aria-live="polite"></p>
+          <div class="ai-output" data-ai-output dir="auto"></div>
+        </section>
+        {% endif %}
+
+        {# E43: local study plan, enrolled students only (never the owner/instructor view). #}
+        {% if is_enrolled and not is_owner %}
+        <p><a class="ai-btn ai-btn--ghost" href="{% url 'assistant:study_plan' %}">خطة المذاكرة للأسبوع القادم</a></p>
         {% endif %}
 
         {# Rich content for text/article #}
@@ -1533,6 +1563,8 @@ html[dir="rtl"] .lesson-page .nav-btn :is(.fa-arrow-left,.fa-arrow-right) { tran
 
 {% block extra_js %}
 {% get_current_language as LESSON_LANG %}
+<script src="{% static 'js/offline-library.js' %}" defer></script>
+<script src="{% static 'js/lesson-assistant.js' %}" defer></script>
 <script>
 const APP = {
   lessonId:        {{ lesson.id }},

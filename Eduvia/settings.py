@@ -7,6 +7,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = config('SECRET_KEY')
 
+# Public origin of the site, used for canonical links, Open Graph and JSON-LD.
+# Override with SITE_URL in the environment; never hardcode the host in templates.
+SITE_URL = (config('SITE_URL', default='') or 'https://eduvia-learn.online').rstrip('/')
+
 DEBUG = config('DEBUG', default=False, cast=bool)
 
 ALLOWED_HOSTS = [
@@ -38,10 +42,12 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.sitemaps',
     'django_extensions',
     'accounts.apps.AccountsConfig',
     'courses.apps.CoursesConfig',
     'chatbot',
+    'assistant',
     'pages',
     'competitions',
     'performance_analysis',
@@ -57,9 +63,23 @@ INSTALLED_APPS = [
     'groups',
     'payments',
     'notifications.apps.NotificationsConfig',
+    'parents.apps.ParentsConfig',
+    'gamification.apps.GamificationConfig',
 ]
 
 ASGI_APPLICATION = 'Eduvia.asgi.application'
+
+# E38: طبقة القنوات الحقيقية (Redis) كافتراضي. طبقة الذاكرة موجودة في
+# settings_test بس — لو استخدمناها في الإنتاج الشات هيشتغل جوه process واحد
+# ويفقد الرسائل بين الـ workers في صمت.
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            'hosts': [config('REDIS_URL', default='redis://localhost:6379')],
+        },
+    },
+}
 
 CELERY_BROKER_URL = config('REDIS_URL', default='redis://localhost:6379')
 CELERY_RESULT_BACKEND = config('REDIS_URL', default='redis://localhost:6379')
@@ -79,6 +99,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'accounts.middleware.TwoFactorMiddleware',
     'marketplace.middleware.StudentAccessMiddleware',  # ✅ جديد
 ]
 
@@ -109,6 +130,8 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'core.context_processors.language_context',
                 'core.context_processors.unread_notifications',
+                'core.context_processors.site_url',
+                'core.context_processors.pwa_enabled',
             ],
         },
     },
@@ -138,10 +161,50 @@ AUTH_PASSWORD_VALIDATORS = [
 TIME_ZONE = 'Africa/Cairo'
 USE_TZ = True
 
+# ── E36: سياسة الوصول صريحة في مكان واحد ────────────────────────────────
+# window_days: مدة اعتبار الكورس "حديث" — نفس الرقم اللي كان متكرر في تلات موديولات.
+# features: القاعدة الفعلية لكل ميزة. الفروق بين الميزات هنا هي اللي الكود بيعمله
+# النهاردة بالحرف، مش قرار منتج جديد.
+ACCESS_POLICY = {
+    'window_days': 60,
+    'features': {
+        'performance_analysis': [
+            'superuser', 'staff', 'instructor_owner',
+            'recent_course_enrollment', 'recent_marketplace_enrollment', 'recent_video_progress',
+        ],
+        'projects': [
+            'superuser', 'staff', 'instructor_owner',
+            'recent_course_enrollment', 'recent_marketplace_enrollment', 'recent_video_progress',
+        ],
+        'skills_market': [
+            'superuser', 'staff', 'instructor_owner',
+            'recent_course_enrollment', 'recent_marketplace_enrollment', 'recent_video_progress',
+        ],
+        'workshops': [
+            'superuser', 'staff', 'instructor_owner',
+            'recent_course_enrollment', 'recent_marketplace_enrollment', 'recent_video_progress',
+        ],
+        'chatbot': [
+            'superuser', 'instructor_owner',
+            'recent_course_enrollment', 'recent_marketplace_enrollment',
+        ],
+        'competitions': [
+            'superuser', 'instructor_owner',
+            'recent_course_enrollment', 'recent_marketplace_enrollment',
+        ],
+        'mentorship': ['superuser', 'staff', 'profile_enrollment'],
+    },
+}
+
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
+
+# E40: رقم إصدار الـ PWA. بيتغيّر مع كل نشر عشان كاش الـ service worker
+# يتكسر، وبيتحقن في /sw.js عن طريق core/pwa.py. مش Date.now() ولا وقت
+# تشغيل gunicorn: كل restart كان هيبقى "نشر جديد".
+PWA_RELEASE_ID = config('PWA_RELEASE_ID', default='v1')
 
 DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
 MEDIA_URL = '/media/'
@@ -161,6 +224,24 @@ GEMINI_API_KEY = config('GEMINI_API_KEY', default=None)
 GEMINI_MODEL = config('GEMINI_MODEL', default='gemini-1.5-flash')
 CHATBOT_DAILY_LIMIT = config('CHATBOT_DAILY_LIMIT', default=20, cast=int)
 CHATBOT_CONTEXT_MAX_CHARS = config('CHATBOT_CONTEXT_MAX_CHARS', default=8000, cast=int)
+
+# E42: lesson summaries and practice questions. Technical defaults, all overridable.
+ASSISTANT_DAILY_GLOBAL_LIMIT = config('ASSISTANT_DAILY_GLOBAL_LIMIT', default=200, cast=int)
+ASSISTANT_DAILY_USER_LIMIT = config('ASSISTANT_DAILY_USER_LIMIT', default=10, cast=int)
+ASSISTANT_TIMEOUT_SECONDS = config('ASSISTANT_TIMEOUT_SECONDS', default=20, cast=int)
+ASSISTANT_SOURCE_MAX_CHARS = config('ASSISTANT_SOURCE_MAX_CHARS', default=12000, cast=int)
+
+# E43. Essay draft suggestions send student work to a third-party model provider.
+# Keep this OFF until all of these exist: an approved provider and data-processing
+# agreement, a notice to students that teachers may use such a tool, and a written
+# school policy. When off, the endpoint answers 404 and the grading page shows
+# nothing extra.
+ASSISTANT_ESSAY_DRAFTS_ENABLED = config('ASSISTANT_ESSAY_DRAFTS_ENABLED', default=False, cast=bool)
+# The local study plan never calls a provider; this is its own per-user daily gate.
+ASSISTANT_PLAN_DAILY_LIMIT = config('ASSISTANT_PLAN_DAILY_LIMIT', default=10, cast=int)
+ASSISTANT_PLAN_TIMEZONE = 'Africa/Cairo'
+# Usage events (metadata only) older than this are deleted on the next write.
+ASSISTANT_EVENT_RETENTION_DAYS = config('ASSISTANT_EVENT_RETENTION_DAYS', default=90, cast=int)
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'

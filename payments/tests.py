@@ -179,7 +179,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import RequestFactory, TestCase, override_settings
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 
 from courses.models import Course
 from courses.views import enroll_course
@@ -569,3 +569,67 @@ class RefundTests(InvoiceRefundBase):
         payment.refresh_from_db()
         self.assertEqual(payment.status, Payment.Status.PAID)
         self.assertEqual(self.wallet_amounts(), [])
+
+
+@override_settings(PAYMOB_HMAC_SECRET=SECRET)
+class PaymentAmountAndRedirectTests(TestCase):
+    """E39: الفلوس لازم تتطابق، والـ redirect لوحده مش دليل دفع."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        self.instructor = User.objects.create_user(username='amt-instructor', password='pass12345')
+        self.student = User.objects.create_user(username='amt-student', password='pass12345')
+        self.course = _make_course(self.instructor, 150)
+        self.payment = Payment.objects.create(
+            user=self.student, amount=self.course.price,
+            purpose=Payment.Purpose.COURSE, object_id=str(self.course.id),
+            paymob_order_id='777',
+        )
+        self.url = reverse('payments:course_payment_callback')
+
+    @patch('payments.views._credit_instructor')
+    def test_a_callback_for_a_smaller_amount_grants_nothing(self, credit_mock):
+        """دفعة أقل من المطلوب — HMAC سليم لكن المبلغ غلط."""
+        params = _callback_params('777', paymob.amount_to_cents(self.course.price) - 100)
+        response = self.client.get(self.url, params)
+        self.assertEqual(response.status_code, 400)
+        self.payment.refresh_from_db()
+        self.assertNotEqual(self.payment.status, Payment.Status.PAID)
+        self.assertFalse(Enrollment.objects.filter(student=self.student, course=self.course).exists())
+        credit_mock.assert_not_called()
+
+    @patch('payments.views._credit_instructor')
+    def test_a_callback_for_a_larger_amount_grants_nothing_either(self, credit_mock):
+        params = _callback_params('777', paymob.amount_to_cents(self.course.price) + 500)
+        self.assertEqual(self.client.get(self.url, params).status_code, 400)
+        self.assertFalse(Enrollment.objects.filter(student=self.student).exists())
+
+    def test_there_is_no_standalone_success_route(self):
+        """صفحة النجاح مالهاش URL لوحدها: بتتعرض من الـ callback بس بعد التحقق من الـ HMAC.
+
+        يعني مفيش مسار "افتح لينك النجاح" يقدر حد يستخدمه عشان ياخد الكورس.
+        """
+        with self.assertRaises(NoReverseMatch):
+            reverse('payments:course_payment_success', args=[self.payment.id])
+        self.assertEqual(
+            [u.name for u in __import__('payments.urls', fromlist=['urlpatterns']).urlpatterns
+             if getattr(u, 'name', '')],
+            ['start_course_payment', 'start_group_payment', 'course_payment_callback',
+             'paymob_webhook', 'my_payments', 'invoice_download'],
+        )
+
+    @patch('payments.views._credit_instructor')
+    def test_a_refunded_payment_does_not_reactivate_on_a_new_callback(self, credit_mock):
+        """استرداد الفلوس ميرجعش يفعّل الوصول لو الـ callback وصل تاني."""
+        params = _callback_params('777', paymob.amount_to_cents(self.course.price))
+        self.client.get(self.url, params)
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.status, Payment.Status.PAID)
+
+        Payment.objects.filter(pk=self.payment.pk).update(status=Payment.Status.REFUNDED)
+        self.client.get(self.url, params)
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.status, Payment.Status.REFUNDED)
+        enrollment = Enrollment.objects.get(student=self.student, course=self.course)
+        self.assertTrue(enrollment.is_active)

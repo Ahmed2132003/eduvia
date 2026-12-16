@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}ربط حساب ولي الأمر{% endblock %}
+
+{% block extra_css %}
+<style>
+.pl-wrap{max-inline-size:32rem;margin-inline:auto;padding:1.25rem .75rem;color:var(--text,#1e293b)}
+.pl-card{border:1px solid var(--border,#e2e8f0);border-radius:var(--radius,.75rem);background:var(--surface,#fff);padding:1rem}
+.pl-wrap h1{font-size:1.4rem;margin:0 0 .5rem}
+.pl-note{color:var(--text-muted,#64748b);font-size:.9rem}
+.pl-input{inline-size:100%;box-sizing:border-box;font:inherit;padding:.55rem;margin-block:.5rem;border:1px solid var(--border,#cbd5e1);border-radius:.5rem;letter-spacing:.15em;text-align:center}
+.pl-btn{font:inherit;cursor:pointer;border:0;border-radius:.6rem;padding:.55rem 1.2rem;background:var(--violet-600,#7c3aed);color:#fff}
+.pl-btn:focus-visible,.pl-input:focus-visible{outline:3px solid var(--violet-600,#7c3aed);outline-offset:2px}
+.pl-err{color:#b45309;margin:.5rem 0}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="pl-wrap" aria-labelledby="pl-title">
+  <div class="pl-card">
+    <h1 id="pl-title">ربط حساب ولي الأمر</h1>
+    <p class="pl-note">اطلب من الطالب رمز الدعوة من صفحة حسابه، ثم أدخله هنا. الرمز يُستخدم مرة واحدة وصالح لمدة سبعة أيام.</p>
+    {% if error %}<p class="pl-err" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="{% url 'parents:link' %}">
+      {% csrf_token %}
+      <label for="pl-code">رمز الدعوة</label>
+      <input id="pl-code" class="pl-input" type="text" name="code" dir="ltr" maxlength="12"
+             autocomplete="off" autocapitalize="characters" required>
+      <button type="submit" class="pl-btn">ربط الحساب</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

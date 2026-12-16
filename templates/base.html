@@ -5,7 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Eduvia{% endblock %}</title>
 
-    <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
+    {# الوصف والـ Open Graph: الصفحة اللي عندها وصف حقيقي تملأ البلوك، وغير كده مفيش tag #}
+    {% block meta_description %}{% endblock %}
+    {% block og_tags %}
+    <meta property="og:site_name" content="Eduvia">
+    <meta property="og:title" content="{% block og_title %}Eduvia{% endblock %}">
+    <meta property="og:type" content="website">
+    <link rel="canonical" href="{{ SITE_URL }}{{ request.path }}">
+    <meta property="og:url" content="{{ SITE_URL }}{{ request.path }}">
+    <meta property="og:locale" content="{% if LANGUAGE_CODE == 'en' %}en_US{% else %}ar_AR{% endif %}">
+    {% endblock %}
+
+    <link rel="icon" href="{% static 'images/pwa-icon-192.png' %}" type="image/png">
+    <link rel="manifest" href="{% url 'web_manifest' %}">
+    <meta name="theme-color" content="#7c3aed">
+    <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon-180.png' %}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Eduvia">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
@@ -47,6 +64,7 @@
                     {% if user.is_superuser or user.courses_profile and user.courses_profile.role == 'instructor' %}
                         <a href="{% url 'courses:instructor_dashboard' %}" data-i18n="nav_dashboard">{% trans 'لوحة التحكم' %}</a>
                     {% endif %}
+                    {% if PWA_ENABLED %}<a href="{% url 'courses:offline_library' %}">{% if LANGUAGE_CODE == 'en' %}Saved lessons{% else %}الدروس المحفوظة{% endif %}</a>{% endif %}
                     <a href="{{ account_url|default:'/accounts/profile/' }}" data-i18n="nav_profile">{% trans 'الحساب' %}</a>
                     <a href="/accounts/logout/" data-i18n="nav_logout">{% trans 'خروج' %}</a>
                 {% else %}
@@ -102,5 +120,6 @@
 </footer>
 
     {% block extra_js %}{% endblock %}
+    {% if PWA_ENABLED %}<script src="{% static 'js/pwa.js' %}" defer></script>{% endif %}
 </body>
 </html>

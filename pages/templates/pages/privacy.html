@@ -1,0 +1,60 @@
+
+{% block title %}سياسة الخصوصية | Eduvia{% endblock %}
+
+{% block extra_css %}
+<style>
+.pv-wrap{max-inline-size:46rem;margin-inline:auto;padding:1.25rem .75rem;color:var(--text,#1e293b);line-height:1.9}
+.pv-wrap h1{font-size:1.6rem;margin:0 0 .5rem}
+.pv-wrap h2{font-size:1.2rem;margin:1.75rem 0 .5rem}
+.pv-scroll{overflow-x:auto}
+.pv-wrap table{inline-size:100%;border-collapse:collapse;font-size:.95rem}
+.pv-wrap caption{text-align:start;font-weight:600;padding-block:.35rem}
+.pv-wrap th,.pv-wrap td{padding:.45rem .5rem;border-bottom:1px solid var(--border,#e2e8f0);text-align:start;vertical-align:top}
+.pv-note{color:var(--text-muted,#64748b);font-size:.9rem}
+</style>
+{% endblock %}
+
+{% block content %}
+<article class="pv-wrap" aria-labelledby="pv-title">
+  <h1 id="pv-title">سياسة الخصوصية</h1>
+  <p>توضح هذه الصفحة بإيجاز ما تحفظه Eduvia عنك، ومن يستطيع رؤيته، ومدة بقائه، وكيف تطلب حذفه.</p>
+
+  <h2>ما الذي نحفظه</h2>
+  <ul>
+    <li>اسم الحساب والبريد الإلكتروني، ورقم الهاتف إن أدخلته.</li>
+    <li>تسجيلك في الكورسات.</li>
+    <li>تقدمك في الدروس والفيديوهات.</li>
+    <li>درجات الواجبات وملاحظات المعلم.</li>
+    <li>المدفوعات والفواتير.</li>
+    <li>رسائل المحادثة.</li>
+    <li>سجلات الجلسات المباشرة، وهي تسجل فتح صفحة الجلسة وليست إثبات حضور.</li>
+    <li>إن فعّلت التحقق بخطوتين، يُحفظ مفتاحه السري في قاعدة البيانات.</li>
+  </ul>
+
+  <h2>من يستطيع رؤية بياناتك</h2>
+  <div class="pv-scroll">
+    <table>
+      <caption>من يرى ماذا</caption>
+      <thead><tr><th scope="col">الجهة</th><th scope="col">ما تراه</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">أنت</th><td>بياناتك كلها في حسابك.</td></tr>
+        <tr><th scope="row">ولي الأمر المرتبط بحسابك</th><td>إذا كان الربط نشطًا فقط: عدد مرات فتح صفحات الجلسات، والواجبات المُصحَّحة ودرجاتها، وتقدمك في الكورسات، وآخر عشرة إشعارات.</td></tr>
+        <tr><th scope="row">مدرس كورس أنت مسجل فيه</th><td>بيانات تسجيلك وتقدمك وتسليماتك في كورساته.</td></tr>
+        <tr><th scope="row">فريق إدارة المنصة</th><td>بيانات الحسابات والمدفوعات اللازمة لتشغيل المنصة وحل المشكلات.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>كم تبقى البيانات</h2>
+  <ul>
+    <li>تبقى بيانات التقدم والدرجات ما دام حسابك موجودًا.</li>
+    <li>تُحفظ الفواتير لأغراض المحاسبة.</li>
+    <li>لا يوجد في النظام حذف تلقائي لبقية البيانات بعد مدة محددة، وتبقى ما دام الحساب موجودًا.</li>
+    <li>سجل استخدام أدوات المساعد الذكي يحفظ المستخدم ونوع الميزة وتاريخها فقط دون أي نص، ويُحذف تلقائيًا بعد 90 يومًا افتراضيًا.</li>
+  </ul>
+
+  <h2>كيف تطلب حذف بياناتك</h2>
+  <p>الحذف يتم بطلب إلى الدعم من خلال <a href="{% url 'contact_us' %}">صفحة اتصل بنا</a>. اذكر اسم حسابك وما تريد حذفه. قد نحتفظ بما يلزمنا الاحتفاظ به محاسبيًا، مثل الفواتير.</p>
+  <p class="pv-note">هذه الصفحة عامة ويمكن مشاركتها.</p>
+</article>
+{% endblock %}

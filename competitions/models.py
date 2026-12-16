@@ -155,12 +155,14 @@ class Answer(models.Model):
                 self.participant.total_coins += coins
                 self.participant.save()
                 try:
-                    profile = self.participant.user.profile
-                    profile.xp = (profile.xp or 0) + points
+                    from gamification.services import award_xp
+                    profile, _badges = award_xp(
+                        self.participant.user, int(points), 'competition',
+                        source_key='competition:%d' % self.question_id)
                     profile.coins = (profile.coins or 0) + coins
-                    profile.save()
+                    profile.save(update_fields=['coins'])
                     logger.info(f"Updated user profile: xp={profile.xp}, coins={profile.coins}")
-                except AttributeError as e:
+                except Exception as e:
                     logger.error(f"Failed to update user profile: {str(e)}")
                 try:
                     courses_profile = self.participant.user.courses_profile

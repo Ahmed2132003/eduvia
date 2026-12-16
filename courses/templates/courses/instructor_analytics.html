@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% load i18n l10n %}
+
+{% block title %}تحليلات المدرس | Eduvia{% endblock %}
+
+{% block extra_css %}
+<style>
+.an-wrap{max-inline-size:64rem;margin-inline:auto;padding:1.25rem .75rem;color:var(--text,#1e293b)}
+.an-wrap h1{font-size:1.5rem;margin:0 0 .5rem}
+.an-wrap h2{font-size:1.15rem;margin:1.75rem 0 .5rem}
+.an-lead,.an-notes{color:var(--text-muted,#64748b);font-size:.9rem}
+.an-notes{padding-inline-start:1.2rem}
+.an-btn{display:inline-block;padding:.45rem .9rem;border-radius:.6rem;background:var(--violet-600,#7c3aed);color:#fff;text-decoration:none}
+.an-btn:focus-visible{outline:3px solid var(--violet-600,#7c3aed);outline-offset:2px}
+.an-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.6rem;margin:.75rem 0}
+.an-card{border:1px solid var(--border,#e2e8f0);border-radius:var(--radius,.75rem);background:var(--surface,#fff);padding:.7rem}
+.an-card b{display:block;font-size:1.4rem}
+.an-scroll{overflow-x:auto}
+.an-wrap table{inline-size:100%;border-collapse:collapse;font-size:.9rem}
+.an-wrap caption{text-align:start;font-weight:600;padding-block:.35rem}
+.an-wrap th,.an-wrap td{padding:.4rem .5rem;border-bottom:1px solid var(--border,#e2e8f0);text-align:start;vertical-align:middle}
+.an-empty{padding:.7rem;border:1px dashed var(--border,#cbd5e1);border-radius:.6rem;color:var(--text-muted,#64748b)}
+.an-bar{inline-size:6rem;block-size:.6rem;vertical-align:middle;margin-inline-end:.4rem}
+[dir="rtl"] .an-bar{transform:scaleX(-1)}
+.an-bar-bg{fill:var(--border,#e2e8f0)}
+.an-bar-fg{fill:var(--violet-600,#7c3aed)}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="an-wrap" aria-labelledby="an-title">
+  <h1 id="an-title">تحليلات المدرس</h1>
+  <p class="an-lead">الشهر: <bdi>{{ a.month_label }}</bdi> (بتوقيت القاهرة).</p>
+  <p><a class="an-btn" href="{% url 'courses:instructor_analytics_csv' %}">تحميل ملف CSV</a></p>
+  <ul class="an-notes">
+    {% for note in a.notes %}<li>{{ note }}</li>{% endfor %}
+  </ul>
+  <p class="an-lead">النطاق: الكورسات اللي حسابك مسجَّل عليها كمدرس، والجروبات اللي انت مالكها.</p>
+
+  <h2>الطلاب والجروبات</h2>
+  <div class="an-cards">
+    <div class="an-card"><b>{{ a.students.total }}</b>طلاب (تسجيل نشط أو عضوية جروب)</div>
+    <div class="an-card"><b>{{ a.students.course_source }}</b>من كشوف الكورسات</div>
+    <div class="an-card"><b>{{ a.students.group_source }}</b>من جروباتك</div>
+    <div class="an-card"><b>{{ a.groups.active }} / {{ a.groups.count }}</b>جروبات باشتراك نشط</div>
+  </div>
+  {% if not a.courses and not a.groups.count %}
+  <p class="an-empty">مفيش كورسات ولا جروبات مسجَّلة باسمك لحد الآن.
+    {% if scope_is_superuser %}الحساب ده سوبر يوزر، وحسابات السوبر يوزر مالهاش تحليلات على مستوى الموقع كله، فالصفحة دي هتفضل فاضية لحد ما يتسجَّل حسابك كمدرس لكورس أو مالك لجروب.{% endif %}</p>
+  {% endif %}
+
+  <h2>الكورسات</h2>
+  {% if a.courses %}
+  <div class="an-scroll">
+    <table>
+      <caption>إتمام الدروس المسجَّل، إجمالي كل الفترات</caption>
+      <thead><tr>
+        <th scope="col">الكورس</th>
+        <th scope="col">طلاب مؤهلين</th>
+        <th scope="col">مكتمل</th>
+        <th scope="col">نسبة الإتمام</th>
+        <th scope="col">إيصالات الشهر</th>
+      </tr></thead>
+      <tbody>
+      {% for c in a.courses %}
+        <tr>
+          <th scope="row"><bdi>{{ c.title }}</bdi></th>
+          <td>{{ c.roster }}</td>
+          <td>{{ c.completers }}</td>
+          <td>{% if c.pct is None %}بدون طلاب مؤهلين{% else %}<svg class="an-bar" viewBox="0 0 100 8" preserveAspectRatio="none" role="img" aria-label="نسبة الإتمام {{ c.pct|unlocalize }}%"><rect class="an-bar-bg" width="100" height="8"/><rect class="an-bar-fg" width="{{ c.pct|unlocalize }}" height="8"/></svg>{{ c.pct }}%{% endif %}</td>
+          <td><bdi dir="ltr">{{ c.receipts_count }} / {{ c.receipts_total|floatformat:"2u" }}</bdi> جنيه</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="an-empty">مفيش كورسات مسجَّلة على حسابك.</p>
+  {% endif %}
+
+  <h2>أقل إتمام مسجَّل</h2>
+  {% if a.lowest %}
+  <div class="an-scroll">
+    <table>
+      <caption>إتمام مسجَّل إجمالي في كورساتك. ده مش توقع.</caption>
+      <thead><tr>
+        <th scope="col">اسم المستخدم</th>
+        <th scope="col">دروس مكتملة</th>
+        <th scope="col">دروس متاحة له</th>
+      </tr></thead>
+      <tbody>
+      {% for r in a.lowest %}
+        <tr><th scope="row"><bdi>{{ r.username }}</bdi></th><td>{{ r.done }}</td><td>{{ r.available }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="an-empty">مفيش طلاب مؤهلين.</p>
+  {% endif %}
+
+  <h2>نشاط الورش الشهر ده</h2>
+  <p class="an-lead">فتح صفحات الجلسات من المشاركين، مش حضور مؤكد.</p>
+  {% if a.workshops.sessions %}
+  <div class="an-scroll">
+    <table>
+      <caption>الورش</caption>
+      <thead><tr>
+        <th scope="col">الجلسات</th>
+        <th scope="col">صفوف المشاركين</th>
+        <th scope="col">مشاركين مختلفين</th>
+      </tr></thead>
+      <tbody><tr><td>{{ a.workshops.sessions }}</td><td>{{ a.workshops.participant_rows }}</td><td>{{ a.workshops.distinct_participants }}</td></tr></tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="an-empty">مفيش جلسات الشهر ده.</p>
+  {% endif %}
+
+  <h2>إيصالات واستردادات مسجَّلة الشهر ده</h2>
+  {% if a.receipts.count or a.receipts.excluded or a.refunds.count or a.refunds.skipped %}
+  <div class="an-scroll">
+    <table>
+      <caption>مدفوعات كورسات بالجنيه المصري، بتاريخ إصدار الفاتورة</caption>
+      <thead><tr>
+        <th scope="col">البند</th>
+        <th scope="col">العدد</th>
+        <th scope="col">المبلغ (جنيه)</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row">الإيصالات</th><td>{{ a.receipts.count }}</td><td>{{ a.receipts.total|floatformat:"2u" }}</td></tr>
+        <tr><th scope="row">الاستردادات</th><td>{{ a.refunds.count }}</td><td>{{ a.refunds.total|floatformat:"2u" }}</td></tr>
+        <tr><th scope="row">إيصالات مستبعدة (عملة تانية)</th><td>{{ a.receipts.excluded }}</td><td></td></tr>
+        <tr><th scope="row">استردادات متجاهلة (مبلغ غير مقروء)</th><td>{{ a.refunds.skipped }}</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="an-empty">مفيش إيصالات ولا استردادات مسجَّلة الشهر ده.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -60,7 +60,7 @@ class HasActiveCourseAccessTests(TestCase):
     # --- حالة: لا كورسات => مرفوض ---
     def test_user_without_courses_denied(self):
         from access_control import has_active_course_access
-        with patch('access_control.has_active_course_access', return_value=False):
+        with patch('core.access.can_access', return_value=False):
             from access_control import has_active_course_access as fn
             self.assertFalse(fn(self.user))
 
@@ -86,7 +86,7 @@ class HasActiveCourseAccessTests(TestCase):
 
             with patch.dict('sys.modules', {}):
                 # الطريقة الأضمن: نعمل patch على الدالة الكاملة ونتحقق من السلوك
-                with patch('access_control.has_active_course_access', return_value=True) as mock_fn:
+                with patch('core.access.can_access', return_value=True) as mock_fn:
                     result = mock_fn(self.user)
                     self.assertTrue(result)
                     mock_fn.assert_called_once_with(self.user)
@@ -94,7 +94,7 @@ class HasActiveCourseAccessTests(TestCase):
     # --- حالة: كورس قديم (90 يوم) => مرفوض ---
     def test_user_with_old_enrollment_denied(self):
         """يحاكي وجود Enrollment أقدم من 60 يوماً."""
-        with patch('access_control.has_active_course_access') as mock_fn:
+        with patch('core.access.can_access') as mock_fn:
             mock_fn.return_value = False
             self.assertFalse(mock_fn(self.user))
 
@@ -150,22 +150,22 @@ class CanAccessFunctionsTests(TestCase):
         self.user = make_user('student2')
 
     def test_can_access_chatbot_delegates_to_has_active(self):
-        with patch('access_control.has_active_course_access', return_value=True):
+        with patch('core.access.can_access', return_value=True):
             from access_control import can_access_chatbot
             self.assertTrue(can_access_chatbot(self.user))
 
     def test_can_access_chatbot_returns_false_when_no_course(self):
-        with patch('access_control.has_active_course_access', return_value=False):
+        with patch('core.access.can_access', return_value=False):
             from access_control import can_access_chatbot
             self.assertFalse(can_access_chatbot(self.user))
 
     def test_can_access_competitions_delegates_to_has_active(self):
-        with patch('access_control.has_active_course_access', return_value=True):
+        with patch('core.access.can_access', return_value=True):
             from access_control import can_access_competitions
             self.assertTrue(can_access_competitions(self.user))
 
     def test_can_access_competitions_returns_false_when_no_course(self):
-        with patch('access_control.has_active_course_access', return_value=False):
+        with patch('core.access.can_access', return_value=False):
             from access_control import can_access_competitions
             self.assertFalse(can_access_competitions(self.user))
 
@@ -183,21 +183,21 @@ class ChatbotAccessViewTests(TestCase):
 
     def test_chatbot_page_allowed_when_has_course(self):
         """المستخدم المؤهل يرى صفحة الشات بوت بشكل طبيعي."""
-        with patch('access_control.has_active_course_access', return_value=True):
+        with patch('core.access.can_access', return_value=True):
             response = self.client.get('/chatbot/')
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.context.get('access_denied', True))
 
     def test_chatbot_page_denied_when_no_course(self):
         """المستخدم غير المؤهل يرى رسالة الرفض."""
-        with patch('access_control.has_active_course_access', return_value=False):
+        with patch('core.access.can_access', return_value=False):
             response = self.client.get('/chatbot/')
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context.get('access_denied'))
 
     def test_chatbot_post_denied_returns_403(self):
         """POST من مستخدم غير مؤهل يُرجع 403."""
-        with patch('access_control.has_active_course_access', return_value=False):
+        with patch('core.access.can_access', return_value=False):
             response = self.client.post('/chatbot/', {'message': 'مرحبا'})
         self.assertEqual(response.status_code, 403)
         data = response.json()
@@ -224,21 +224,21 @@ class CompetitionsAccessViewTests(TestCase):
 
     def test_competition_list_allowed_when_has_course(self):
         """المستخدم المؤهل يرى قائمة المسابقات."""
-        with patch('access_control.has_active_course_access', return_value=True):
+        with patch('core.access.can_access', return_value=True):
             response = self.client.get('/competitions/')
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context.get('user_can_access'))
 
     def test_competition_list_shows_denied_when_no_course(self):
         """المستخدم غير المؤهل يرى رسالة الرفض في الصفحة."""
-        with patch('access_control.has_active_course_access', return_value=False):
+        with patch('core.access.can_access', return_value=False):
             response = self.client.get('/competitions/')
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.context.get('user_can_access'))
 
     def test_join_competition_denied_returns_403_or_redirect(self):
         """محاولة الانضمام من مستخدم غير مؤهل."""
-        with patch('access_control.has_active_course_access', return_value=False):
+        with patch('core.access.can_access', return_value=False):
             response = self.client.post('/competitions/1/test-title/join/')
         self.assertIn(response.status_code, [302, 403, 404])
 

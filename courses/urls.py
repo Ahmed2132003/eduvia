@@ -1,19 +1,34 @@
 from django.urls import path, re_path
 from . import views
 from . import views_curriculum
+from . import views_offline
+from . import views_analytics
+from . import views_certificates
+from . import views_catalog
 
 app_name = 'courses'
 
 urlpatterns = [
-    path('', views.courses_view, name='courses'),
-    path('search/', views.search_courses, name='search_courses'),
+    path('', views_catalog.courses_view, name='courses'),
+    path('search/', views_catalog.search_courses, name='search_courses'),
     path('access-denied/', views.access_denied, name='access_denied'),
     path('enroll/<int:course_id>/<path:course_slug>/', views.enroll_course, name='enroll_course'),
     path('details/<int:course_id>/<path:course_slug>/', views.course_details_view, name='course_details'),
     path('details/<int:course_id>/', views.redirect_old_course_url, name='redirect_old_course_url'),
+    path('media/lesson/<str:token>/', views.lesson_media, name='lesson_media'),
+
+    # ── E41: explicit offline lessons (text / article only) ──────────────────
+    path('offline/', views_offline.offline_library, name='offline_library'),
+    path('offline/session/', views_offline.offline_session, name='offline_session'),
+    path('offline/lesson/<int:lesson_id>/package/',
+         views_offline.offline_package, name='offline_package'),
+    path('offline/lesson/<int:lesson_id>/attachment/<int:attachment_id>/',
+         views_offline.offline_attachment, name='offline_attachment'),
 
     # ── Legacy video paths ───────────────────────────────────────────────────
     path('instructor/dashboard/', views.instructor_dashboard, name='instructor_dashboard'),
+    path('instructor/analytics/', views_analytics.instructor_analytics, name='instructor_analytics'),
+    path('instructor/analytics.csv', views_analytics.instructor_analytics_csv, name='instructor_analytics_csv'),
     path('instructor/add_course/', views.add_course, name='add_course'),
     path('instructor/edit_course/<int:course_id>/<path:course_slug>/', views.edit_course, name='edit_course'),
     path('instructor/delete_course/<int:course_id>/<path:course_slug>/', views.delete_course, name='delete_course'),
@@ -29,6 +44,8 @@ urlpatterns = [
     path('add_comment/<int:video_id>/<path:video_slug>/', views.add_comment, name='add_comment'),
     path('update_progress/<int:video_id>/<path:video_slug>/', views.update_progress, name='update_progress'),
     path('certificate/<int:course_id>/<path:course_slug>/', views.download_certificate, name='download_certificate'),
+    path('certificates/<uuid:certificate_number>/', views_certificates.verify_certificate, name='verify_certificate'),
+    path('certificates/<uuid:certificate_number>/json/', views_certificates.verify_certificate_json, name='verify_certificate_json'),
     path('get_rating/<int:video_id>/<path:video_slug>/', views.get_rating, name='get_rating'),
     path('instructor/add_alternative_quiz/<int:course_id>/<path:course_slug>/<int:video_id>/<path:video_slug>/', views.add_alternative_quiz, name='add_alternative_quiz'),
 

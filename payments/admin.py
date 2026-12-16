@@ -73,3 +73,32 @@ class RefundablePaymentAdmin(_BaseAdmin):
 if _current_admin:
     admin.site.unregister(Payment)
 admin.site.register(Payment, RefundablePaymentAdmin)
+
+
+# E43B: عرض قراءة فقط لسجل الأحداث (منها instructor_credit_failed). مفيش إصلاح ولا إعادة محاولة.
+from .models import PaymentEvent  # noqa: E402
+
+
+class PaymentEventReadOnlyAdmin(admin.ModelAdmin):
+    list_display = ('id', 'error', 'payment', 'received_at')
+    list_filter = ('event_type', 'processed')
+    list_select_related = ('payment',)
+    search_fields = ('payment__id', 'error')
+    exclude = ('payload',)          # الـ payload ممكن يحتوي بيانات الدفع
+    date_hierarchy = 'received_at'
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(event_type='instructor_credit_failed')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+if not admin.site.is_registered(PaymentEvent):
+    admin.site.register(PaymentEvent, PaymentEventReadOnlyAdmin)

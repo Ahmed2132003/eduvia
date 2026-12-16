@@ -1,0 +1,32 @@
+{% load gamification_tags %}
+{% gamification_summary user as gs %}
+<section class="gm-strip" data-testid="gamification-badges" aria-labelledby="gm-title">
+  <style>
+    .gm-strip{max-inline-size:40rem;margin:1.5rem auto;padding:1rem;border:1px solid var(--border,#e2e8f0);border-radius:var(--radius,.75rem);background:var(--surface,#fff);color:var(--text,#1e293b)}
+    .gm-strip h2{font-size:1.15rem;margin:0 0 .6rem}
+    .gm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.5rem;margin:0 0 .75rem}
+    .gm-stats div{padding:.5rem;border:1px solid var(--border,#e2e8f0);border-radius:.6rem}
+    .gm-stats dt{color:var(--text-muted,#64748b);font-size:.85rem}
+    .gm-stats dd{margin:0;font-size:1.4rem;font-weight:700}
+    .gm-chips{display:flex;flex-wrap:wrap;gap:.4rem;list-style:none;padding:0;margin:0 0 .6rem}
+    .gm-chip{padding:.3rem .7rem;border-radius:999px;background:#ede9fe;color:#5b21b6;font-size:.9rem}
+    .gm-note{color:var(--text-muted,#64748b);font-size:.9rem;margin:.4rem 0 0}
+  </style>
+  <h2 id="gm-title">إنجازاتك</h2>
+  <dl class="gm-stats">
+    <div><dt>السلسلة الحالية بالأيام</dt><dd>{{ gs.current }}</dd></div>
+    <div><dt>أطول سلسلة بالأيام</dt><dd>{{ gs.longest }}</dd></div>
+    <div><dt>مجموع نقاط الخبرة</dt><dd>{{ gs.xp }}</dd></div>
+  </dl>
+  {% if gs.badges %}
+  <ul class="gm-chips" aria-label="الشارات المكتسبة">
+    {% for b in gs.badges %}
+    <li class="gm-chip" title="{{ b.description }}"><i class="{{ b.icon }}" aria-hidden="true"></i> {{ b.name_ar }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if not gs.xp and not gs.longest and not gs.badges %}
+  <p class="gm-note">لم تحصل على نقاط بعد. أكمل درسًا لتبدأ سلسلتك.</p>
+  {% endif %}
+  <p class="gm-note">تُمنح الشارات عند إكمال أول درس، وتسليم أول واجب، والحصول على أول شهادة، والنشاط سبعة أيام متتالية.</p>
+</section>

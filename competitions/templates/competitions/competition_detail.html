@@ -581,11 +581,11 @@
 {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "Organization", "@id": "https://eduvia-ai.fly.dev/#organization", "name": "Eduvia", "url": "https://eduvia-ai.fly.dev" },
+    { "@type": "Organization", "@id": "{{ SITE_URL }}/#organization", "name": "Eduvia", "url": "{{ SITE_URL }}" },
     {
       "@type": "WebPage",
-      "@id": "https://eduvia-ai.fly.dev/competitions/{{ competition.id }}/{{ competition.title|custom_slugify }}/#webpage",
-      "url": "https://eduvia-ai.fly.dev/competitions/{{ competition.id }}/{{ competition.title|custom_slugify }}/",
+      "@id": "{{ SITE_URL }}/competitions/{{ competition.id }}/{{ competition.title|custom_slugify }}/#webpage",
+      "url": "{{ SITE_URL }}/competitions/{{ competition.id }}/{{ competition.title|custom_slugify }}/",
       "name": "{{ competition.title }} | Eduvia"
     }
   ]

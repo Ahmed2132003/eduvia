@@ -76,11 +76,9 @@ def _access_denied(request):
 
 
 def _is_instructor(user) -> bool:
-    """يتحقق من أن المستخدم مدرب."""
-    try:
-        return user.courses_profile.role == 'instructor'
-    except Exception:
-        return getattr(user, 'role', None) == 'instructor'
+    """يتحقق من أن المستخدم مدرب — من الدور الرسمي بس (E37)."""
+    from accounts.access import is_instructor
+    return is_instructor(user)
 
 
 def _can_access_group_session(user, session) -> bool:
@@ -152,8 +150,14 @@ def _grant_group_attendance_xp(user, session):
         return
 
     profile, _ = Profile.objects.get_or_create(user=user)
-    profile.xp += LIVE_SESSION_ATTENDANCE_XP
-    profile.save(update_fields=['xp'])
+    # E47: النقاط تُمنح عبر خدمة gamification (تسجّل الحدث والسلسلة) بدل الزيادة المباشرة
+    try:
+        from gamification.services import award_xp
+        award_xp(user, LIVE_SESSION_ATTENDANCE_XP, 'live', source_key='live:%d' % session.pk)
+        profile.refresh_from_db(fields=['xp'])
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception('gamification: live session xp failed')
 
 
 # ---------------------------------------------------------------------------

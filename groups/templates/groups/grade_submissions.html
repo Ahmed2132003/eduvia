@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static assistant_tags %}
 
 {% block title %}تصحيح {{ assignment.title }} - {{ group.category }} - Eduvia{% endblock %}
 
@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="{% static 'css/groups/group-tabs.css' %}">
 <style>
 /* scoped under .grp */
+@media (max-width:960px) { body:has(.grp .grade-form) .site-header {position:relative;} }
 .grp *, .grp *::before, .grp *::after { box-sizing: border-box; }
 .grp [id] { scroll-margin-top: 5.5rem; }
 .grp {
@@ -177,6 +178,32 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                 {% if submission.feedback %}<span class="gs-feedback">— {{ submission.feedback }}</span>{% endif %}
             </div>
             {% else %}
+            {# E43: optional AI draft. Rendered only when the server flag is on. Nothing here saves or submits a grade. #}
+            {% essay_defaults submission assignment as ed %}
+            {% if ed.enabled %}
+            <details class="ea-panel" data-ea
+                     data-url="{% url 'assistant:essay_draft' assignment.id submission.id %}"
+                     data-csrf="{{ csrf_token }}" data-max-grade="{{ assignment.max_grade }}">
+                <summary>اقتراح مسودة تصحيح بالذكاء الاصطناعي (اختياري)</summary>
+                <p class="ea-warn">سيُرسل المقتطف والمعيار أدناه إلى مزوّد خدمة ذكاء اصطناعي خارجي. لا تتم إزالة الأسماء أو الأرقام التعريفية تلقائيًا: احذف أي معلومات تعريفية بنفسك قبل الإرسال. لا يُحفظ شيء ولا يُرسل أي إشعار للطالب.</p>
+                <label for="ea-excerpt-{{ submission.id }}">المقتطف الذي سيُرسل (راجعه وعدّله)</label>
+                <textarea id="ea-excerpt-{{ submission.id }}" data-ea-excerpt rows="6" dir="auto">{{ ed.excerpt }}</textarea>
+                <label for="ea-rubric-{{ submission.id }}">معيار التقييم (راجعه وعدّله)</label>
+                <textarea id="ea-rubric-{{ submission.id }}" data-ea-rubric rows="3" dir="auto">{{ ed.rubric }}</textarea>
+                <label><input type="checkbox" data-ea-confirm> راجعت النص وأؤكد أنه مناسب للإرسال إلى مزوّد الخدمة</label>
+                <button type="button" class="ea-btn" data-ea-run disabled>إنشاء مسودة</button>
+                <p class="ea-status" role="status" aria-live="polite" data-ea-status></p>
+                <div data-ea-result hidden>
+                    <label>الدرجة المقترحة (من {{ assignment.max_grade }})
+                        <input type="number" data-ea-score min="0" max="{{ assignment.max_grade }}"></label>
+                    <label>الملاحظات المقترحة (قابلة للتعديل)
+                        <textarea data-ea-feedback rows="4" dir="auto"></textarea></label>
+                    <p>نقاط القوة</p><ul data-ea-strengths dir="auto"></ul>
+                    <p>نقاط التحسين</p><ul data-ea-improvements dir="auto"></ul>
+                    <button type="button" class="ea-btn ea-btn--ghost" data-ea-copy>انسخ إلى خانات التصحيح</button>
+                </div>
+            </details>
+            {% endif %}
             <form method="post" class="grade-form">
                 {% csrf_token %}
                 <input type="hidden" name="submission_id" value="{{ submission.id }}">
@@ -201,4 +228,8 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     {% endif %}
 </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+{% if assistant_essay_enabled %}<script src="{% static 'js/essay-assistant.js' %}" defer></script>{% endif %}
 {% endblock %}

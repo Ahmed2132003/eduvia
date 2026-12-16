@@ -401,10 +401,10 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     "@graph": [
       {
         "@type": "Organization",
-        "@id": "https://eduvia-ai.fly.dev/#organization",
+        "@id": "{{ SITE_URL }}/#organization",
         "name": "Eduvia",
-        "url": "https://eduvia-ai.fly.dev",
-        "logo": { "@type": "ImageObject", "url": "https://eduvia-ai.fly.dev/static/images/logo_eduvia1.jpg" },
+        "url": "{{ SITE_URL }}",
+        "logo": { "@type": "ImageObject", "url": "{{ SITE_URL }}/static/images/logo_eduvia1.jpg" },
         "sameAs": [
           "https://www.facebook.com/share/18iRSctdxN/",
           "https://x.com/Eduvia7",
@@ -413,12 +413,12 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
       },
       {
         "@type": "MediaObject",
-        "@id": "https://eduvia-ai.fly.dev/workshops/upload-recording/{{ session.id }}/{{ session.title|slugify }}/",
+        "@id": "{{ SITE_URL }}/workshops/upload-recording/{{ session.id }}/{{ session.title|slugify }}/",
         "name": "{{ session.title|escapejs }}",
         "description": "Recording for the live session '{{ session.title|escapejs }}' uploaded by the instructor on Eduvia.",
         "uploadDate": "{{ session.start_time|date:'c' }}",
         "author": { "@type": "Person", "name": "{{ session.instructor.username }}" },
-        "publisher": { "@type": "Organization", "name": "Eduvia", "url": "https://eduvia-ai.fly.dev" }
+        "publisher": { "@type": "Organization", "name": "Eduvia", "url": "{{ SITE_URL }}" }
       }
     ]
   }

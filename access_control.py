@@ -4,8 +4,9 @@ from datetime import timedelta
 
 
 def _get_cutoff_date():
-    """إرجاع تاريخ الحد (آخر 60 يوم)"""
-    return timezone.now() - timedelta(days=60)
+    """تاريخ الحد — المدة نفسها بقت في ACCESS_POLICY (E36)."""
+    from core.access import get_access_policy
+    return timezone.now() - timedelta(days=get_access_policy()['window_days'])
 
 
 def is_instructor_with_course(user) -> bool:
@@ -114,25 +115,25 @@ def has_active_course_access(user):
     return False
 
 
+# E36: رابر رقيق — القرار بقى في core.access.can_access (موديول ده deprecated)
 def can_access_chatbot(user):
-    """
-    هل يمكن للمستخدم استخدام الشات بوت؟
-    يُرجع True إذا كان لديه كورس صالح خلال آخر 60 يوم
-    أو كان instructor صاحب كورس.
-    """
-    return has_active_course_access(user)
+    """Deprecated: بيستدعي core.access.can_access(user, 'chatbot')."""
+    from core.access import can_access
+    return can_access(user, 'chatbot')
 
 
 def can_access_competitions(user):
-    """
-    هل يمكن للمستخدم المشاركة في المسابقات؟
-    يُرجع True إذا كان لديه كورس صالح خلال آخر 60 يوم
-    أو كان instructor صاحب كورس.
-    """
-    return has_active_course_access(user)
+    """Deprecated: بيستدعي core.access.can_access(user, 'competitions')."""
+    from core.access import can_access
+    return can_access(user, 'competitions')
 
 
-# رسالة الرفض الموحدة
+# رسالة الرفض — من نفس مصدر السياسة (E36)
+def _policy_message():
+    from core.access import access_denied_message
+    return access_denied_message()
+
+
 ACCESS_DENIED_MESSAGE = (
     "يجب الاشتراك في كورس واحد على الأقل خلال آخر شهرين "
     "لاستخدام الشات بوت أو الدخول للمسابقات."

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% load course_tags static i18n %}
+{% load course_tags static i18n %}{% load static %}
 
 {% block title %}{% trans "Courses - Eduvia" %}{% endblock %}
 
 {% block extra_css %}
-    <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
+    <link rel="icon" href="{% static 'images/pwa-icon-192.png' %}" type="image/png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
     <meta name="description" content="{% trans 'Explore a wide range of online courses on Eduvia.' %}">
@@ -413,6 +413,8 @@ body {
 <form style="display:none;">{% csrf_token %}</form>
 
 <div class="page-wrap" id="course-catalog">
+{% include "courses/_catalog_filters.html" %}
+{% include "courses/_catalog_resume.html" %}
     <div class="course-tools">
         {% if user.is_authenticated %}
             {% if user.courses_profile %}

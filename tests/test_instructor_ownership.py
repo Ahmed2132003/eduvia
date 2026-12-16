@@ -215,14 +215,14 @@ class TestAccessControlRootLevel(TestCase):
         user = _make_user(is_superuser=True)
         self.assertTrue(can_access_chatbot(user))
 
-    @patch('access_control.is_instructor_with_course')
+    @patch('core.access._is_instructor_owner')
     def test_instructor_owner_chatbot_access(self, mock_fn):
         from access_control import can_access_chatbot
         mock_fn.return_value = True
         user = _make_user(username="instructor1")
         self.assertTrue(can_access_chatbot(user))
 
-    @patch('access_control.is_instructor_with_course')
+    @patch('core.access._is_instructor_owner')
     def test_instructor_owner_competitions_access(self, mock_fn):
         from access_control import can_access_competitions
         mock_fn.return_value = True

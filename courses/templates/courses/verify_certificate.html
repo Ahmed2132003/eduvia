@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}التحقق من الشهادة{% endblock %}
+
+{% block extra_css %}
+<meta name="robots" content="noindex">
+<link rel="alternate" type="application/ld+json" href="{{ json_url }}">
+<style>
+.cv-wrap{max-inline-size:40rem;margin-inline:auto;padding:1.25rem .75rem;color:var(--text,#1e293b)}
+.cv-card{border:1px solid var(--border,#e2e8f0);border-radius:var(--radius,.75rem);background:var(--surface,#fff);padding:1rem}
+.cv-wrap h1{font-size:1.5rem;margin:0 0 .25rem}
+.cv-wrap h2{font-size:1.1rem;margin:1.25rem 0 .5rem}
+.cv-facts{margin:0}
+.cv-facts dt{color:var(--text-muted,#64748b);font-size:.9rem;margin-block-start:.75rem}
+.cv-facts dd{margin:.15rem 0 0;font-size:1.05rem;overflow-wrap:anywhere}
+.cv-num{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem}
+.cv-status{margin:.5rem 0}
+.cv-note{color:var(--text-muted,#64748b);font-size:.9rem;margin:.75rem 0 0}
+.cv-link{color:var(--violet-600,#7c3aed)}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="cv-wrap" aria-labelledby="cv-title">
+  <div class="cv-card">
+    <h1 id="cv-title">التحقق من الشهادة</h1>
+
+    <dl class="cv-facts">
+      <dt>اسم الطالب</dt>
+      <dd><bdi>{{ student_name }}</bdi></dd>
+      <dt>الكورس</dt>
+      <dd><bdi>{{ course_title }}</bdi></dd>
+      <dt>تاريخ الإصدار</dt>
+      <dd><bdi>{{ issued_date }}</bdi></dd>
+      <dt>رقم الشهادة</dt>
+      <dd><bdi dir="ltr" class="cv-num">{{ number }}</bdi></dd>
+    </dl>
+
+    <h2>حالة الشهادة</h2>
+    <p class="cv-status">هذه الشهادة مسجلة لدينا وصدرت بتاريخ <bdi>{{ issued_date }}</bdi>.</p>
+    {% if finished %}
+    <p class="cv-status">الكورس مُعلَّم على أنه منتهٍ.</p>
+    {% else %}
+    <p class="cv-status">الكورس غير مُعلَّم على أنه منتهٍ.</p>
+    {% endif %}
+    <p class="cv-status">لا يحتوي نموذج الشهادة على حقل للإلغاء أو انتهاء الصلاحية، لذلك تؤكد هذه الصفحة وجود الشهادة وبيانات إصدارها فقط.</p>
+
+    <p class="cv-note">هذه الصفحة عامة ويمكن مشاركتها.</p>
+    <p class="cv-note"><a class="cv-link" href="{{ json_url }}">نسخة قابلة للقراءة آليًا</a></p>
+  </div>
+</section>
+{% endblock %}

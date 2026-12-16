@@ -94,7 +94,8 @@ def _is_instructor(user) -> bool:
     المرجع الرسمي لدور student/instructor في المشروع (زي ما اتوثق في
     Part 3 من PROGRESS.md).
     """
-    return getattr(user, 'role', None) == 'instructor'
+    from accounts.access import is_instructor
+    return is_instructor(user)
 
 
 def instructor_required(view_func):
@@ -120,7 +121,8 @@ def _is_student(user) -> bool:
     'instructor' المستخدمة فعليًا فوق) — لو القيمة الحقيقية في
     accounts.User مختلفة، الفحص ده محتاج تعديل بسيط (سطر واحد).
     """
-    return getattr(user, 'role', None) == 'student'
+    from accounts.access import is_student
+    return is_student(user)
 
 
 def student_required(view_func):
@@ -1272,6 +1274,30 @@ def group_members(request, group_id):
     return render(request, 'groups/group_members.html', context)
 
 
+
+def _broadcast_group_chat_message(group, message, request=None):
+    """E38: بث الرسالة للي فاتح الشات دلوقتي. لو مفيش channel layer، بنرجع بهدوء
+    (السلوك القديم: الريفريش بعد الحفظ)."""
+    from asgiref.sync import async_to_sync
+    from channels.layers import get_channel_layer
+    from django.template.loader import render_to_string
+
+    layer = get_channel_layer()
+    if layer is None:
+        return False
+    try:
+        html = render_to_string('groups/_chat_message.html',
+                                {'message': message, 'request': request})
+        async_to_sync(layer.group_send)(
+            'group_%s' % group.id,
+            {'type': 'chat.message', 'message_id': message.id, 'html': html},
+        )
+        return True
+    except Exception:
+        # البث مش حرج: الرسالة اتحفظت، والريفريش بيعرضها
+        return False
+
+
 @login_required
 def group_detail(request, group_id):
     """
@@ -1421,13 +1447,14 @@ def group_detail(request, group_id):
                         'حجم الصورة أكبر من الحد المسموح (5 ميجا).',
                     )
                     return redirect('groups:group_detail', group_id=group.id)
-                GroupChatMessage.objects.create(
+                _msg = GroupChatMessage.objects.create(
                     group=group,
                     sender=request.user,
                     content=content,
                     message_type='image',
                     attachment_image=image_file,
                 )
+                _broadcast_group_chat_message(group, _msg, request)
                 return redirect('groups:group_detail', group_id=group.id)
 
             if file_file:
@@ -1445,23 +1472,25 @@ def group_detail(request, group_id):
                         'حجم الملف أكبر من الحد المسموح (15 ميجا).',
                     )
                     return redirect('groups:group_detail', group_id=group.id)
-                GroupChatMessage.objects.create(
+                _msg = GroupChatMessage.objects.create(
                     group=group,
                     sender=request.user,
                     content=content,
                     message_type='file',
                     attachment_file=file_file,
                 )
+                _broadcast_group_chat_message(group, _msg, request)
                 return redirect('groups:group_detail', group_id=group.id)
 
             # مفيش أي مرفق — رسالة نصية عادية (نفس سلوك Part 14 بالحرف).
             if content:
-                GroupChatMessage.objects.create(
+                _msg = GroupChatMessage.objects.create(
                     group=group,
                     sender=request.user,
                     content=content,
                     message_type='text',
                 )
+                _broadcast_group_chat_message(group, _msg, request)
             else:
                 messages.error(request, 'اكتب رسالة أو ارفق صورة/ملف قبل الإرسال.')
             return redirect('groups:group_detail', group_id=group.id)

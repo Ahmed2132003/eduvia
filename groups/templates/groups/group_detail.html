@@ -606,10 +606,10 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
         </div>
         {% endif %}
 
-        <div class="chat-box" id="chat-box">
+        <div class="chat-box" id="chat-box" data-group-id="{{ group.id }}">
             {% if chat_messages %}
                 {% for msg in chat_messages %}
-                <div class="chat-bubble-row {% if msg.sender_id == request.user.id %}mine{% else %}theirs{% endif %}">
+                <div class="chat-bubble-row {% if msg.sender_id == request.user.id %}mine{% else %}theirs{% endif %}" data-message-id="{{ msg.id }}">
                     {% if msg.sender_id != request.user.id %}
                     <div class="chat-avatar">{{ msg.sender.username|slice:":1"|upper }}</div>
                     {% endif %}
@@ -686,6 +686,35 @@ document.addEventListener('DOMContentLoaded', () => {
     // Part 14: نزّل سكرول الشات لآخر رسالة أول ما الصفحة تتحمل.
     const chatBox = document.getElementById('chat-box');
     if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+
+    // E38: شات لحظي عبر WebSocket، مع رجوع كامل للريفريش لو مفيش سوكيت.
+    // ملاحظة: النشر الحالي gunicorn (WSGI) يعني مفيش سوكيت، فالصفحة بتشتغل
+    // زي ما هي بالظبط: الفورم بيبعت وبيعمل refresh.
+    (function liveChat() {
+        if (!chatBox || !('WebSocket' in window)) return;
+        const groupId = chatBox.getAttribute('data-group-id') || '{{ group.id }}';
+        const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+        let socket;
+        try {
+            socket = new WebSocket(scheme + '://' + window.location.host + '/ws/groups/' + groupId + '/');
+        } catch (err) {
+            return;  // fallback: الريفريش العادي
+        }
+        socket.addEventListener('message', (event) => {
+            let payload;
+            try { payload = JSON.parse(event.data); } catch (err) { return; }
+            if (payload.type !== 'chat_message' || !payload.html) return;
+            if (payload.message_id && chatBox.querySelector('[data-message-id="' + payload.message_id + '"]')) return;
+            const empty = chatBox.querySelector('.empty-mini');
+            if (empty) empty.remove();
+            chatBox.insertAdjacentHTML('beforeend', payload.html);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        });
+        socket.addEventListener('close', () => {
+            // مفيش سوكيت = السلوك القديم. مفيش أي محاولة إعادة اتصال تدور
+            // في الخلفية وتبقى صوت ثابت في الكونسول.
+        });
+    })();
 
     // Part 30: صورة/ملف مش مسموح الاتنين مع بعض في نفس الرسالة — لو
     // المستخدم اختار صورة وبعدين اختار ملف (أو العكس)، بنمسح الاختيار

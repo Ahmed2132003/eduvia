@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static custom_filters i18n l10n %}
+{% load static custom_filters i18n l10n %}{% load static %}
 {% block title %}{{ video.title }} | Eduvia{% endblock %}
 {% block extra_css %}
 {% get_current_language as WATCH_LANG %}
@@ -20,16 +20,16 @@
     <meta name="twitter:description" content="Watch {{ video.title }} on Eduvia. Track progress, rate the video, upload files, engage with tasks, and comment in this interactive learning experience.">
     <meta name="twitter:image" content="https://i.postimg.cc/j5TYfFdj/course-video.jpg">
     <!-- 🖼️ Favicon -->
-    <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/jpeg">
+    <link rel="icon" href="{% static 'images/pwa-icon-192.png' %}" type="image/png">
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
         "@graph": [
             {
                 "@type": "Organization",
-                "@id": "https://eduvia-ai.fly.dev/#organization",
+                "@id": "{{ SITE_URL }}/#organization",
                 "name": "Eduvia",
-                "url": "https://eduvia-ai.fly.dev",
+                "url": "{{ SITE_URL }}",
                 "logo": {
                     "@type": "ImageObject",
                     "url": "https://i.postimg.cc/j5TYfFdj/course-video.jpg"
@@ -59,13 +59,13 @@
                         "@type": "ListItem",
                         "position": 1,
                         "name": "Eduvia",
-                        "item": "https://eduvia-ai.fly.dev/"
+                        "item": "{{ SITE_URL }}/"
                     },
                     {
                         "@type": "ListItem",
                         "position": 2,
                         "name": "Courses",
-                        "item": "https://eduvia-ai.fly.dev/courses/"
+                        "item": "{{ SITE_URL }}/courses/"
                     },
                     {
                         "@type": "ListItem",
@@ -87,7 +87,7 @@
                 "description": "{{ video.description|truncatewords:30|escapejs }}",
                 "thumbnailUrl": "https://i.postimg.cc/j5TYfFdj/course-video.jpg",
                 "uploadDate": "{{ video.created_at|date:'c'|escapejs }}",
-                "contentUrl": "{{ video.video_url|escapejs }}",
+                {% if video_token %}"contentUrl": "{{ SITE_URL }}{% url 'courses:lesson_media' video_token.raw_token %}",{% endif %}
                 "isPartOf": {
                     "@type": "Course",
                     "name": "{{ course.title|escapejs }}",
@@ -648,21 +648,21 @@ body:has(.watch-video) .shared-site-footer :is(.footer-links,.footer-socials) a 
 
   <div class="content">
     <article class="video-card">
-{% if video.video_url %}
+{% if video_available %}
   <div class="watch-video__player">
-    {% if "drive.google.com" in video.video_url %}
-      {% with video_id=video.video_url|drive_id %}
-        <iframe src="https://drive.google.com/uc?export=embed&id={{ video_id }}" allowfullscreen
-                title="{% blocktrans with title=video.title %}Video: {{ title }}{% endblocktrans %}"></iframe>
-      {% endwith %}
-    {% else %}
-      <iframe src="{{ video.video_url }}" allowfullscreen
+    {% if video_token %}
+      {# E34: اللينك الأصلي مش في الصفحة — التوكن المؤقت هو اللي بيخدم الفيديو #}
+      <iframe src="{% url 'courses:lesson_media' video_token.raw_token %}" allowfullscreen
               title="{% blocktrans with title=video.title %}Video: {{ title }}{% endblocktrans %}"></iframe>
+    {% else %}
+      <div role="status">{% trans "You need access to this course to watch the video." %}</div>
     {% endif %}
   </div>
-  <p class="watch-video__fallback"><a href="{{ video.video_url }}" target="_blank" rel="noopener noreferrer">{% trans 'Video not showing? Open it directly' %}</a></p>
+  {% if video_token %}
+  <p class="watch-video__fallback"><a href="{% url 'courses:lesson_media' video_token.raw_token %}" target="_blank" rel="noopener noreferrer">{% trans 'Video not showing? Open it directly' %}</a></p>
+  {% endif %}
 {% else %}
-  <div class="watch-video__player"><p role="status">{% trans "Video not available for this lesson." %}</p></div>
+  <div class="watch-video__player"><p role="status">{% if video_preparing %}{% trans "This video is being prepared. Try again in a few minutes." %}{% else %}{% trans "Video not available for this lesson." %}{% endif %}</p></div>
 {% endif %}
             <p class="description"><bdi>{{ video.description }}</bdi></p>
             

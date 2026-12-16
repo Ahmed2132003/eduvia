@@ -1,11 +1,15 @@
 {% extends "base.html" %}
-{% load static i18n course_tags %}
+{% load static i18n course_tags %}{% load static %}
 
 {% block title %}{{ course.title }} - Eduvia{% endblock %}
 
+{% block meta_description %}{% if course.description %}<meta name="description" content="{{ course.description|striptags|truncatechars:160 }}">{% endif %}{% endblock %}
+
+{% block og_title %}{{ course.title }} - Eduvia{% endblock %}
+
 {% block extra_css %}
-    <meta name="description" content="Explore {{ course.title }} on Eduvia.">
-    <link rel="icon" href="https://i.postimg.cc/pLFTCC2z/logo-eduvia1.png" type="image/png">
+    <meta property="og:type" content="article">
+    <link rel="icon" href="{% static 'images/pwa-icon-192.png' %}" type="image/png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
 
@@ -563,6 +567,11 @@ body {
                 <a href="{% url 'courses:download_certificate' course.id slugified_course_title %}" class="certificate-btn">
                     <i class="fas fa-certificate"></i> {% trans "Download Certificate" %}
                 </a>
+                {% if my_certificate %}
+                <a href="{% url 'courses:verify_certificate' my_certificate.certificate_number %}" class="certificate-btn">
+                    <i class="fas fa-shield-alt" aria-hidden="true"></i> التحقق من الشهادة
+                </a>
+                {% endif %}
             </div>
             {% endif %}
 
@@ -650,5 +659,26 @@ function toggleCurrSection(el) {
 document.addEventListener('DOMContentLoaded', () => {    
     applyTheme(localStorage.getItem('theme') || 'dark');
 });
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "{{ course.title|escapejs }}",
+  "description": "{{ course.description|default:''|striptags|escapejs }}",
+  "provider": {
+    "@type": "Organization",
+    "name": "Eduvia",
+    "sameAs": "{{ SITE_URL }}"
+  }{% if course.price and course.price > 0 %},
+  "offers": {
+    "@type": "Offer",
+    "price": "{{ course.price|stringformat:'s' }}",
+    "priceCurrency": "EGP",
+    "availability": "https://schema.org/InStock",
+    "url": "{{ SITE_URL }}{{ request.path }}"
+  }{% endif %}
+}
 </script>
 {% endblock %}

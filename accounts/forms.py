@@ -3,11 +3,13 @@ from django.contrib.auth.forms import UserCreationForm
 from .models import User
 
 class RegistrationForm(UserCreationForm):
-    role = forms.ChoiceField(choices=User.ROLE_CHOICES, widget=forms.RadioSelect)
+    # E37: التسجيل العام بيعمل طالب دايمًا. الدور مش بيتاخد من الفورم — أي حد
+    # كان يقدر يسجّل نفسه instructor وبيتحول لحساب staff فعّال من غير تأكيد إيميل.
+    # حسابات المدرسين بتتعمل من الأدمن.
 
     class Meta:
         model = User
-        fields = ['username', 'email', 'role', 'password1', 'password2']
+        fields = ['username', 'email', 'password1', 'password2']
         widgets = {'email': forms.EmailInput(attrs={'autocomplete': 'email', 'dir': 'ltr'})}
 
     def __init__(self, *args, **kwargs):

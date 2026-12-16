@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}متابعة الطالب{% endblock %}
+
+{% block extra_css %}
+<style>
+.pd-wrap{max-inline-size:56rem;margin-inline:auto;padding:1.25rem .75rem;color:var(--text,#1e293b)}
+.pd-wrap h1{font-size:1.5rem;margin:0 0 .5rem}
+.pd-wrap h2{font-size:1.15rem;margin:1.75rem 0 .5rem}
+.pd-note{color:var(--text-muted,#64748b);font-size:.9rem}
+.pd-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0}
+.pd-tab{padding:.35rem .8rem;border:1px solid var(--border,#cbd5e1);border-radius:999px;text-decoration:none;color:inherit}
+.pd-tab[aria-current=page]{background:var(--violet-600,#7c3aed);color:#fff;border-color:transparent}
+.pd-scroll{overflow-x:auto}
+.pd-wrap table{inline-size:100%;border-collapse:collapse;font-size:.9rem}
+.pd-wrap caption{text-align:start;font-weight:600;padding-block:.35rem}
+.pd-wrap th,.pd-wrap td{padding:.4rem .5rem;border-bottom:1px solid var(--border,#e2e8f0);text-align:start}
+.pd-empty{padding:.7rem;border:1px dashed var(--border,#cbd5e1);border-radius:.6rem;color:var(--text-muted,#64748b)}
+.pd-list{padding-inline-start:1.2rem;overflow-wrap:anywhere}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pd-wrap">
+  <h1>متابعة الطالب: <bdi>{{ data.student_name }}</bdi></h1>
+  <p class="pd-note">هذه الصفحة للقراءة فقط، وتعرض بيانات الطالب المرتبط بحسابك.</p>
+  {% if students|length > 1 %}
+  <nav class="pd-tabs" aria-label="الطلاب المرتبطون">
+    {% for s in students %}
+    <a class="pd-tab" href="?student={{ s.id }}"{% if s.id == selected_id %} aria-current="page"{% endif %}><bdi>{{ s.name }}</bdi></a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+
+  <section id="pd-sessions" aria-labelledby="pd-s-title">
+    <h2 id="pd-s-title">فتح صفحات الجلسات المباشرة خلال آخر أربعة أسابيع</h2>
+    <p class="pd-note">الأرقام هنا تعني عدد مرات فتح صفحة الجلسة وليست سجل حضور مؤكدًا.</p>
+    {% if data.total_opens %}
+    <div class="pd-scroll">
+      <table>
+        <caption>الأسابيع تبدأ من يوم الاثنين</caption>
+        <thead><tr>
+          <th scope="col">بداية الأسبوع</th>
+          <th scope="col">مرات فتح الصفحة</th>
+          <th scope="col">جلسات مختلفة</th>
+        </tr></thead>
+        <tbody>
+        {% for w in data.weeks %}
+          <tr><th scope="row"><bdi>{{ w.label }}</bdi></th><td>{{ w.opens }}</td><td>{{ w.distinct }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="pd-empty">لا توجد جلسات فُتحت خلال الأسابيع الأربعة الأخيرة.</p>
+    {% endif %}
+  </section>
+
+  <section id="pd-graded" aria-labelledby="pd-g-title">
+    <h2 id="pd-g-title">الواجبات المُصحَّحة</h2>
+    {% if data.graded %}
+    <div class="pd-scroll">
+      <table>
+        <caption>درجات وضعها المعلم</caption>
+        <thead><tr>
+          <th scope="col">المجموعة</th>
+          <th scope="col">الواجب</th>
+          <th scope="col">الدرجة</th>
+          <th scope="col">تاريخ التصحيح</th>
+        </tr></thead>
+        <tbody>
+        {% for g in data.graded %}
+          <tr>
+            <td><bdi>{{ g.group }}</bdi></td>
+            <th scope="row"><bdi>{{ g.title }}</bdi></th>
+            <td>{% if g.grade is None %}—{% else %}<bdi>{{ g.grade }} من {{ g.max }}</bdi>{% endif %}</td>
+            <td><bdi>{{ g.date }}</bdi></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="pd-empty">لا توجد واجبات مُصحَّحة بعد.</p>
+    {% endif %}
+  </section>
+
+  <section id="pd-progress" aria-labelledby="pd-p-title">
+    <h2 id="pd-p-title">التقدم في الكورسات</h2>
+    <p class="pd-note">التقدم المسجل لا يحمل تاريخًا، لذلك يُعرض منذ البداية دون تقييده بفترة.</p>
+    {% if data.courses %}
+    <div class="pd-scroll">
+      <table>
+        <caption>الدروس المكتملة من إجمالي دروس الكورس</caption>
+        <thead><tr>
+          <th scope="col">الكورس</th>
+          <th scope="col">الدروس المكتملة</th>
+        </tr></thead>
+        <tbody>
+        {% for c in data.courses %}
+          <tr><th scope="row"><bdi>{{ c.title }}</bdi></th><td><bdi>{{ c.done }} من {{ c.total }}</bdi></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="pd-empty">الطالب غير مسجل في أي كورس.</p>
+    {% endif %}
+  </section>
+
+  <section id="pd-notifications" aria-labelledby="pd-n-title">
+    <h2 id="pd-n-title">آخر الإشعارات</h2>
+    {% if data.notifications %}
+    <ul class="pd-list">
+      {% for n in data.notifications %}
+      <li>{{ n.kind }} — <bdi>{{ n.title }}</bdi> (<bdi>{{ n.date }}</bdi>)</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="pd-empty">لا توجد إشعارات.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

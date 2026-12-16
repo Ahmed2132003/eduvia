@@ -1,7 +1,7 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.http import JsonResponse, HttpResponse, HttpResponsePermanentRedirect
+from django.http import JsonResponse, HttpResponse, HttpResponseForbidden, HttpResponsePermanentRedirect
 from django.urls import reverse
 from django import forms
 from django.utils.timezone import now
@@ -28,6 +28,7 @@ from django.conf import settings
 import re
 from django.utils.text import slugify
 import logging
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csrf import csrf_protect
 from django.utils.translation import gettext as _
 from django.db import IntegrityError
@@ -175,10 +176,8 @@ def download_certificate(request, course_id, course_slug):
     )
 
     course_title_cleaned = clean_text(course.title)
-    try:
-        full_name = clean_text(request.user.courses_profile.full_name or request.user.username)
-    except (UserProfile.DoesNotExist, AttributeError):
-        full_name = clean_text(request.user.username)
+    from .views_certificates import certificate_student_name
+    full_name = certificate_student_name(request.user)
     instructor = clean_text(course.instructor)
 
     logo_path = os.path.join(settings.STATIC_ROOT, 'images', 'logo_eduvia1.png')
@@ -227,6 +226,11 @@ def download_certificate(request, course_id, course_slug):
     elements.append(Spacer(1, 0.2*inch))
     elements.append(Paragraph(f"Certificate Number: {certificate.certificate_number}", body_style))
     elements.append(Paragraph(f"Issued on: {certificate.issued_at.strftime('%B %d, %Y')}", body_style))
+    from xml.sax.saxutils import escape as _xml_escape
+    from .views_certificates import certificate_verify_url
+    elements.append(Paragraph(
+        "Verify this certificate: " + _xml_escape(certificate_verify_url(request, certificate)),
+        body_style))
     elements.append(Spacer(1, 0.5*inch))
     elements.append(Paragraph("Certified by: Eduvia", stamp_style))
     elements.append(Paragraph("Eng. Ahmed Ibrahim", signature_style))
@@ -312,9 +316,21 @@ class CourseForm(forms.ModelForm):
         return cleaned_data
 
 class VideoForm(forms.ModelForm):
+    # ملاحظة: فيه VideoForm تاني في courses/forms.py — الفيوهات بتستخدم ده، فالحقول لازم هنا كمان
+    video_url = forms.URLField(
+        required=False, label='Video URL',
+        widget=forms.URLInput(attrs={'placeholder': 'Enter video URL (e.g., Google Drive link)'}),
+    )
+    source_file = forms.FileField(
+        required=False, label='Upload a video file',
+        help_text='MP4, MOV or WebM. The file is processed and watermarked before students can watch it.',
+    )
+    watermark_enabled = forms.BooleanField(required=False, initial=True,
+                                           label='Add the platform watermark')
+
     class Meta:
         model = Video
-        fields = ['title', 'video_url', 'description', 'order']
+        fields = ['title', 'video_url', 'source_file', 'watermark_enabled', 'description', 'order']
         widgets = {
             'title': forms.TextInput(attrs={'placeholder': 'Enter video title'}),
             'description': forms.Textarea(attrs={'placeholder': 'Enter video description'}),
@@ -330,8 +346,9 @@ class VideoForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        if not cleaned_data.get('video_url'):
-            raise forms.ValidationError("يجب إدخال رابط فيديو.")
+        has_file = cleaned_data.get('source_file') or getattr(self.instance, 'source_file', None)
+        if not cleaned_data.get('video_url') and not has_file:
+            raise forms.ValidationError("يجب إدخال رابط فيديو أو رفع ملف فيديو.")
         return cleaned_data
 
 
@@ -493,6 +510,20 @@ def delete_course(request, course_id, course_slug=None):
     return render(request, 'courses/delete_course.html', {'course': course})
 
 
+def _queue_video_processing(video, uploaded_file):
+    """رفع جديد = نسخة جديدة + إلغاء توكنات النسخة القديمة + مهمة بعد الـ commit."""
+    from django.db import transaction
+    from django.utils import timezone as _tz
+
+    from .models import VideoAccessToken
+    from .tasks import process_video_watermark
+
+    revision = video.start_new_revision()
+    VideoAccessToken.objects.filter(video=video, revoked_at__isnull=True).update(revoked_at=_tz.now())
+    transaction.on_commit(lambda: process_video_watermark.delay(video.pk, revision))
+    return revision
+
+
 @login_required
 @instructor_required
 def add_video(request, course_id, course_slug):
@@ -517,6 +548,12 @@ def add_video(request, course_id, course_slug):
             video = form.save(commit=False)
             video.course = course
             video.save()
+
+            # E35: ملف مرفوع => نسخة جديدة ومهمة معالجة
+            if form.cleaned_data.get('source_file'):
+                video.watermark_enabled = bool(form.cleaned_data.get('watermark_enabled', True))
+                video.save(update_fields=['watermark_enabled'])
+                _queue_video_processing(video, form.cleaned_data['source_file'])
 
             questions = form.cleaned_data.get('questions_json')
             if questions:
@@ -612,9 +649,16 @@ def edit_video(request, course_id, course_slug, video_id, video_slug):
         }))
 
     if request.method == 'POST':
-        form = VideoForm(request.POST, instance=video)
+        form = VideoForm(request.POST, request.FILES, instance=video)
         if form.is_valid():
-            form.save()
+            watermark_before = video.watermark_enabled
+            video = form.save()
+            uploaded = form.cleaned_data.get('source_file')
+            if uploaded:
+                _queue_video_processing(video, uploaded)
+            elif video.source_file and video.watermark_enabled != watermark_before and video.is_upload_ready:
+                # العلم اتغيّر: الملف الحالي اتعمل بإعداد تاني، لازم يتعالج تاني
+                _queue_video_processing(video, None)
             messages.success(request, 'Video updated successfully!')
             return redirect('courses:course_videos', course_id=course.id, course_slug=slugified_course_title)
         else:
@@ -727,6 +771,10 @@ def course_details_view(request, course_id, course_slug):
         "total_lessons_count": total_lessons_count,
         "can_download_certificate": can_download_certificate,
         "slugified_course_title": slugified_title,
+        "my_certificate": (
+            course.certificates.filter(user=request.user).first()
+            if request.user.is_authenticated else None
+        ),
     }    
     return render(request, 'courses/course_details.html', context)
 
@@ -813,7 +861,8 @@ def watch_video(request, course_id, course_slug, video_id, video_slug):
             is_instructor_upload = owner  # owners are always instructors
             if not is_instructor_upload:
                 try:
-                    is_instructor_upload = (request.user.courses_profile.role == 'instructor')
+                    from accounts.access import is_instructor as _is_instructor_user
+                    is_instructor_upload = _is_instructor_user(request.user)
                 except Exception:
                     pass
             VideoFile(
@@ -943,9 +992,20 @@ def watch_video(request, course_id, course_slug, video_id, video_slug):
     user_rating_val = user_rating.rating if user_rating else None
     comments = Comment.objects.filter(video=video).order_by('-created_at')
 
+    # E34: توكن مؤقت للفيديو بدل اللينك الدائم
+    from .models import VideoAccessToken
+    video_available = bool(video.video_url) or video.is_upload_ready
+    video_preparing = bool(video.source_file) and video.processing_status in (
+        video.STATUS_PENDING, video.STATUS_PROCESSING,
+    )
+    video_token = VideoAccessToken.issue(request.user, video=video) if video_available else None
+
     context = {
         'course': course,
         'video': video,
+        'video_token': video_token,
+        'video_available': video_available,
+        'video_preparing': video_preparing,
         'videos': videos,
         'completed_videos_count': completed_videos_count,
         'total_videos_count': total_videos_count,
@@ -966,7 +1026,10 @@ def watch_video(request, course_id, course_slug, video_id, video_slug):
         'is_owner': owner,
         'is_instructor': owner,   # backward-compat alias
     }
-    return render(request, 'courses/watch_video.html', context)
+    response = render(request, 'courses/watch_video.html', context)
+    # التوكن في الـ URL؛ مانبعتوش كـ Referer لأي موقع تاني
+    response['Referrer-Policy'] = 'same-origin'
+    return response
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1259,6 +1322,12 @@ def add_video(request, course_id, course_slug):
             video = form.save(commit=False)
             video.course = course
             video.save()
+
+            # E35: ملف مرفوع => نسخة جديدة ومهمة معالجة
+            if form.cleaned_data.get('source_file'):
+                video.watermark_enabled = bool(form.cleaned_data.get('watermark_enabled', True))
+                video.save(update_fields=['watermark_enabled'])
+                _queue_video_processing(video, form.cleaned_data['source_file'])
  
             # ── Task من الـ JSON لو موجود ─────────────────────────────────
             questions = form.cleaned_data.get('questions_json')
@@ -1315,6 +1384,188 @@ def add_video(request, course_id, course_slug):
         'course': course,
         'sections': sections,          # ← جديد
     })
- 
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# E34 — تسليم الفيديو بتوكن مؤقت (مفيش لينك دائم في الصفحة)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _may_watch(user, course):
+    """صلاحية المشاهدة الحالية — بتتأكد مع كل طلب مش وقت إصدار الاعتماد بس."""
+    if not user or not getattr(user, 'is_authenticated', False) or course is None:
+        return False
+    from .models import CourseEnrollment
+    if has_full_course_access(user, course):
+        return True
+    if CourseEnrollment.objects.filter(user=user, course=course).exists():
+        return True
+    try:
+        from marketplace.models import Enrollment as ME
+        if ME.objects.filter(student=user, course=course, is_active=True).exists():
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def _token_course(record):
+    if record.lesson_id:
+        return record.lesson.section.course
+    if record.video_id:
+        return record.video.course
+    return None
+
+
+def _ranged_file_response(request, file_field, download_name=None):
+    """
+    بيخدم ملف محلي بدعم Range حقيقي (206 + Content-Range + 416).
+    FileResponse لوحده بيرجع الملف كله 200، والسيك في الفيديو بيحتاج 206.
+    """
+    import mimetypes
+    import os
+
+    from django.http import HttpResponse, HttpResponseNotModified
+
+    try:
+        fh = file_field.open('rb')
+    except FileNotFoundError:
+        from django.http import HttpResponseGone
+        return HttpResponseGone('The video file is missing on the server.')
+
+    size = getattr(file_field, 'size', None) or os.path.getsize(file_field.path)
+    content_type = mimetypes.guess_type(download_name or file_field.name)[0] or 'video/mp4'
+    range_header = request.META.get('HTTP_RANGE', '').strip()
+    start, end = 0, size - 1
+    partial = False
+
+    if range_header.startswith('bytes='):
+        spec = range_header[len('bytes='):].split(',')[0].strip()
+        first, _, last = spec.partition('-')
+        try:
+            if first == '' and last:
+                start = max(0, size - int(last))
+            else:
+                start = int(first)
+                if last:
+                    end = min(int(last), size - 1)
+        except ValueError:
+            start, end, partial = 0, size - 1, False
+        else:
+            if start >= size or start > end:
+                response = HttpResponse(status=416)
+                response['Content-Range'] = 'bytes */%d' % size
+                fh.close()
+                return response
+            partial = True
+
+    length = end - start + 1
+    fh.seek(start)
+    data = fh.read(length)
+    fh.close()
+
+    response = HttpResponse(data, content_type=content_type, status=206 if partial else 200)
+    response['Accept-Ranges'] = 'bytes'
+    response['Content-Length'] = str(len(data))
+    if partial:
+        response['Content-Range'] = 'bytes %d-%d/%d' % (start, end, size)
+    response['Cache-Control'] = 'private, no-store'
+    response['Content-Disposition'] = 'inline'
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
+
+
+@login_required
+@xframe_options_sameorigin  # صفحة الفيديو بتتحمّل جوه iframe من نفس الموقع
+def lesson_media(request, token):
+    """
+    بيخدم الفيديو باعتماد مؤقت بدل ما الصفحة تحمل اللينك الأصلي.
+    - الاعتماد مربوط بصاحبه ومربوط بدرس واحد.
+    - الصلاحية بتتأكد مع كل طلب: إلغاء التسجيل بيمنع التشغيل فورًا.
+    - منتهي أو ملغي أو استهلك عدده => رفض.
+    - العدد بيتحسب مرة واحدة لكل جلسة تشغيل: طلب من غير Range أو Range من أول الملف.
+      طلبات الـ Range اللي بعد كده (سيك) والـ HEAD مش بيتحسبوا.
+    """
+    from django.http import Http404
+    from django.shortcuts import render as _render
+
+    from .models import VideoAccessToken
+
+    record = VideoAccessToken.lookup(token)
+    if record is None:
+        raise Http404('Unknown video token')
+    if record.user_id != request.user.id:
+        # نفس الرد للتوكن المجهول ولتوكن حساب تاني: مفيش تأكيد إن التوكن موجود
+        raise Http404('Unknown video token')
+
+    # الرفض بيرجّع صفحة مفهومة للطالب بدل نص خام جوه الـ iframe
+    from django.utils.translation import gettext as _gt
+    if record.is_revoked:
+        return _render(request, 'courses/lesson_media.html', {
+            'reason': _gt('This video link was replaced. Reload the lesson page to continue.'),
+        }, status=403)
+    if record.is_expired:
+        return _render(request, 'courses/lesson_media.html', {
+            'reason': _gt('This video link has expired. Reload the lesson page to continue.'),
+        }, status=410)
+    if record.is_exhausted:
+        return _render(request, 'courses/lesson_media.html', {
+            'reason': _gt('This video link has reached its view limit. Reload the lesson page to continue.'),
+        }, status=403)
+
+    # الصلاحية الحالية: لو التسجيل اتلغى بعد إصدار الاعتماد، مفيش تشغيل
+    if not _may_watch(request.user, _token_course(record)):
+        return _render(request, 'courses/lesson_media.html', {
+            'reason': _gt('You no longer have access to this course.'),
+        }, status=403)
+
+    target = record.lesson or record.video
+    video_url = getattr(target, 'video_url', '') or ''
+
+    # ملف مرفوع عندنا؟ بنخدم الملف النهائي بعد المعالجة بس — الأصلي عمره ما بيتقدّم
+    local_file = None
+    if record.video_id:
+        video = record.video
+        if video.is_upload_ready:
+            local_file = video.processed_file
+        elif video.source_file:
+            if video.processing_status in (video.STATUS_PENDING, video.STATUS_PROCESSING):
+                return _render(request, 'courses/lesson_media.html', {
+                    'reason': _gt('This video is being prepared. Try again in a few minutes.'),
+                })
+            return _render(request, 'courses/lesson_media.html', {
+                'reason': _gt('This video is not available right now.'),
+            })
+        else:
+            first_file = video.files.exclude(file='').first()
+            if first_file and first_file.file:
+                local_file = first_file.file
+
+    # العدد: أول طلب في جلسة التشغيل بس
+    range_header = request.META.get('HTTP_RANGE', '')
+    starts_at_zero = range_header.startswith('bytes=0-') or range_header.startswith('bytes=-')
+    if request.method == 'GET' and (not range_header or starts_at_zero):
+        record.register_view()
+
+    if local_file:
+        return _ranged_file_response(request, local_file, download_name=local_file.name)
+
+    # فيديو خارجي: بنرجّع صفحة صغيرة بتضمّن الفيديو، واللينك الأصلي مش في صفحة الدرس
+    response = _render(request, 'courses/lesson_media.html', {
+        'embed_url': _embed_url(video_url),
+        'target_title': getattr(target, 'title', ''),
+    })
+    response['Referrer-Policy'] = 'same-origin'
+    return response
+
+
+def _embed_url(url):
+    """يحوّل لينكات يوتيوب/درايف الشائعة لصيغة embed."""
+    if not url:
+        return ''
+    if 'youtu.be/' in url:
+        return 'https://www.youtube.com/embed/' + url.split('youtu.be/')[-1].split('?')[0]
+    if 'youtube.com/watch' in url and 'v=' in url:
+        return 'https://www.youtube.com/embed/' + url.split('v=')[-1].split('&')[0]
+    if 'drive.google.com' in url and '/d/' in url:
+        return 'https://drive.google.com/file/d/' + url.split('/d/')[1].split('/')[0] + '/preview'
+    return url

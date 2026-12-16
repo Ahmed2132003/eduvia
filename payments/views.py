@@ -89,16 +89,35 @@ def _hmac_is_valid(get_value, received_hmac):
 
 
 def _credit_instructor(payment, course, transaction_id):
-    # بيكتب WalletTransaction نوع earning للمدرس
-    from marketplace.models import Wallet, WalletTransaction
+    # E43B: بيكتب قيد EARNING بمبلغ payment.amount بالظبط (سالب في الاسترداد).
+    # الكاتب الفعلي في payments/credit.py. مش بيلمس InstructorWallet.balance.
+    from .credit import credit_instructor
 
-    wallet, _ = Wallet.objects.get_or_create(user=course.instructor)
-    WalletTransaction.objects.create(
-        wallet=wallet,
-        kind='earning',
-        amount=payment.amount,
-        reference=str(transaction_id),
-    )
+    return credit_instructor(payment, course, transaction_id)
+
+
+def _credit_instructor_isolated(payment, course, transaction_id):
+    # E43B: فشل القيد ما بيكسرش الدفع: savepoint لوحده، والـ except برّاه.
+    try:
+        with transaction.atomic():
+            _credit_instructor(payment, course, transaction_id)
+    except Exception as exc:
+        from .credit import InstructorCreditError
+
+        code = exc.code if isinstance(exc, InstructorCreditError) else type(exc).__name__
+        # الـ log فيه رقم الدفعة واسم الكلاس بس، من غير رسالة أو traceback
+        logger.error('instructor credit failed payment=%s error=%s', payment.pk, code)
+        try:
+            with transaction.atomic():
+                PaymentEvent.objects.create(
+                    payment=payment,
+                    event_type='instructor_credit_failed',
+                    processed=False,
+                    error=code,
+                )
+        except Exception as event_exc:
+            logger.error('instructor credit failure not recorded payment=%s error=%s',
+                         payment.pk, type(event_exc).__name__)
 
 
 def _fulfill_group_subscription(payment):
@@ -189,7 +208,9 @@ def fulfill_payment(payment):
         enrollment.source = Enrollment.Source.PAYMOB
         enrollment.payment_reference = transaction_id
         enrollment.save()
-    _credit_instructor(payment, course, transaction_id)
+    if not already_paid:
+        # E43B: مفيش إعادة محاولة تلقائية لو الدفعة اتدفعت قبل كده
+        _credit_instructor_isolated(payment, course, transaction_id)
     ensure_invoice(payment)
     if not already_paid:
         safe_notify(

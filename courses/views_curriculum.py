@@ -595,9 +595,16 @@ def lesson_view(request, course_id, course_slug, lesson_id):
     comments    = LessonComment.objects.filter(lesson=lesson).select_related('user')[:50]
     attachments = LessonAttachment.objects.filter(lesson=lesson).select_related('user')
 
-    return render(request, 'courses/lesson_view.html', {
+    # E34: توكن مؤقت للفيديو بدل اللينك الدائم
+    from .models import VideoAccessToken
+    video_token = None
+    if lesson.video_url and enrolled:
+        video_token = VideoAccessToken.issue(request.user, lesson=lesson)
+
+    response = render(request, 'courses/lesson_view.html', {
         'course':           course,
         'lesson':           lesson,
+        'video_token':      video_token,
         'lesson_progress':  lesson_progress,
         'sidebar_sections': sidebar_sections,
         'completed_ids':    completed_ids,
@@ -620,6 +627,9 @@ def lesson_view(request, course_id, course_slug, lesson_id):
         'comments':    comments,
         'attachments': attachments,
     })
+    # التوكن في الـ URL؛ مانبعتوش كـ Referer لأي موقع تاني
+    response['Referrer-Policy'] = 'same-origin'
+    return response
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -687,6 +697,12 @@ def lesson_progress_update(request, lesson_id):
             request.user.courses_profile.add_coins(30)
         except Exception:
             pass
+        # E47: نقاط الخبرة. أي فشل هنا لا يكسر حفظ التقدم.
+        try:
+            from gamification.services import award_xp
+            award_xp(request.user, 30, 'lesson', source_key='lesson:%d' % lesson.pk)
+        except Exception:
+            logger.exception('gamification: lesson xp failed')
 
     lesson_progress.save()
 

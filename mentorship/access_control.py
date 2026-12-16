@@ -3,7 +3,17 @@ from datetime import timedelta
 
 
 ACCESS_DENIED_MESSAGE = "يجب الاشتراك في كورس واحد على الأقل خلال آخر شهرين لاستخدام هذه الخدمة."
-ACCESS_WINDOW_DAYS = 60
+def __getattr__(name):
+    if name == 'ACCESS_WINDOW_DAYS':
+        from core.access import get_access_policy
+        return get_access_policy()['window_days']
+    raise AttributeError(name)
+
+
+def _window_days():
+    from core.access import get_access_policy
+    return get_access_policy()['window_days']
+
 
 
 def has_recent_course_access(user) -> bool:
@@ -17,7 +27,7 @@ def has_recent_course_access(user) -> bool:
     if user.is_superuser or user.is_staff:
         return True
 
-    cutoff_date = timezone.now() - timedelta(days=ACCESS_WINDOW_DAYS)
+    cutoff_date = timezone.now() - timedelta(days=_window_days())
 
     try:
         from courses.models import Enrollment, Purchase, CourseAccess
@@ -90,17 +100,14 @@ def has_recent_course_access(user) -> bool:
     return False
 
 
+# E36: رابر رقيق — القرار بقى في core.access.can_access (موديول ده deprecated)
 def can_access_mentorship(user) -> bool:
-    """
-    يرجع True إذا كان المستخدم مؤهلاً للوصول لخدمات Mentorship.
-    المعيار: كورس واحد على الأقل خلال آخر 60 يوم.
-    """
-    return has_recent_course_access(user)
+    """Deprecated: بيستدعي core.access.can_access(user, 'mentorship')."""
+    from core.access import can_access
+    return can_access(user, 'mentorship')
 
 
 def can_access_protected_features(user) -> bool:
-    """
-    يرجع True إذا كان المستخدم مؤهلاً للوصول للميزات المحمية في Accounts.
-    المعيار: كورس واحد على الأقل خلال آخر 60 يوم.
-    """
-    return has_recent_course_access(user)
+    """Deprecated: بيستدعي core.access.can_access(user, 'mentorship')."""
+    from core.access import can_access
+    return can_access(user, 'mentorship')
