@@ -51,6 +51,8 @@ def _record(notification, channel, ok, error=''):
 
 
 def _send_email(link, notification, subject, body):
+    if not link.weekly_email_enabled:
+        return False
     if not settings.EMAIL_HOST_PASSWORD:
         logger.info('parents: email skipped, no EMAIL_HOST_PASSWORD (link %s)', link.pk)
         return False
@@ -69,6 +71,8 @@ def _send_email(link, notification, subject, body):
 
 
 def _send_whatsapp(link, notification, student_name, line):
+    if not link.weekly_whatsapp_enabled:
+        return False
     if not getattr(settings, 'WHATSAPP_ENABLED', False) or _delivered(notification, 'whatsapp'):
         return False
     phone = _phone_for(link)
