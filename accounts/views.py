@@ -472,3 +472,48 @@ def two_factor_setup_view(request):
         'secret': secret,
         'account_name': user.get_username(),
     })
+
+
+# ─────────────────────────────────────────────
+# E50: instructor application (needs admin approval)
+# ─────────────────────────────────────────────
+from django.db import IntegrityError, transaction  # noqa: E402
+
+from .forms import InstructorApplicationForm  # noqa: E402
+from .models import InstructorApplication  # noqa: E402
+
+
+@login_required
+def instructor_apply_view(request):
+    """Creates a pending application and changes nothing about the account."""
+    user = request.user
+    if user.is_superuser or user.role == 'instructor':
+        messages.info(request, 'حسابك مدرّس بالفعل.')
+        return redirect('accounts:profile')
+    if InstructorApplication.objects.filter(
+            user=user, status=InstructorApplication.Status.PENDING).exists():
+        messages.info(request, 'لديك طلب قيد المراجعة بالفعل.')
+        return redirect('accounts:profile')
+
+    if request.method == 'POST':
+        form = InstructorApplicationForm(request.POST)
+        if form.is_valid():
+            application = form.save(commit=False)
+            application.user = user
+            application.status = InstructorApplication.Status.PENDING
+            try:
+                with transaction.atomic():
+                    application.save()
+            except IntegrityError:       # a second tab won the race
+                messages.info(request, 'لديك طلب قيد المراجعة بالفعل.')
+
+                return redirect('accounts:profile')
+            messages.success(request, 'تم إرسال طلبك. ستراجعه الإدارة.')
+            return redirect('accounts:profile')
+    else:
+        profile = Profile.objects.filter(user=user).first()
+        form = InstructorApplicationForm(initial={
+            'full_name': getattr(profile, 'full_name', '') or '',
+            'phone_number': getattr(profile, 'phone_number', '') or '',
+        })
+    return render(request, 'accounts/instructor_apply.html', {'form': form})

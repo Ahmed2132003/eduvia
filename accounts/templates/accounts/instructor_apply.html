@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}طلب الانضمام كمدرّس{% endblock %}
+
+{% block extra_css %}
+<style>
+.ia-wrap{max-inline-size:36rem;margin-inline:auto;padding:1.25rem .75rem;color:var(--text,#1e293b)}
+.ia-card{border:1px solid var(--border,#e2e8f0);border-radius:var(--radius,.75rem);background:var(--surface,#fff);padding:1rem}
+.ia-wrap h1{font-size:1.4rem;margin:0 0 .5rem}
+.ia-note{color:var(--text-muted,#64748b);font-size:.9rem}
+.ia-field{margin-block:.8rem}
+.ia-field label{display:block;margin-block-end:.25rem}
+.ia-field input,.ia-field textarea{inline-size:100%;box-sizing:border-box;font:inherit;padding:.5rem;border:1px solid var(--border,#cbd5e1);border-radius:.5rem;background:var(--surface,#fff);color:inherit}
+.ia-err{color:#b45309;margin:.25rem 0 0;padding:0;list-style:none;font-size:.9rem}
+.ia-btn{font:inherit;cursor:pointer;border:0;border-radius:.6rem;padding:.55rem 1.2rem;background:var(--violet-600,#7c3aed);color:#fff}
+.ia-btn:focus-visible,.ia-field input:focus-visible,.ia-field textarea:focus-visible{outline:3px solid var(--violet-600,#7c3aed);outline-offset:2px}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="ia-wrap" aria-labelledby="ia-title">
+  <div class="ia-card">
+    <h1 id="ia-title">طلب الانضمام كمدرّس</h1>
+    <p class="ia-note">ستراجع الإدارة طلبك. لن يتغير نوع حسابك إلا بعد الموافقة عليه.</p>
+    {% for message in messages %}<p class="ia-err" role="alert">{{ message }}</p>{% endfor %}
+    <form method="post" action="{% url 'accounts:instructor_apply' %}" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<ul class="ia-err" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      {% for field in form %}
+      <div class="ia-field">
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.errors %}<ul class="ia-err" role="alert">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="ia-btn">إرسال الطلب</button>
+    </form>
+    <p class="ia-note"><a href="{% url 'accounts:profile' %}">العودة إلى الحساب</a></p>
+  </div>
+</section>
+{% endblock %}

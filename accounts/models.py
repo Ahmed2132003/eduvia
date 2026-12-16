@@ -103,3 +103,37 @@ class UserMessage(models.Model):
 
     def __str__(self):
         return f"Message from {self.sender.username} in Chat {self.chat.id}"
+
+
+class InstructorApplication(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'قيد المراجعة'
+        APPROVED = 'approved', 'مقبول'
+        REJECTED = 'rejected', 'مرفوض'
+
+    user = models.ForeignKey(
+        'accounts.User', on_delete=models.CASCADE, related_name='instructor_applications')
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    full_name = models.CharField(max_length=150)
+    phone_number = models.CharField(max_length=30)
+    headline = models.CharField(max_length=200)
+    bio = models.TextField()
+    experience_years = models.PositiveIntegerField(default=0)
+    portfolio_url = models.URLField(max_length=300, blank=True)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        'accounts.User', null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='instructor_applications_reviewed')
+    decision_note = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['-submitted_at', '-id']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user'], condition=models.Q(status='pending'),
+                name='uniq_pending_instructor_application'),
+        ]
+
+    def __str__(self):
+        return 'InstructorApplication(%s, %s)' % (self.user_id, self.status)
