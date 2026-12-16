@@ -47,13 +47,12 @@ def become_mentor(request):
     if not can_access_mentorship(request.user):
         return _deny_access(request)
 
+    # E50: no self-promotion. Mentoring needs the same instructor approval.
     user = request.user
-    profile, _ = UserProfile.objects.get_or_create(user=user)
-    if profile.role == 'student':
-        profile.role = 'instructor'
-        profile.save()
-        messages.success(request, "أنت الآن مرشد!")
-    return redirect('mentorship:mentor_dashboard')
+    if user.is_superuser or user.role == 'instructor':
+        return redirect('mentorship:mentor_dashboard')
+    messages.info(request, 'الإرشاد يحتاج إلى موافقة الإدارة، قدّم طلب مدرّس أولًا.')
+    return redirect('accounts:instructor_apply')
 
 
 @login_required

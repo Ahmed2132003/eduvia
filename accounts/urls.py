@@ -11,6 +11,7 @@ urlpatterns = [
     path('register/', views.register_view, name='register'),
     path('login/', views.login_view, name='login'),
     path('login/code/', views.two_factor_code_view, name='2fa_code'),
+    path('become-instructor/', views.instructor_apply_view, name='instructor_apply'),
     path('logout/', views.logout_view, name='logout'),
     path('profile/', views.profile_view, name='profile'),
     path('profile/edit/', views.edit_profile_view, name='edit_profile'),

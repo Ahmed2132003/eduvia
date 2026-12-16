@@ -635,11 +635,12 @@ class RoleSourceOfTruthTests(TestCase):
         self.assertEqual(user.role, 'instructor')
         self.assertEqual(user.courses_profile.role, 'student', 'the profile is not written by the signal')
 
-    def test_creating_an_instructor_account_still_marks_them_staff(self):
-        """ده سلوك الإشارة القديمة عند الإنشاء، ومنقول زي ما هو."""
+    def test_creating_an_instructor_account_no_longer_grants_staff(self):
+        """E50: the signal stopped escalating. Approval is the only way in, and it
+        grants the role only, so an instructor is not staff and has no admin."""
         user = self.User.objects.create_user(username='born-instructor', password='x', role='instructor')
         user.refresh_from_db()
-        self.assertTrue(user.is_staff)
+        self.assertFalse(user.is_staff)
         self.assertTrue(user.is_active)
 
     def test_is_staff_alone_never_makes_someone_an_instructor(self):
@@ -1183,3 +1184,192 @@ class RecoveryCodeTests(TestCase):
         self.assertEqual(self.hashes(), old_hashes)
         self.assertEqual(self.unused().count(), 10)
         self.assertEqual(client.session['new_recovery_codes'], old_codes)
+
+
+from django.db import IntegrityError, transaction
+from unittest import mock
+from django.contrib.admin.sites import site as admin_site
+from django.test import RequestFactory
+from accounts.models import InstructorApplication
+IA_PASSWORD = 'pw-12345-xyz'
+
+
+class InstructorApplicationTests(TestCase):
+    def setUp(self):
+        self.student = User.objects.create_user(
+            username='ia-student', password=IA_PASSWORD, role='student')
+        self.other = User.objects.create_user(
+            username='ia-other', password=IA_PASSWORD, role='student')
+        self.admin_user = User.objects.create_superuser(
+            username='ia-admin', password=IA_PASSWORD, email='ia-admin@example.com')
+        self.apply_url = reverse('accounts:instructor_apply')
+        self.client.force_login(self.student)
+
+    def payload(self, **kw):
+        data = {'full_name': 'سلمى حسن', 'phone_number': '01012345678',
+                'headline': 'برمجة بايثون', 'bio': 'خبرة عملية في تدريس البرمجة للمبتدئين.',
+                'experience_years': 3, 'portfolio_url': 'https://example.com/me'}
+        data.update(kw)
+        return data
+
+
+    def application(self, user=None, status='pending', **kw):
+        values = dict(user=user or self.student, status=status, full_name='اسم',
+                      phone_number='01012345678', headline='h',
+                      bio='نبذة طويلة بما يكفي للاختبار.')
+        values.update(kw)
+        return InstructorApplication.objects.create(**values)
+
+    def run_action(self, name, queryset):
+        model_admin = admin_site._registry[InstructorApplication]
+        request = RequestFactory().post('/admin/')
+        request.user = self.admin_user
+        with mock.patch.object(model_admin, 'message_user'):
+            getattr(model_admin, name)(request, queryset)
+
+    def snapshot(self, user):
+        user.refresh_from_db()
+        return (user.is_staff, user.is_active, user.is_superuser)
+
+    # ── applicant side ──────────────────────────────────────────────────────
+    def test_student_applying_creates_a_pending_row_and_keeps_the_role(self):
+        response = self.client.post(self.apply_url, self.payload())
+        self.assertRedirects(response, reverse('accounts:profile'), fetch_redirect_response=False)
+        application = InstructorApplication.objects.get()
+        self.assertEqual((application.user, application.status), (self.student, 'pending'))
+        self.assertEqual(application.full_name, 'سلمى حسن')
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.role, 'student')
+        self.assertFalse(self.student.is_staff)
+
+    def test_a_second_application_while_pending_is_refused(self):
+        self.client.post(self.apply_url, self.payload())
+
+        response = self.client.post(self.apply_url, self.payload(headline='آخر'))
+        self.assertRedirects(response, reverse('accounts:profile'), fetch_redirect_response=False)
+        self.assertEqual(InstructorApplication.objects.filter(user=self.student).count(), 1)
+
+    def test_the_database_refuses_a_second_pending_row(self):
+        self.application()
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.application()
+        self.application(status='rejected')          # decided rows are unlimited
+        self.assertEqual(InstructorApplication.objects.filter(user=self.student).count(), 2)
+
+    def test_invalid_form_creates_nothing(self):
+        response = self.client.post(self.apply_url, self.payload(phone_number='abc', bio='قصير'))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(InstructorApplication.objects.exists())
+
+    def test_instructors_and_anonymous_users_cannot_apply(self):
+        teacher = User.objects.create_user(username='ia-teacher', password=IA_PASSWORD, role='instructor')
+        self.client.force_login(teacher)
+        self.assertRedirects(self.client.post(self.apply_url, self.payload()),
+                             reverse('accounts:profile'), fetch_redirect_response=False)
+        self.client.logout()
+        self.assertEqual(self.client.get(self.apply_url).status_code, 302)
+        self.assertFalse(InstructorApplication.objects.exists())
+
+    def test_form_is_prefilled_from_the_profile(self):
+        from accounts.models import Profile
+        Profile.objects.update_or_create(user=self.student, defaults={
+            'full_name': 'اسم الملف', 'phone_number': '01099999999'})
+        response = self.client.get(self.apply_url)
+        self.assertContains(response, 'اسم الملف')
+        self.assertContains(response, '01099999999')
+
+
+    def test_profile_section_states(self):
+        profile_url = reverse('accounts:profile')
+        self.assertContains(self.client.get(profile_url), 'قدّم طلب الانضمام كمدرّس')
+        pending = self.application()
+        page = self.client.get(profile_url)
+        self.assertContains(page, 'data-testid="instructor-application"')
+        self.assertContains(page, 'طلبك قيد المراجعة من الإدارة')
+        InstructorApplication.objects.filter(pk=pending.pk).update(
+            status='rejected', decision_note='نحتاج خبرة أكثر')
+        page = self.client.get(profile_url)
+        self.assertContains(page, 'نحتاج خبرة أكثر')
+        self.assertContains(page, 'قدّم طلبًا جديدًا')
+        User.objects.filter(pk=self.student.pk).update(role='instructor')
+        self.assertNotContains(self.client.get(profile_url), 'data-testid="instructor-application"')
+
+    # ── approval side ───────────────────────────────────────────────────────
+    def test_approving_sets_the_role_and_leaves_staff_and_active_alone(self):
+        before = self.snapshot(self.student)
+        application = self.application()
+        self.run_action('approve', InstructorApplication.objects.filter(pk=application.pk))
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.role, 'instructor')
+        self.assertEqual(self.snapshot(self.student), before)
+        self.assertEqual(before[:2], (False, True))
+        application.refresh_from_db()
+        self.assertEqual((application.status, application.reviewed_by), ('approved', self.admin_user))
+        self.assertIsNotNone(application.reviewed_at)
+        self.assertTrue(application.decision_note)
+        self.assertEqual(UserProfile.objects.get(user=self.student).role, 'instructor')
+
+    def test_rejecting_sets_the_note_and_leaves_the_user_alone(self):
+
+        before = self.snapshot(self.student)
+        application = self.application(decision_note='سبب مكتوب مسبقًا')
+        self.run_action('reject', InstructorApplication.objects.filter(pk=application.pk))
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.role, 'student')
+        self.assertEqual(self.snapshot(self.student), before)
+        application.refresh_from_db()
+        self.assertEqual((application.status, application.decision_note),
+                         ('rejected', 'سبب مكتوب مسبقًا'))
+        self.assertEqual(application.reviewed_by, self.admin_user)
+        self.assertEqual(UserProfile.objects.get(user=self.student).role, 'student')
+
+    def test_blank_note_gets_the_default(self):
+        application = self.application()
+        self.run_action('reject', InstructorApplication.objects.filter(pk=application.pk))
+        application.refresh_from_db()
+        self.assertTrue(application.decision_note)
+
+    def test_approving_one_applicant_does_not_touch_another(self):
+        mine = self.application()
+        theirs = self.application(user=self.other)
+        self.run_action('approve', InstructorApplication.objects.filter(pk=mine.pk))
+        self.other.refresh_from_db()
+        theirs.refresh_from_db()
+        self.assertEqual((self.other.role, theirs.status), ('student', 'pending'))
+
+    def test_only_pending_applications_are_decided(self):
+        rejected = self.application(status='rejected', decision_note='سابق')
+        self.run_action('approve', InstructorApplication.objects.filter(pk=rejected.pk))
+        rejected.refresh_from_db()
+        self.student.refresh_from_db()
+        self.assertEqual((rejected.status, self.student.role), ('rejected', 'student'))
+
+
+    def test_review_permission_is_superuser_only(self):
+        model_admin = admin_site._registry[InstructorApplication]
+        request = RequestFactory().get('/admin/')
+        request.user = self.student
+        self.assertFalse(model_admin.has_review_permission(request))
+        request.user = self.admin_user
+        self.assertTrue(model_admin.has_review_permission(request))
+        self.assertFalse(model_admin.has_add_permission(request))
+
+    # ── folded-in paths ─────────────────────────────────────────────────────
+    def test_become_mentor_promotes_nobody_and_redirects_to_the_form(self):
+        UserProfile.objects.get_or_create(user=self.student)
+        with mock.patch('mentorship.views.can_access_mentorship', return_value=True):
+            response = self.client.get(reverse('mentorship:become_mentor'))
+        self.assertRedirects(response, self.apply_url, fetch_redirect_response=False)
+        self.assertFalse(InstructorApplication.objects.exists())
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.role, 'student')
+        self.assertEqual(UserProfile.objects.get(user=self.student).role, 'student')
+
+    def test_creating_an_instructor_through_the_orm_no_longer_escalates(self):
+        teacher = User.objects.create_user(
+            username='ia-orm-teacher', password=IA_PASSWORD, role='instructor', is_active=False)
+        teacher.refresh_from_db()
+        self.assertEqual(teacher.role, 'instructor')
+        self.assertFalse(teacher.is_staff)
+        self.assertFalse(teacher.is_active)
+        self.assertTrue(UserProfile.objects.filter(user=teacher).exists())

@@ -20,10 +20,10 @@ def create_user_profile(sender, instance, created, **kwargs):
             user=instance,
             defaults={'role': 'student', 'coins': 300},
         )
-        if getattr(instance, 'role', None) == 'instructor' and not instance.is_superuser:
-            instance.is_staff = True
-            instance.is_active = True
-            instance.save(update_fields=['is_staff', 'is_active'])
+        # E50: this signal no longer grants any privilege. An instructor is created
+        # only by approving an InstructorApplication. accounts.User.role is the
+        # source of truth; courses.UserProfile.role is synced only for legacy
+        # readers such as find_mentor.
         return
 
     # مفيش أي كتابة على is_staff في التحديث.
