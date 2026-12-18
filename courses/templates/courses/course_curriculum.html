@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n l10n %}
+{% load i18n l10n course_tags %}
 
 {% block title %}{{ course.title }} | {% trans "Course Curriculum" %} | Eduvia{% endblock %}
 
@@ -424,10 +424,16 @@
     <div class="cta-icon"><i class="fas fa-lock-open"></i></div>
     <h2>{% trans "Enroll to Access All Lessons" %}</h2>
     <p>{% trans "Get full access to all lessons and start learning today." %}<br>{% trans "Lessons" %}: <bdi>{{ total_lessons }}</bdi> · {% trans "Sections" %}: <bdi>{{ sections_data|length }}</bdi></p>
-    <a href="/api/marketplace/checkout/?course_id={{ course.id }}" class="cta-enroll-btn">
+    <a href="{% course_checkout_url course %}" class="cta-enroll-btn">
       <i class="fas fa-bolt"></i>
       {% trans "Enroll Now" %}: {% if course.price %}<bdi>{{ course.price }} {% trans "EGP" %}</bdi>{% else %}{% trans "Free" %}{% endif %}
     </a>
+    {% if course.price %}
+    <p style="margin-top:12px;font-size:.9rem;opacity:.85;">
+      <i class="fas fa-key"></i>
+      <a href="{% url 'marketplace_checkout' %}?course_id={{ course.id }}">{% trans "Have an enrollment code?" %}</a>
+    </p>
+    {% endif %}
   </div>
   {% endif %}
 
@@ -522,7 +528,7 @@
       {% endwith %}
     {% endif %}
   {% else %}
-    <a href="/api/marketplace/checkout/?course_id={{ course.id }}" class="nav-btn primary">
+    <a href="{% course_checkout_url course %}" class="nav-btn primary">
       <i class="fas fa-bolt"></i> {% trans "Enroll Now" %}
     </a>
   {% endif %}
