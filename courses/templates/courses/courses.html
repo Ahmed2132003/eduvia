@@ -562,7 +562,7 @@ body {
                                 {% trans "View Course" %}
                             </a>
                             {% else %}
-                            <a href="/api/marketplace/checkout/?course_id={{ course.id }}"
+                            <a href="{% course_checkout_url course %}"
                                class="card-btn card-btn-buy">
                                 <i class="fas fa-shopping-cart"></i>
                                 {% trans "Buy Course" %}

@@ -137,6 +137,14 @@ def enroll_url(course):
         'course_slug': course.get_slug()
     })
 
+@register.simple_tag
+def course_checkout_url(course):
+    """رابط زرار الشراء: الكورس المدفوع يروح لبوابة الدفع، والمجاني يفضل على صفحة كود التفعيل."""
+    price = getattr(course, 'price', None)
+    if price is not None and price > 0:
+        return reverse('payments:start_course_payment', args=[course.id])
+    return f"{reverse('marketplace_checkout')}?course_id={course.id}"
+
 @register.filter
 def video_minutes_mmss(minutes):
     """Render the stored number of minutes as elapsed minutes and seconds."""

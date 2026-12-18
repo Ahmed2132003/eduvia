@@ -484,13 +484,19 @@ body {
             {% if not is_enrolled %}
             <!-- ══ NOT ENROLLED ══════════════════════════════════════ -->
 
-            <a href="/api/marketplace/checkout/?course_id={{ course.id }}" class="enroll-btn">
+            <a href="{% course_checkout_url course %}" class="enroll-btn">
                 <i class="fas fa-lock-open"></i>
                 {% trans "Buy this Course" %}
                 {% if course.price %}
                 <span class="price-tag"><bdi>{{ course.price }} {% trans "EGP" %}</bdi></span>
                 {% endif %}
             </a>
+            {% if course.price %}
+            <p style="margin:12px 0 0;font-size:.9rem;opacity:.85;">
+                <i class="fas fa-key"></i>
+                <a href="{% url 'marketplace_checkout' %}?course_id={{ course.id }}">{% trans "Have an enrollment code?" %}</a>
+            </p>
+            {% endif %}
 
             {% with sections=course.get_curriculum %}
             {% if sections %}
@@ -536,7 +542,7 @@ body {
                 {% endfor %}
 
                 <div class="curriculum-cta">
-                    <a href="/api/marketplace/checkout/?course_id={{ course.id }}">
+                    <a href="{% course_checkout_url course %}">
                         <i class="fas fa-lock-open"></i> {% if course.price > 0 %}{% blocktrans with price=course.price %}Enroll for {{ price }} EGP{% endblocktrans %}{% else %}{% blocktrans with n=course.get_total_lessons_count %}Enroll to unlock all {{ n }} lessons{% endblocktrans %}{% endif %}
                     </a>
                 </div>
