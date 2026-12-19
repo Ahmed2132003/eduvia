@@ -26,6 +26,11 @@ urlpatterns = [
     path('submission/<int:submission_id>/request-changes/', views.request_changes, name='request_changes'),
     # شهادة المساهم
     path('certificate/<str:certificate_number>/', views.contributor_certificate, name='contributor_certificate'),
+    # مشاريع التخرج
+    path('graduation/', views.graduation_team_list, name='graduation_team_list'),
+    path('graduation/create/', views.graduation_team_create, name='graduation_team_create'),
+    path('graduation/<int:project_id>/<str:project_title>/', views.graduation_team_detail, name='graduation_team_detail'),
+    path('graduation/<int:project_id>/<str:project_title>/presentation/', views.graduation_record_presentation, name='graduation_record_presentation'),
     # إضافة تعليق على المشروع
     path('project/<int:project_id>/<str:project_title>/comment/', views.add_project_comment, name='add_project_comment'),
     # عرض الحلول المقدمة

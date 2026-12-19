@@ -285,3 +285,50 @@ def maybe_issue_contributor_certificate(user):
     number = 'CONTRIB-%s' % uuid.uuid4().hex[:8].upper()
     return ContributorCertificate.objects.create(
         user=user, certificate_number=number, accepted_count=count, xp_total=xp_total)
+
+
+class GraduationProject(models.Model):
+    STATUS_CHOICES = [
+        ('forming', 'Forming'),
+        ('active', 'Active'),
+        ('submitted', 'Submitted'),
+        ('completed', 'Completed'),
+    ]
+    MIN_MEMBERS = 3
+    MAX_MEMBERS = 5
+
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    mentor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='mentored_graduation_projects')
+    members = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, related_name='graduation_teams', blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='created_graduation_projects')
+    deadline = models.DateTimeField()
+    presentation_at = models.DateTimeField(null=True, blank=True)
+    presentation_url = models.URLField(blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='forming')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def team_size(self):
+        return self.members.count()
+
+
+    @property
+    def is_full(self):
+        return self.team_size >= self.MAX_MEMBERS
+
+    @property
+    def has_enough_members(self):
+        return self.team_size >= self.MIN_MEMBERS
+
+    @property
+    def presentation_recorded(self):
+        return self.presentation_at is not None

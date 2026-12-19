@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block content %}
+<div dir="rtl" style="max-width:960px;margin:0 auto;padding:24px 16px;">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:24px;">
+    <h1 style="color:var(--text-h);margin:0;font-size:1.6rem;">
+      <i class="fas fa-user-graduate" style="color:var(--violet-500);"></i>
+      {% trans "مشاريع التخرج" %}
+    </h1>
+    {% if is_student %}
+      <a href="{% url 'projects:graduation_team_create' %}"
+         style="background:var(--violet-500);color:#fff;padding:10px 18px;border-radius:var(--radius-md);text-decoration:none;">
+        <i class="fas fa-plus"></i> {% trans "كوّن فريق جديد" %}
+      </a>
+    {% endif %}
+  </div>
+
+  <h2 style="color:var(--text-h);font-size:1.2rem;margin-bottom:12px;">
+    <i class="fas fa-users" style="color:var(--violet-500);"></i>
+    {% trans "فرقك" %}
+    <bdi dir="ltr" style="color:var(--text-muted);">({{ my_teams_count }})</bdi>
+  </h2>
+
+  {% if my_teams %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:32px;">
+      {% for p in my_teams %}
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <h3 style="color:var(--text-h);margin:0 0 8px;font-size:1.05rem;">{{ p.title }}</h3>
+            {% if p.status == 'forming' %}
+
+              <span style="color:#d97706;border:1px solid #d97706;border-radius:999px;padding:2px 10px;font-size:.8rem;white-space:nowrap;">{% trans "قيد التكوين" %}</span>
+            {% elif p.status == 'active' %}
+              <span style="color:var(--violet-500);border:1px solid var(--violet-500);border-radius:999px;padding:2px 10px;font-size:.8rem;white-space:nowrap;">{% trans "شغّال" %}</span>
+            {% elif p.status == 'submitted' %}
+              <span style="color:#2563eb;border:1px solid #2563eb;border-radius:999px;padding:2px 10px;font-size:.8rem;white-space:nowrap;">{% trans "تم التسليم" %}</span>
+            {% else %}
+              <span style="color:#16a34a;border:1px solid #16a34a;border-radius:999px;padding:2px 10px;font-size:.8rem;white-space:nowrap;">{% trans "مكتمل" %}</span>
+            {% endif %}
+          </div>
+          <p style="color:var(--text-muted);margin:4px 0;">
+            <i class="fas fa-users"></i> {% trans "عدد الأعضاء" %}:
+            <bdi dir="ltr">{{ p.members.all|length }}</bdi>
+          </p>
+          <p style="color:var(--text-muted);margin:4px 0 12px;">
+            <i class="fas fa-calendar-day"></i> {% trans "موعد التسليم" %}:
+            <bdi dir="ltr">{{ p.deadline|date:"j" }}</bdi> {{ p.deadline|date:"F" }} <bdi dir="ltr">{{ p.deadline|date:"Y" }}</bdi>
+          </p>
+          <a href="{% url 'projects:graduation_team_detail' project_id=p.pk project_title=p.title|slugify|default:'team' %}"
+             style="color:var(--violet-500);text-decoration:none;">
+            {% trans "تفاصيل الفريق" %} <i class="fas fa-arrow-left"></i>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div style="background:var(--bg-card);border:1px dashed var(--border);border-radius:var(--radius-md);padding:32px;text-align:center;color:var(--text-muted);margin-bottom:32px;">
+      <i class="fas fa-users-slash" style="font-size:2rem;"></i>
+      <p>{% trans "لسه مش في أي فريق مشروع تخرج." %}</p>
+    </div>
+  {% endif %}
+
+  {% if is_instructor %}
+
+    <h2 style="color:var(--text-h);font-size:1.2rem;margin-bottom:12px;">
+      <i class="fas fa-user-tie" style="color:var(--violet-500);"></i>
+      {% trans "الفرق اللي بتشرف عليها" %}
+      <bdi dir="ltr" style="color:var(--text-muted);">({{ mentored_teams_count }})</bdi>
+    </h2>
+
+    {% if mentored_teams %}
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;">
+        {% for p in mentored_teams %}
+          <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <h3 style="color:var(--text-h);margin:0 0 8px;font-size:1.05rem;">{{ p.title }}</h3>
+              {% if p.status == 'forming' %}
+                <span style="color:#d97706;border:1px solid #d97706;border-radius:999px;padding:2px 10px;font-size:.8rem;white-space:nowrap;">{% trans "قيد التكوين" %}</span>
+              {% elif p.status == 'active' %}
+                <span style="color:var(--violet-500);border:1px solid var(--violet-500);border-radius:999px;padding:2px 10px;font-size:.8rem;white-space:nowrap;">{% trans "شغّال" %}</span>
+              {% elif p.status == 'submitted' %}
+                <span style="color:#2563eb;border:1px solid #2563eb;border-radius:999px;padding:2px 10px;font-size:.8rem;white-space:nowrap;">{% trans "تم التسليم" %}</span>
+              {% else %}
+                <span style="color:#16a34a;border:1px solid #16a34a;border-radius:999px;padding:2px 10px;font-size:.8rem;white-space:nowrap;">{% trans "مكتمل" %}</span>
+              {% endif %}
+            </div>
+            <p style="color:var(--text-muted);margin:4px 0;">
+              <i class="fas fa-users"></i> {% trans "عدد الأعضاء" %}:
+              <bdi dir="ltr">{{ p.members.all|length }}</bdi>
+            </p>
+            <p style="color:var(--text-muted);margin:4px 0 12px;">
+              <i class="fas fa-calendar-day"></i> {% trans "موعد التسليم" %}:
+              <bdi dir="ltr">{{ p.deadline|date:"j" }}</bdi> {{ p.deadline|date:"F" }} <bdi dir="ltr">{{ p.deadline|date:"Y" }}</bdi>
+            </p>
+            <a href="{% url 'projects:graduation_team_detail' project_id=p.pk project_title=p.title|slugify|default:'team' %}"
+               style="color:var(--violet-500);text-decoration:none;">
+
+              {% trans "تفاصيل الفريق" %} <i class="fas fa-arrow-left"></i>
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div style="background:var(--bg-card);border:1px dashed var(--border);border-radius:var(--radius-md);padding:32px;text-align:center;color:var(--text-muted);">
+        <i class="fas fa-clipboard-list" style="font-size:2rem;"></i>
+        <p>{% trans "مفيش فرق بتشرف عليها حاليًا." %}</p>
+      </div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

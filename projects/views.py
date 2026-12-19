@@ -923,3 +923,316 @@ def contributor_certificate(request, certificate_number):
     response['Content-Disposition'] = (
         'attachment; filename="contributor-certificate-%s.pdf"' % certificate.certificate_number)
     return response
+
+
+# ---------------------------------------------------------------------------
+# R31: graduation projects
+# ---------------------------------------------------------------------------
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+
+from .models import GraduationProject
+
+
+def _gp_slug(project):
+    # Falls back to 'team' so reverse() never gets an empty path segment
+    # (e.g. if _slugify strips an all-Arabic title to an empty string).
+    return _slugify(project.title) or 'team'
+
+
+def _gp_detail_redirect(project):
+    return redirect(
+        'projects:graduation_team_detail',
+        project_id=project.pk,
+        project_title=_gp_slug(project),
+    )
+
+
+def _gp_is_instructor(user):
+    return getattr(user, 'role', None) == 'instructor'
+
+
+def _gp_parse_datetime(raw):
+
+    """Parse a datetime-local string; return None when empty or invalid."""
+    raw = (raw or '').strip()
+    if not raw:
+        return None
+    try:
+        value = parse_datetime(raw)
+    except ValueError:
+        return None
+    if value is None:
+        return None
+    if settings.USE_TZ and timezone.is_naive(value):
+        value = timezone.make_aware(value)
+    elif not settings.USE_TZ and timezone.is_aware(value):
+        value = timezone.make_naive(value)
+    return value
+
+
+@login_required
+def graduation_team_list(request):
+    if not can_access(request.user, 'projects'):
+        return _access_denied(request)
+
+    my_teams = list(
+        GraduationProject.objects.filter(members=request.user)
+        .select_related('mentor')
+        .prefetch_related('members')
+        .order_by('deadline')
+    )
+    is_instructor = _gp_is_instructor(request.user)
+    if is_instructor:
+        mentored_teams = list(
+            GraduationProject.objects.filter(mentor=request.user)
+
+            .select_related('mentor')
+            .prefetch_related('members')
+            .order_by('deadline')
+        )
+    else:
+        mentored_teams = []
+
+    return render(request, 'projects/graduation_team_list.html', {
+        'my_teams': my_teams,
+        'mentored_teams': mentored_teams,
+        'my_teams_count': len(my_teams),
+        'mentored_teams_count': len(mentored_teams),
+        'is_instructor': is_instructor,
+        'is_student': request.user.role == 'student',
+    })
+
+
+@login_required
+def graduation_team_create(request):
+    if not can_access(request.user, 'projects'):
+        return _access_denied(request)
+
+    if request.user.role != 'student':
+        messages.error(request, 'إنشاء فرق مشاريع التخرج متاح للطلاب فقط.')
+        return redirect('projects:graduation_team_list')
+
+    User = get_user_model()
+
+    def show_form(values):
+        return render(request, 'projects/graduation_team_create.html', {
+            'values': values,
+            'mentors': User.objects.filter(role='instructor').order_by('username'),
+
+            'min_members': GraduationProject.MIN_MEMBERS,
+            'max_members': GraduationProject.MAX_MEMBERS,
+        })
+
+    if request.method != 'POST':
+        return show_form({})
+
+    title = request.POST.get('title', '').strip()
+    description = request.POST.get('description', '').strip()
+    mentor_raw = request.POST.get('mentor_id', '').strip()
+    deadline_raw = request.POST.get('deadline', '').strip()
+    members_raw = request.POST.get('members', '')
+    values = {
+        'title': title,
+        'description': description,
+        'mentor_id': mentor_raw,
+        'deadline': deadline_raw,
+        'members': members_raw,
+    }
+
+    if not title:
+        messages.error(request, 'لازم تكتب عنوان للمشروع.')
+        return show_form(values)
+
+    names = {
+        n.strip() for n in members_raw.replace('،', ',').split(',') if n.strip()
+    }
+    member_ids = {u.pk for u in User.objects.filter(username__in=names)}
+    member_ids.add(request.user.pk)
+
+    if len(member_ids) < GraduationProject.MIN_MEMBERS:
+        messages.error(
+
+            request,
+            'الفريق لازم يكون فيه على الأقل %d أعضاء.' % GraduationProject.MIN_MEMBERS,
+        )
+        return show_form(values)
+    if len(member_ids) > GraduationProject.MAX_MEMBERS:
+        messages.error(
+            request,
+            'الفريق مينفعش يزيد عن %d أعضاء.' % GraduationProject.MAX_MEMBERS,
+        )
+        return show_form(values)
+
+    deadline = _gp_parse_datetime(deadline_raw)
+    if deadline is None:
+        messages.error(request, 'لازم تحدد موعد التسليم بصيغة صحيحة.')
+        return show_form(values)
+    if deadline <= timezone.now():
+        messages.error(request, 'موعد التسليم لازم يكون في المستقبل.')
+        return show_form(values)
+
+    mentor = None
+    if mentor_raw:
+        try:
+            mentor_pk = int(mentor_raw)
+        except ValueError:
+            mentor_pk = None
+        if mentor_pk is not None:
+            mentor = User.objects.filter(pk=mentor_pk, role='instructor').first()
+        if mentor is None:
+            messages.error(request, 'المشرف لازم يكون مدرّس.')
+            return show_form(values)
+
+    with transaction.atomic():
+
+        project = GraduationProject.objects.create(
+            title=title,
+            description=description,
+            mentor=mentor,
+            created_by=request.user,
+            deadline=deadline,
+            status='forming',
+        )
+        project.members.set(member_ids)
+
+    messages.success(request, 'تم تكوين الفريق بنجاح.')
+    return _gp_detail_redirect(project)
+
+
+@login_required
+def graduation_team_detail(request, project_id, project_title):
+    if not can_access(request.user, 'projects'):
+        return _access_denied(request)
+
+    project = get_object_or_404(
+        GraduationProject.objects.select_related('mentor', 'created_by'),
+        pk=project_id,
+    )
+
+    is_member = project.members.filter(pk=request.user.pk).exists()
+    is_mentor = project.mentor_id == request.user.pk
+    is_instructor = _gp_is_instructor(request.user)
+
+    if not (is_member or is_mentor or is_instructor):
+        messages.error(request, 'مش مسموحلك تفتح صفحة الفريق ده.')
+        return redirect('projects:graduation_team_list')
+
+
+    if _slugify(project.title) != project_title:
+        return _gp_detail_redirect(project)
+
+    User = get_user_model()
+
+    if request.method == 'POST':
+        if not is_member:
+            messages.error(request, 'بس أعضاء الفريق يقدروا يضيفوا أعضاء جداد.')
+            return _gp_detail_redirect(project)
+
+        username = request.POST.get('username', '').strip()
+        with transaction.atomic():
+            locked = GraduationProject.objects.select_for_update().get(pk=project.pk)
+            new_user = User.objects.filter(username=username).first() if username else None
+            if new_user is None:
+                messages.error(request, 'اسم المستخدم ده مش موجود.')
+            elif locked.members.filter(pk=new_user.pk).exists():
+                messages.error(request, 'الطالب ده عضو في الفريق بالفعل.')
+            elif locked.is_full:
+                messages.error(
+                    request,
+                    'الفريق وصل للحد الأقصى (%d أعضاء).' % GraduationProject.MAX_MEMBERS,
+                )
+            else:
+                locked.members.add(new_user)
+                messages.success(request, 'تمت إضافة العضو للفريق.')
+        return _gp_detail_redirect(project)
+
+    members = list(project.members.all().order_by('username'))
+    profiles = {p.user_id: p for p in Profile.objects.filter(user__in=members)}
+    members_data = []
+    for m in members:
+
+        prof = profiles.get(m.pk)
+        members_data.append({
+            'user': m,
+            'name': (prof.full_name if prof and prof.full_name else m.username),
+            'xp': prof.xp if prof else 0,
+        })
+
+    team_size = len(members)
+    return render(request, 'projects/graduation_team_detail.html', {
+        'project': project,
+        'slug': _gp_slug(project),
+        'members_data': members_data,
+        'team_size': team_size,
+        'max_members': GraduationProject.MAX_MEMBERS,
+        'can_add_member': is_member and team_size < GraduationProject.MAX_MEMBERS,
+        'can_record': is_mentor or is_instructor,
+    })
+
+
+@login_required
+def graduation_record_presentation(request, project_id, project_title):
+    if not can_access(request.user, 'projects'):
+        return _access_denied(request)
+
+    project = get_object_or_404(
+        GraduationProject.objects.select_related('mentor'), pk=project_id,
+    )
+
+    is_mentor = project.mentor_id == request.user.pk
+    if not (is_mentor or _gp_is_instructor(request.user)):
+        messages.error(request, 'تسجيل العرض النهائي متاح للمشرف أو المدرّس فقط.')
+        if project.members.filter(pk=request.user.pk).exists():
+
+            return _gp_detail_redirect(project)
+        return redirect('projects:graduation_team_list')
+
+    if _slugify(project.title) != project_title:
+        return redirect(
+            'projects:graduation_record_presentation',
+            project_id=project.pk,
+            project_title=_gp_slug(project),
+        )
+
+    def show_form(values):
+        return render(request, 'projects/graduation_presentation.html', {
+            'project': project,
+            'slug': _gp_slug(project),
+            'values': values,
+        })
+
+    if request.method != 'POST':
+        return show_form({})
+
+    raw_at = request.POST.get('presentation_at', '').strip()
+    url = request.POST.get('presentation_url', '').strip()
+    values = {'presentation_at': raw_at, 'presentation_url': url}
+
+    presentation_at = _gp_parse_datetime(raw_at)
+    if presentation_at is None:
+        messages.error(request, 'لازم تحدد تاريخ ووقت العرض بصيغة صحيحة.')
+        return show_form(values)
+    if not url:
+        messages.error(request, 'لازم تكتب رابط تسجيل العرض.')
+        return show_form(values)
+    try:
+
+        URLValidator()(url)
+    except ValidationError:
+        messages.error(request, 'رابط التسجيل مش صحيح.')
+        return show_form(values)
+
+    project.presentation_at = presentation_at
+    project.presentation_url = url
+    fields = ['presentation_at', 'presentation_url']
+    if project.status in ('forming', 'active'):
+        project.status = 'submitted'
+        fields.append('status')
+    project.save(update_fields=fields)
+
+    messages.success(request, 'تم تسجيل العرض النهائي بنجاح.')
+    return _gp_detail_redirect(project)

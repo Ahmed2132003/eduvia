@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block content %}
+<div dir="rtl" style="max-width:640px;margin:0 auto;padding:24px 16px;">
+  <h1 style="color:var(--text-h);font-size:1.5rem;margin-bottom:20px;">
+    <i class="fas fa-users-gear" style="color:var(--violet-500);"></i>
+    {% trans "تكوين فريق مشروع تخرج" %}
+  </h1>
+
+  <form method="post" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;">
+    {% csrf_token %}
+
+    <label for="gp-title" style="color:var(--text-h);display:block;margin-bottom:6px;">
+      <i class="fas fa-heading"></i> {% trans "عنوان المشروع" %}
+    </label>
+    <input id="gp-title" type="text" name="title" maxlength="200" required value="{{ values.title }}"
+           style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:16px;">
+
+    <label for="gp-description" style="color:var(--text-h);display:block;margin-bottom:6px;">
+      <i class="fas fa-align-right"></i> {% trans "وصف المشروع" %}
+    </label>
+    <textarea id="gp-description" name="description" rows="4"
+              style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:16px;">{{ values.description }}</textarea>
+
+    <label for="gp-mentor" style="color:var(--text-h);display:block;margin-bottom:6px;">
+      <i class="fas fa-user-tie"></i> {% trans "المشرف (اختياري)" %}
+    </label>
+    <select id="gp-mentor" name="mentor_id"
+            style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:16px;">
+      <option value="">{% trans "بدون مشرف دلوقتي" %}</option>
+      {% for m in mentors %}
+        <option value="{{ m.pk }}" {% if values.mentor_id == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.username }}</option>
+      {% endfor %}
+    </select>
+
+    <label for="gp-deadline" style="color:var(--text-h);display:block;margin-bottom:6px;">
+      <i class="fas fa-calendar-day"></i> {% trans "موعد التسليم" %}
+    </label>
+    <input id="gp-deadline" type="datetime-local" name="deadline" required value="{{ values.deadline }}"
+           style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:16px;">
+
+    <label for="gp-members" style="color:var(--text-h);display:block;margin-bottom:6px;">
+      <i class="fas fa-user-plus"></i> {% trans "أعضاء الفريق" %}
+    </label>
+    <input id="gp-members" type="text" name="members" value="{{ values.members }}" dir="ltr"
+           style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:6px;">
+    <p style="color:var(--text-muted);font-size:.9rem;margin:0 0 20px;">
+      {% trans "اكتب أسماء المستخدمين مفصولة بفواصل." %}
+      {% trans "الفريق لازم يكون من" %} <bdi dir="ltr">{{ min_members }}</bdi>
+      {% trans "إلى" %} <bdi dir="ltr">{{ max_members }}</bdi> {% trans "طلاب" %}.
+    </p>
+
+    <div style="display:flex;gap:12px;">
+      <button type="submit"
+              style="background:var(--violet-500);color:#fff;border:none;padding:10px 20px;border-radius:var(--radius-md);cursor:pointer;">
+        <i class="fas fa-check"></i> {% trans "تكوين الفريق" %}
+      </button>
+      <a href="{% url 'projects:graduation_team_list' %}"
+         style="color:var(--text-muted);padding:10px 12px;text-decoration:none;">{% trans "إلغاء" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

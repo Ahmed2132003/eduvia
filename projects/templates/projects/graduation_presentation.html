@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block content %}
+<div dir="rtl" style="max-width:560px;margin:0 auto;padding:24px 16px;">
+  <h1 style="color:var(--text-h);font-size:1.4rem;margin-bottom:6px;">
+    <i class="fas fa-video" style="color:var(--violet-500);"></i>
+    {% trans "تسجيل العرض النهائي" %}
+  </h1>
+  <p style="color:var(--text-muted);margin-bottom:16px;">{{ project.title }}</p>
+
+  <form method="post" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;">
+    {% csrf_token %}
+
+    <label for="gp-pres-at" style="color:var(--text-h);display:block;margin-bottom:6px;">
+      <i class="fas fa-calendar-check"></i> {% trans "تاريخ ووقت العرض" %}
+    </label>
+    <input id="gp-pres-at" type="datetime-local" name="presentation_at" required value="{{ values.presentation_at }}"
+           style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:16px;">
+
+    <label for="gp-pres-url" style="color:var(--text-h);display:block;margin-bottom:6px;">
+      <i class="fas fa-link"></i> {% trans "رابط التسجيل" %}
+    </label>
+    <input id="gp-pres-url" type="url" name="presentation_url" required dir="ltr" value="{{ values.presentation_url }}"
+           style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:20px;">
+
+    <div style="display:flex;gap:12px;">
+      <button type="submit"
+              style="background:var(--violet-500);color:#fff;border:none;padding:10px 20px;border-radius:var(--radius-md);cursor:pointer;">
+        <i class="fas fa-check"></i> {% trans "حفظ" %}
+      </button>
+      <a href="{% url 'projects:graduation_team_detail' project_id=project.pk project_title=slug %}"
+         style="color:var(--text-muted);padding:10px 12px;text-decoration:none;">{% trans "إلغاء" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
