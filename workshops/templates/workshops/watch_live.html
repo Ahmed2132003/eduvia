@@ -587,6 +587,13 @@
 .grp video,
 .grp .video-embed-wrap,
 .grp #countdown-val { direction: ltr; }
+  /* R24b: booking card under the meta grid */
+  .grp .seat-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); padding:16px; margin:16px 0; }
+  .grp .seat-form { margin:0; display:flex; flex-direction:column; gap:8px; }
+  .grp .seat-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:10px 16px; border:1px solid var(--violet-500); border-radius:var(--radius-md); background:var(--violet-500); color:#fff; font-weight:600; cursor:pointer; }
+  .grp .seat-btn-ghost { background:transparent; color:var(--text-h); border-color:var(--border); }
+  .grp .seat-btn[disabled] { opacity:.55; cursor:not-allowed; }
+  .grp .seat-note { margin:0; font-size:.8rem; color:var(--text-muted); }
 </style>
 {% endblock %}
 
@@ -616,7 +623,7 @@
         "endDate": "{{ session.end_time|date:'c' }}",
         "eventStatus": "https://schema.org/EventScheduled",
         "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
-        "location": { "@type": "VirtualLocation", "url": "{{ session.meet_link|default:'{{ SITE_URL }}/workshops/' }}" },
+        "location": { "@type": "VirtualLocation", "url": "{% if session.meet_link %}{{ session.meet_link }}{% else %}{{ SITE_URL }}/workshops/{% endif %}" },
         "image": "{{ session.session_image.url|default:'https://i.postimg.cc/dV1MQxyK/workshops.jpg' }}",
         "organizer": { "@type": "Organization", "name": "Eduvia", "url": "{{ SITE_URL }}" },
         "performer": { "@type": "Person", "name": "{{ session.instructor.username }}" }
@@ -749,6 +756,16 @@
             <div class="meta-cell-val">{{ session.start_time|date:"d M Y" }}</div>
           </div>
           <div class="meta-cell">
+            <div class="meta-cell-icon"><i class="fas fa-chair"></i></div>
+            <div class="meta-cell-label" data-i18n="meta_seats">Seats</div>
+            <div class="meta-cell-val">{% if session.is_full %}<span data-i18n="seats_full">Full</span>{% elif session.capacity is not None %}{{ session.seats_taken }} / {{ session.capacity }} <span data-i18n="seats_left">seats</span>{% else %}<span data-i18n="seats_open">Open seats</span>{% endif %}</div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-cell-icon"><i class="fas fa-tag"></i></div>
+            <div class="meta-cell-label" data-i18n="meta_price">Price</div>
+            <div class="meta-cell-val">{% if session.is_free %}<span data-i18n="price_free">Free</span>{% else %}{{ session.price|floatformat:"-2" }} {{ session.currency }}{% endif %}</div>
+          </div>
+          <div class="meta-cell">
             <div class="meta-cell-icon"><i class="fas fa-circle" style="color:var(--rose-400);"></i></div>
             <div class="meta-cell-label" data-i18n="session_status">Session Status</div>
             <div class="meta-cell-val" id="meta-status">—</div>
@@ -769,6 +786,28 @@
     {% endif %}
 
     <!-- Meet Link Card -->
+    {# Booking control for viewers who are not the instructor #}
+    {% if session.instructor_id != user.id %}
+    <div class="seat-card">
+      {% if session.booked_by_me %}
+      <form method="post" action="{% url 'workshops:cancel_seat' session_id=session.id %}" class="seat-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="seat-btn seat-btn-ghost"><i class="fas fa-times"></i> <span data-i18n="cancel_seat">Cancel my seat</span></button>
+        <p class="seat-note" data-i18n="seat_yours">You have a seat in this session</p>
+      </form>
+      {% elif session.is_full %}
+      <button type="button" class="seat-btn seat-btn-ghost" disabled><i class="fas fa-lock"></i> <span data-i18n="seats_full">Full</span></button>
+      {% else %}
+      <form method="post" action="{% url 'workshops:book_seat' session_id=session.id %}" class="seat-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="seat-btn"><i class="fas fa-chair"></i> <span data-i18n="book_seat">Book a seat</span></button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+
     <div class="meet-card">
       <div class="meet-card-header">
         <div class="meet-card-icon"><i class="fas fa-video"></i></div>
@@ -873,6 +912,16 @@ const SESSION = {
 /* ── i18n ─────────────────────────────────────────────────────────────── */
 const I18N = {
   en: {
+    meta_seats: 'Seats',
+    meta_price: 'Price',
+    price_free: 'Free',
+    seats_left: 'seats',
+    seats_open: 'Open seats',
+    seats_full: 'Full',
+    seats_booked: 'seats booked',
+    book_seat: 'Book a seat',
+    cancel_seat: 'Cancel my seat',
+    seat_yours: 'You have a seat in this session',
     nav_home:'Home', nav_courses:'Courses', nav_chatbot:'Chatbot',
     nav_competitions:'Competitions', nav_performance:'Performance',
     nav_about:'About Us', nav_contact:'Contact Us', nav_profile:'Profile',
@@ -895,6 +944,16 @@ const I18N = {
     footer_copy:'© 2025 Eduvia. All rights reserved.',
   },
   ar: {
+    meta_seats: 'المقاعد',
+    meta_price: 'السعر',
+    price_free: 'مجاني',
+    seats_left: 'مقعد',
+    seats_open: 'مقاعد مفتوحة',
+    seats_full: 'كاملة',
+    seats_booked: 'مقعد محجوز',
+    book_seat: 'احجز مقعد',
+    cancel_seat: 'إلغاء حجزي',
+    seat_yours: 'إنت حاجز مقعد في الجلسة دي',
     nav_home:'الرئيسية', nav_courses:'الكورسات', nav_chatbot:'المساعد الذكي',
     nav_competitions:'المسابقات', nav_performance:'الأداء',
     nav_about:'من نحن', nav_contact:'تواصل معنا', nav_profile:'الملف الشخصي',

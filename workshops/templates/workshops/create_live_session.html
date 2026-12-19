@@ -484,6 +484,18 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             </div>
           </div>
 
+          <div class="field-group">
+            <label class="field-label" for="capacity"><i class="fas fa-chair"></i> <span data-i18n="capacity_label">Seats (leave empty for unlimited)</span></label>
+            <input type="number" id="capacity" name="capacity" class="field-inp" min="1" step="1">
+            <span class="field-hint" data-i18n="capacity_hint">Students book a seat; empty means no limit</span>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="price"><i class="fas fa-tag"></i> <span data-i18n="price_label">Price per seat (EGP)</span></label>
+            <input type="number" id="price" name="price" class="field-inp" min="0" step="0.01" placeholder="0">
+            <span class="field-hint" data-i18n="price_hint">Zero means the session is free</span>
+          </div>
+
         </form>
       </div>
 
@@ -513,6 +525,10 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 /* ── i18n ─────────────────────────────────────────────────────────────── */
 const I18N = {
   en: {
+    capacity_label: 'Seats (leave empty for unlimited)',
+    capacity_hint: 'Students book a seat; empty means no limit',
+    price_label: 'Price per seat (EGP)',
+    price_hint: 'Zero means the session is free',
     workshops:'Workshops', create_session:'Create Session',
     all_sessions:'All Sessions', dashboard:'Dashboard',
     live_instructor:'Live Instructor Portal',
@@ -543,6 +559,10 @@ const I18N = {
     validation_time:'End time must be after start time.',
   },
   ar: {
+    capacity_label: 'عدد المقاعد (سيبه فاضي لو مفيش حد أقصى)',
+    capacity_hint: 'الطلاب بيحجزوا مقعد؛ فاضي يعني بلا حد',
+    price_label: 'سعر المقعد (جنيه)',
+    price_hint: 'صفر يعني الجلسة مجانية',
     workshops:'الورش', create_session:'إنشاء جلسة',
     all_sessions:'كل الجلسات', dashboard:'لوحة التحكم',
     live_instructor:'بوابة المحاضر المباشر',

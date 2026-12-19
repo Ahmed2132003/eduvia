@@ -360,6 +360,21 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
   .grp .sessions-grid { grid-template-columns: 1fr; }
   .grp .create-fab { display: flex; }
 }
+  /* R24b: seat meter, price chip and booking controls */
+  .grp .seat-meter { display:flex; flex-direction:column; gap:6px; margin:12px 0; }
+  .grp .seat-meter-top { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:.8rem; color:var(--text-p); }
+  .grp .price-chip { padding:2px 10px; border-radius:999px; border:1px solid var(--violet-500); color:var(--violet-500); font-weight:600; }
+  .grp .price-chip.is-free { border-color:var(--emerald-400); color:var(--emerald-400); }
+  .grp .seat-bar { height:4px; border-radius:999px; background:var(--border); overflow:hidden; }
+  .grp .seat-bar span { display:block; height:100%; max-width:100%; background:var(--violet-500); }
+  .grp .seat-meter.is-full .price-chip { border-color:var(--rose-400); color:var(--rose-400); }
+  .grp .seat-meter.is-full .seat-bar span { background:var(--rose-400); }
+  .grp .seat-meter.is-full .seat-line { color:var(--rose-400); font-weight:600; }
+  .grp .seat-form { margin:0; display:flex; flex-direction:column; gap:6px; flex:1; }
+  .grp .seat-form .sess-btn { width:100%; justify-content:center; }
+  .grp .seat-ctl { order:2; }
+  .grp .seat-note { margin:0; font-size:.75rem; color:var(--text-muted); }
+  .grp .sess-btn[disabled] { opacity:.55; cursor:not-allowed; }
 </style>
 {% endblock %}
 
@@ -494,7 +509,42 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             <a href="{{ session.meet_link }}" target="_blank" rel="noopener">{{ session.meet_link }}</a>
           </div>
           {% endif %}
+          {% with s=session.summary %}
+          <div class="seat-meter{% if s.is_full %} is-full{% endif %}">
+            <div class="seat-meter-top">
+              <span class="price-chip{% if s.is_free %} is-free{% endif %}">{% if s.is_free %}<span data-i18n="price_free">Free</span>{% else %}{{ s.price|floatformat:"-2" }} {{ s.currency }}{% endif %}</span>
+              <span class="seat-line">{{ s.seats_taken }} <span data-i18n="seats_booked">seats booked</span></span>
+            </div>
+            {% if s.capacity is not None %}<div class="seat-bar"><span style="width:{% widthratio s.seats_taken s.capacity 100 %}%;"></span></div>{% endif %}
+          </div>
+          {% endwith %}
+          {% with s=session.summary %}
+          <div class="seat-meter{% if s.is_full %} is-full{% endif %}">
+            <div class="seat-meter-top">
+              <span class="price-chip{% if s.is_free %} is-free{% endif %}">{% if s.is_free %}<span data-i18n="price_free">Free</span>{% else %}{{ s.price|floatformat:"-2" }} {{ s.currency }}{% endif %}</span>
+              <span class="seat-line">{% if s.is_full %}<span data-i18n="seats_full">Full</span>{% elif s.capacity is not None %}{{ s.seats_taken }} / {{ s.capacity }} <span data-i18n="seats_left">seats</span>{% else %}<span data-i18n="seats_open">Open seats</span>{% endif %}</span>
+            </div>
+            {% if s.capacity is not None %}<div class="seat-bar"><span style="width:{% widthratio s.seats_taken s.capacity 100 %}%;"></span></div>{% endif %}
+          </div>
+          {% endwith %}
           <div class="session-card-actions">
+            {# Booking control comes first in the DOM; .seat-ctl order:2 puts it after Join Live #}
+            {% if session.booked_by_me %}
+            <form method="post" action="{% url 'workshops:cancel_seat' session_id=session.id %}" class="seat-form seat-ctl">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="sess-btn sess-btn-ghost"><i class="fas fa-times"></i> <span data-i18n="cancel_seat">Cancel my seat</span></button>
+              <p class="seat-note" data-i18n="seat_yours">You have a seat in this session</p>
+            </form>
+            {% elif session.summary.is_full %}
+            <button type="button" class="sess-btn sess-btn-ghost seat-ctl" disabled><i class="fas fa-lock"></i> <span data-i18n="seats_full">Full</span></button>
+            {% else %}
+            <form method="post" action="{% url 'workshops:book_seat' session_id=session.id %}" class="seat-form seat-ctl">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="sess-btn sess-btn-primary"><i class="fas fa-chair"></i> <span data-i18n="book_seat">Book a seat</span></button>
+            </form>
+            {% endif %}
             {% if not session.is_active and current_time >= session.start_time and current_time <= session.end_time %}
               <a href="{% url 'workshops:start_live' session_id=session.id slugified_title=session.title|custom_slugify|default:'no-title' %}"
                  class="sess-btn sess-btn-primary">
@@ -632,12 +682,39 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
               <span>{{ session.start_time|date:"H:i" }} — {{ session.end_time|date:"H:i" }}</span>
             </div>
           </div>
+          {# Seat meter: price chip, seats line, optional progress bar #}
+          {% with s=session.summary %}
+          <div class="seat-meter{% if s.is_full %} is-full{% endif %}">
+            <div class="seat-meter-top">
+              <span class="price-chip{% if s.is_free %} is-free{% endif %}">{% if s.is_free %}<span data-i18n="price_free">Free</span>{% else %}{{ s.price|floatformat:"-2" }} {{ s.currency }}{% endif %}</span>
+              <span class="seat-line">{% if s.is_full %}<span data-i18n="seats_full">Full</span>{% elif s.capacity is not None %}{{ s.seats_taken }} / {{ s.capacity }} <span data-i18n="seats_left">seats</span>{% else %}<span data-i18n="seats_open">Open seats</span>{% endif %}</span>
+            </div>
+            {% if s.capacity is not None %}<div class="seat-bar"><span style="width:{% widthratio s.seats_taken s.capacity 100 %}%;"></span></div>{% endif %}
+          </div>
+          {% endwith %}
           <div class="session-card-actions">
             <button class="sess-btn sess-btn-ghost" onclick="notifyWhenLive(this)" style="flex:1;"
                     data-session="{{ session.id }}">
               <i class="fas fa-bell"></i>
               <span data-i18n="notify_me">Notify Me</span>
             </button>
+            {% if session.booked_by_me %}
+            <form method="post" action="{% url 'workshops:cancel_seat' session_id=session.id %}" class="seat-form seat-ctl">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="sess-btn sess-btn-ghost"><i class="fas fa-times"></i> <span data-i18n="cancel_seat">Cancel my seat</span></button>
+              <p class="seat-note" data-i18n="seat_yours">You have a seat in this session</p>
+            </form>
+            {% elif session.summary.is_full %}
+            <button type="button" class="sess-btn sess-btn-ghost seat-ctl" disabled><i class="fas fa-lock"></i> <span data-i18n="seats_full">Full</span></button>
+            {% else %}
+            <form method="post" action="{% url 'workshops:book_seat' session_id=session.id %}" class="seat-form seat-ctl">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="sess-btn sess-btn-primary"><i class="fas fa-chair"></i> <span data-i18n="book_seat">Book a seat</span></button>
+            </form>
+            {% endif %}
+
           </div>
         </div>
       </article>
@@ -682,6 +759,14 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 /* ── i18n ─────────────────────────────────────────────────────────────── */
 const I18N = {
   en: {
+    price_free: 'Free',
+    seats_left: 'seats',
+    seats_open: 'Open seats',
+    seats_full: 'Full',
+    seats_booked: 'seats booked',
+    book_seat: 'Book a seat',
+    cancel_seat: 'Cancel my seat',
+    seat_yours: 'You have a seat in this session',
     page_title_short:'Live Workshops', create_btn:'Create Session', dashboard:'Dashboard',
     hero_badge:'Live Sessions', hero_title_1:'Live Coding &', hero_title_2:'AI Workshops',
     hero_sub:'Join interactive live sessions. Learn AI, cybersecurity, web development, and more from expert instructors in real time.',
@@ -702,6 +787,14 @@ const I18N = {
     nav_coins:'Coins:',
   },
   ar: {
+    price_free: 'مجاني',
+    seats_left: 'مقعد',
+    seats_open: 'مقاعد مفتوحة',
+    seats_full: 'كاملة',
+    seats_booked: 'مقعد محجوز',
+    book_seat: 'احجز مقعد',
+    cancel_seat: 'إلغاء حجزي',
+    seat_yours: 'إنت حاجز مقعد في الجلسة دي',
     page_title_short:'الورش المباشرة', create_btn:'إنشاء جلسة', dashboard:'لوحة التحكم',
     hero_badge:'الجلسات المباشرة', hero_title_1:'برمجة مباشرة و', hero_title_2:'ورش الذكاء الاصطناعي',
     hero_sub:'انضم إلى جلسات تعليمية تفاعلية مباشرة. تعلم الذكاء الاصطناعي والأمن السيبراني وتطوير الويب وأكثر.',

@@ -315,14 +315,22 @@ def live_session_list(request):
     if _is_instructor(request.user):
         user_sessions = LiveSession.objects.filter(instructor=request.user)
 
+    # كل جلسة على الصفحة بتاخد الـ summary بتاعها ولو الطالب حاجز فيها مقعد،
+    # عشان التمبلت يقراهم على طول من غير فلتر lookup على dict.
+    my_seats = _my_seats(request.user, active_sessions, upcoming_sessions, user_sessions)
+    summaries = _summaries(active_sessions, upcoming_sessions, user_sessions)
+    for session in _page_sessions(active_sessions, upcoming_sessions, user_sessions):
+        session.summary = summaries.get(session.id) or summarize(session)
+        session.booked_by_me = session.id in my_seats
+
     return render(request, 'workshops/live_session_list.html', {
         'active_sessions': active_sessions,
         'upcoming_sessions': upcoming_sessions,
         'user_sessions': user_sessions,
         'current_time': current_time,
         'is_instructor': _is_instructor(request.user),
-        'my_seats': _my_seats(request.user, active_sessions, upcoming_sessions, user_sessions),
-        'summaries': _summaries(active_sessions, upcoming_sessions, user_sessions),
+        'my_seats': my_seats,
+        'summaries': summaries,
     })
 
 
