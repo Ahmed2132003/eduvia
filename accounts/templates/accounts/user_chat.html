@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block title %}Chat with {{ other_user.username }} - Eduvia{% endblock %}
 
@@ -157,19 +157,19 @@ const translations = {
         "footer-text": "© 2025 Eduvia. All rights reserved."
     },
     ar: {
-        "theme-toggle": "تبديل المظهر", "chat-attach": "إرفاق ملف", "messages-back": "رسائلي",
-        "chat-title":    "الدردشة مع {{ other_user.username|escapejs }} - إدوفيا",
-        "chat-empty":    "لا توجد رسائل بعد. ابدأ المحادثة!",
-        "chat-send":     "إرسال",
-        "chat-status":   "متصل",
-        "chat-badge":    "إدوفيا",
-        "chat-download": "تحميل الملف",
-        "nav-home": "الرئيسية", "nav-courses": "الدورات", "nav-chatbot": "الدردشة الآلية",
-        "nav-competitions": "المسابقات", "nav-performance": "الأداء",
-        "nav-about": "معلومات عنا", "nav-contact": "تواصل معنا",
-        "nav-dashboard": "لوحة التحكم", "nav-profile": "الملف الشخصي",
-        "nav-logout": "تسجيل الخروج", "nav-coins": "النقاط:", "nav-login": "تسجيل الدخول",
-        "footer-text": "© 2025 إدوفيا. جميع الحقوق محفوظة."
+        "theme-toggle": "{% filter escapejs %}{% trans 'Toggle theme' %}{% endfilter %}", "chat-attach": "{% filter escapejs %}{% trans 'Attach a file' %}{% endfilter %}", "messages-back": "{% filter escapejs %}{% trans 'My messages' %}{% endfilter %}",
+        "chat-title":    "{% blocktranslate with username=other_user.username|escapejs %}Chat with {{ username }} - Eduvia{% endblocktranslate %}",
+        "chat-empty":    "{% filter escapejs %}{% trans 'No messages yet. Start the conversation!' %}{% endfilter %}",
+        "chat-send":     "{% filter escapejs %}{% trans 'Send' %}{% endfilter %}",
+        "chat-status":   "{% filter escapejs %}{% trans 'Online' %}{% endfilter %}",
+        "chat-badge":    "{% filter escapejs %}{% trans 'Eduvia' %}{% endfilter %}",
+        "chat-download": "{% filter escapejs %}{% trans 'Download file' %}{% endfilter %}",
+        "nav-home": "{% filter escapejs %}{% trans 'Home' %}{% endfilter %}", "nav-courses": "{% filter escapejs %}{% trans 'Courses' %}{% endfilter %}", "nav-chatbot": "{% filter escapejs %}{% trans 'Chatbot' %}{% endfilter %}",
+        "nav-competitions": "{% filter escapejs %}{% trans 'Competitions' %}{% endfilter %}", "nav-performance": "{% filter escapejs %}{% trans 'Performance' %}{% endfilter %}",
+        "nav-about": "{% filter escapejs %}{% trans 'About us' %}{% endfilter %}", "nav-contact": "{% filter escapejs %}{% trans 'Contact us' %}{% endfilter %}",
+        "nav-dashboard": "{% filter escapejs %}{% trans 'Dashboard' %}{% endfilter %}", "nav-profile": "{% filter escapejs %}{% trans 'Profile' %}{% endfilter %}",
+        "nav-logout": "{% filter escapejs %}{% trans 'Log out' %}{% endfilter %}", "nav-coins": "{% filter escapejs %}{% trans 'Points:' %}{% endfilter %}", "nav-login": "{% filter escapejs %}{% trans 'Log in' %}{% endfilter %}",
+        "footer-text": "{% filter escapejs %}{% trans '© 2025 Eduvia. All rights reserved.' %}{% endfilter %}"
     }
 };
 
@@ -225,7 +225,7 @@ function initTextareaResize() {
     if (!textarea) return;
     textarea.classList.add('chat-textarea');
     textarea.setAttribute('placeholder', pageLang === 'ar'
-        ? 'اكتب رسالتك...' : 'Type a message...');
+        ? '{% filter escapejs %}{% trans "Type a message..." %}{% endfilter %}' : 'Type a message...');
     textarea.addEventListener('input', function() {
         this.style.height = 'auto';
         this.style.height = Math.min(this.scrollHeight, 140) + 'px';
