@@ -42,34 +42,7 @@
         </div>
     </main>
 
-<footer class="shared-site-footer">
-  <div class="footer-inner">
-    <div class="footer-logo">Eduvia</div>
-    <div class="footer-links">
-      <a href="/" data-i18n="nav_home">Home</a>
-      <a href="/courses/" data-i18n="nav_courses">Courses</a>
-      <a href="/about/" data-i18n="nav_about">About Us</a>
-      <a href="/contact_us/" data-i18n="nav_contact">Contact Us</a>
-    </div>
-    <div class="footer-socials">
-      <a href="https://www.facebook.com/share/18iRSctdxN/" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-facebook-f"></i></a>
-      <a href="https://www.instagram.com/eduv.ia/" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-instagram"></i></a>
-      <a href="https://wa.me/201029102507" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-whatsapp"></i></a>
-      <a href="https://x.com/Eduvia7" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-x-twitter"></i></a>
-      <a href="https://www.linkedin.com/in/eduvia-creativitycode-964ba7366/" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-linkedin-in"></i></a>
-      <a href="https://www.youtube.com/@Eduvia-ai-creativitycode" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-youtube"></i></a>
-      <a href="https://www.tiktok.com/@eduvia7" target="_blank" rel="noopener" class="social-btn"><i class="fab fa-tiktok"></i></a>
-    </div>
-    <div class="footer-divider"></div>
-    <p class="footer-copy">
-      <span data-i18n="footer_copy">This platform was produced by</span>
-      <strong> Creativity Code </strong>
-      <span data-i18n="footer_and">and Engineer</span>
-      <strong> Ahmed Ibrahim</strong>
-      &nbsp;·&nbsp; © 2025 Eduvia
-    </p>
-  </div>
-</footer>
+    {% block footer %}{% include "partials/_footer.html" with variant="compact" %}{% endblock %}
 
     {% block extra_js %}{% endblock %}
     {% if PWA_ENABLED %}<script src="{% static 'js/pwa.js' %}" defer></script>{% endif %}
