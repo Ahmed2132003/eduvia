@@ -61,6 +61,11 @@ class Task(models.Model):
     description = models.TextField()
     issue_url = models.URLField(blank=True, null=True)  # Link to GitHub issue
     priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default='medium')
+    difficulty = models.CharField(
+        max_length=10,
+        choices=[('easy', 'Easy'), ('medium', 'Medium'), ('hard', 'Hard')],
+        default='medium',
+    )
     assigned_to = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         related_name='assigned_tasks',
@@ -73,6 +78,10 @@ class Task(models.Model):
     due_date = models.DateTimeField(blank=True, null=True)
     completed = models.BooleanField(default=False)
     completed_at = models.DateTimeField(blank=True, null=True)
+
+    @property
+    def difficulty_xp_multiplier(self):
+        return {'easy': 1, 'medium': 2, 'hard': 3}.get(self.difficulty, 2)
 
     def __str__(self):
         return f"{self.title} ({self.project.title})"
@@ -99,9 +108,22 @@ class TaskSubmission(models.Model):
     description = models.TextField(blank=True)
     submitted_at = models.DateTimeField(auto_now_add=True)
     approved = models.BooleanField(default=False)
+    status = models.CharField(
+        max_length=20,
+        choices=[
+            ('submitted', 'Submitted'),
+            ('accepted', 'Accepted'),
+            ('changes_requested', 'Changes requested'),
+        ],
+        default='submitted',
+    )
     feedback = models.TextField(blank=True, null=True)
     approved_at = models.DateTimeField(blank=True, null=True)
     is_distinguished = models.BooleanField(default=False)  # حقل التميز
+
+    @property
+    def is_open(self):
+        return self.status == 'submitted'
 
     def __str__(self):
         return f"Submission by {self.student.username} for {self.task.title}"

@@ -472,6 +472,11 @@
     <a href="#projects-grid" class="btn-ghost">
       <i class="fas fa-search"></i> Browse Projects
     </a>
+    {% if user.is_authenticated %}
+    <a href="{% url 'projects:contribution_centre' %}" class="btn-ghost">
+      <i class="fas fa-list-check"></i> Contribution Centre
+    </a>
+    {% endif %}
   </div>
 </section>
 

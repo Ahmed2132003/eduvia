@@ -16,6 +16,13 @@ from django.utils.timezone import now
 import re
 
 from core.access import can_access, access_denied_message, ACCESS_DENIED_MESSAGE
+from django.db import transaction
+from django.db.models import F
+
+from accounts.models import Profile
+from gamification.models import XPEvent
+from gamification.services import award_xp
+
 from courses.models import UserProfile
 from courses.views import instructor_required
 
@@ -90,6 +97,67 @@ def projects_view(request):
 # ---------------------------------------------------------------------------
 # Project Details
 # ---------------------------------------------------------------------------
+
+DIFFICULTY_VALUES = ('easy', 'medium', 'hard')
+
+
+@login_required
+def contribution_centre(request):
+    if not can_access(request.user, 'projects'):
+        return _access_denied(request)
+
+    profile = getattr(request.user, 'courses_profile', None)
+    is_student = profile is not None and profile.role == 'student'
+
+    if request.method == 'POST':
+        task_id = request.POST.get('task_id', '')
+        task = (Task.objects.select_related('project').filter(pk=task_id).first()
+                if task_id.isdigit() else None)
+        if task is None:
+            messages.error(request, 'المهمة دي مش موجودة.')
+        elif not is_student:
+            messages.error(request, 'الطلبة بس هما اللي يقدروا ياخدوا مهام.')
+        elif task.completed or task.project.status not in ('open', 'in_progress'):
+            messages.error(request, 'المهمة دي مش متاحة دلوقتي.')
+        elif task.assigned_to.filter(pk=request.user.pk).exists():
+            messages.info(request, 'إنت واخد المهمة دي خلاص.')
+        else:
+            task.assigned_to.add(request.user)
+            messages.success(request, 'تمام، المهمة بقت بتاعتك. ابدأ شغل وسلّم الحل لما تخلص.')
+        return redirect('projects:contribution_centre')
+
+    difficulty = request.GET.get('difficulty', '')
+    tasks = (
+        Task.objects.filter(project__status__in=['open', 'in_progress'], completed=False)
+        .select_related('project').order_by('-created_at')
+    )
+    if difficulty in DIFFICULTY_VALUES:
+        tasks = tasks.filter(difficulty=difficulty)
+    else:
+        difficulty = ''
+    tasks = list(tasks)
+
+    task_ids = [t.id for t in tasks]
+    assigned_ids = set(
+        Task.assigned_to.through.objects.filter(user_id=request.user.pk, task_id__in=task_ids)
+        .values_list('task_id', flat=True)
+    )
+    open_submission_ids = set(
+        TaskSubmission.objects.filter(
+            student=request.user, status='submitted', task_id__in=task_ids)
+        .values_list('task_id', flat=True)
+    )
+    for task in tasks:
+        task.is_assigned = task.id in assigned_ids
+        task.has_open_submission = task.id in open_submission_ids
+        task.slug_title = _slugify(task.title)
+
+    return render(request, 'projects/contribution_centre.html', {
+        'tasks': tasks,
+        'difficulty': difficulty,
+        'is_student': is_student,
+    })
+
 
 @login_required
 def project_details(request, project_id, project_title):
@@ -243,11 +311,16 @@ def submit_task(request, task_id, task_title):
                         project_title=_slugify(task.project.title))
 
     if request.method == 'POST':
-        form = TaskSubmissionForm(request.POST)
+        existing = TaskSubmission.objects.filter(
+            task=task, student=request.user, status='changes_requested').first()
+        form = TaskSubmissionForm(request.POST, instance=existing)
         if form.is_valid():
             submission = form.save(commit=False)
             submission.task = task
             submission.student = request.user
+            submission.status = 'submitted'
+            submission.approved = False
+            submission.approved_at = None
             submission.save()
             messages.success(request, 'تم تقديم الحل بنجاح!')
             return redirect('projects:project_details',
@@ -268,6 +341,36 @@ def submit_task(request, task_id, task_title):
 
 @login_required
 @instructor_required
+def request_changes(request, submission_id):
+    submission = get_object_or_404(
+        TaskSubmission.objects.select_related('task__project', 'student'), pk=submission_id)
+    task = submission.task
+    project = task.project
+    if not can_access(request.user, 'projects'):
+        return _access_denied(request)
+    if project.instructor != request.user:
+        messages.error(request, 'مش مسموح لك تراجع الحلول دي.')
+        return redirect('projects:project_details',
+                        project_id=project.id, project_title=_slugify(project.title))
+
+    if request.method == 'POST':
+        feedback = (request.POST.get('feedback') or '').strip()
+        if not feedback:
+            messages.error(request, 'اكتب ملاحظاتك للطالب الأول.')
+            return render(request, 'projects/request_changes.html', {'submission': submission})
+        submission.status = 'changes_requested'
+        submission.approved = False
+        submission.feedback = feedback
+        submission.save(update_fields=['status', 'approved', 'feedback'])
+        messages.success(request, 'اتبعتت ملاحظاتك للطالب وطلبنا منه تعديل الحل.')
+        return redirect('projects:task_submissions',
+                        task_id=task.id, task_title=_slugify(task.title))
+
+    return render(request, 'projects/request_changes.html', {'submission': submission})
+
+
+@login_required
+@instructor_required
 def approve_submission(request, submission_id):
     """الموافقة على تقديم - يتطلب كورسًا نشطًا."""
     if not can_access(request.user, 'projects'):
@@ -283,13 +386,24 @@ def approve_submission(request, submission_id):
                         project_title=_slugify(project.title))
 
     if request.method == 'POST':
+        was_approved = submission.approved
         submission.approved = True
         submission.feedback = request.POST.get('feedback', '')
         submission.approved_at = now()
+        submission.status = 'accepted'
         submission.save()
         submission.task.completed = True
         submission.task.completed_at = now()
         submission.task.save()
+        if not was_approved:
+            with transaction.atomic():
+                if submission.task.xp_reward > 0:
+                    award_xp(submission.student, submission.task.xp_reward,
+                             XPEvent.Reason.ASSIGNMENT,
+                             source_key=f'task:{submission.task_id}')
+                if submission.task.coins_reward > 0:
+                    Profile.objects.filter(user=submission.student).update(
+                        coins=F('coins') + submission.task.coins_reward)
         messages.success(request, 'تمت الموافقة على التقديم!')
         return redirect('projects:project_details',
                         project_id=project.id,

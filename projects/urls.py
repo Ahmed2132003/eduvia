@@ -20,6 +20,10 @@ urlpatterns = [
     path('task/<int:task_id>/<str:task_title>/submit/', views.submit_task, name='submit_task'),
     # الموافقة على حل
     path('submission/<int:submission_id>/approve/', views.approve_submission, name='approve_submission'),
+    # مركز المساهمات
+    path('tasks/', views.contribution_centre, name='contribution_centre'),
+    # طلب تعديل الحل
+    path('submission/<int:submission_id>/request-changes/', views.request_changes, name='request_changes'),
     # إضافة تعليق على المشروع
     path('project/<int:project_id>/<str:project_title>/comment/', views.add_project_comment, name='add_project_comment'),
     # عرض الحلول المقدمة

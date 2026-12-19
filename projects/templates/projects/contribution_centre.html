@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Contribution centre" %}{% endblock %}
+
+{% block content %}
+<style>
+  .cc-page { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+  .cc-head h1 { color: var(--text-h); margin: 0 0 6px; }
+  .cc-head p { color: var(--text-muted); margin: 0 0 18px; }
+  .cc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .cc-chip { padding: 6px 16px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-muted); text-decoration: none; }
+  .cc-chip.is-active { border-color: var(--violet-500); color: var(--violet-500); font-weight: 600; }
+  .cc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .cc-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .cc-card h3 { color: var(--text-h); margin: 0; font-size: 1.05rem; }
+  .cc-project { color: var(--text-muted); font-size: .85rem; }
+  .cc-badge { display: inline-block; align-self: flex-start; padding: 2px 12px; border-radius: 999px; border: 1px solid currentColor; font-size: .8rem; font-weight: 600; }
+  .cc-badge.easy { color: var(--emerald-500); }
+  .cc-badge.medium { color: #fbbf24; }
+  .cc-badge.hard { color: var(--rose-500); }
+  .cc-rewards { display: flex; gap: 16px; color: var(--text-muted); }
+  .cc-rewards i.xp { color: var(--violet-500); }
+  .cc-rewards i.coin { color: #fbbf24; }
+  .cc-actions { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+  .cc-btn { width: 100%; padding: 8px 14px; border-radius: var(--radius-md); border: 1px solid var(--violet-500); background: var(--violet-500); color: #fff; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; display: inline-block; }
+  .cc-btn.ghost { background: transparent; color: var(--violet-500); }
+  .cc-note { color: var(--text-muted); font-size: .85rem; margin: 0; }
+  .cc-empty { text-align: center; color: var(--text-muted); padding: 40px 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); }
+</style>
+
+<div class="cc-page">
+  <div class="cc-head">
+    <h1><i class="fas fa-list-check"></i> {% trans "Contribution centre" %}</h1>
+    <p>{% trans "Pick a task, claim it, submit your solution and earn XP and coins when it is accepted." %}</p>
+  </div>
+
+  <div class="cc-chips">
+    <a class="cc-chip{% if not difficulty %} is-active{% endif %}" href="{% url 'projects:contribution_centre' %}">{% trans "All tasks" %}</a>
+    <a class="cc-chip{% if difficulty == 'easy' %} is-active{% endif %}" href="?difficulty=easy">{% trans "Easy" %}</a>
+    <a class="cc-chip{% if difficulty == 'medium' %} is-active{% endif %}" href="?difficulty=medium">{% trans "Medium" %}</a>
+    <a class="cc-chip{% if difficulty == 'hard' %} is-active{% endif %}" href="?difficulty=hard">{% trans "Hard" %}</a>
+  </div>
+
+  {% if tasks %}
+  <div class="cc-grid">
+    {% for task in tasks %}
+    <article class="cc-card">
+      <h3>{{ task.title }}</h3>
+      <div class="cc-project"><i class="fas fa-folder-open"></i> {{ task.project.title }}</div>
+      <span class="cc-badge {{ task.difficulty }}">
+        {% if task.difficulty == 'easy' %}{% trans "Easy" %}{% elif task.difficulty == 'hard' %}{% trans "Hard" %}{% else %}{% trans "Medium" %}{% endif %}
+      </span>
+      <div class="cc-rewards">
+        <span><i class="fas fa-bolt xp"></i> <bdi dir="ltr">{{ task.xp_reward }}</bdi> {% trans "XP" %}</span>
+        <span><i class="fas fa-coins coin"></i> <bdi dir="ltr">{{ task.coins_reward }}</bdi> {% trans "coins" %}</span>
+      </div>
+      <div class="cc-actions">
+        {% if task.is_assigned %}
+          <p class="cc-note"><i class="fas fa-circle-check"></i> {% trans "You already claimed this task." %}</p>
+          {% if task.has_open_submission %}
+            <p class="cc-note"><i class="fas fa-hourglass-half"></i> {% trans "Your solution is waiting for review." %}</p>
+          {% else %}
+            <a class="cc-btn ghost" href="{% url 'projects:submit_task' task_id=task.id task_title=task.slug_title %}"><i class="fas fa-upload"></i> {% trans "Submit solution" %}</a>
+          {% endif %}
+        {% elif is_student %}
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="task_id" value="{{ task.id }}">
+            <button type="submit" class="cc-btn"><i class="fas fa-hand"></i> {% trans "Claim this task" %}</button>
+          </form>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="cc-empty">{% trans "There are no open tasks right now." %}</div>
+  {% endif %}
+</div>
+{% endblock %}

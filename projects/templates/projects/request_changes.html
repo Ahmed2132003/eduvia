@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Request changes" %}{% endblock %}
+
+{% block content %}
+<style>
+  .rc-page { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+  .rc-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px; margin-bottom: 16px; }
+  .rc-card h1 { color: var(--text-h); margin: 0 0 12px; font-size: 1.3rem; }
+  .rc-row { color: var(--text-muted); margin: 6px 0; }
+  .rc-row strong { color: var(--text-h); }
+  .rc-area { width: 100%; min-height: 140px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); color: var(--text-h); font-family: inherit; }
+  .rc-btn { margin-top: 12px; padding: 8px 18px; border-radius: var(--radius-md); border: 1px solid var(--violet-500); background: var(--violet-500); color: #fff; font-weight: 600; cursor: pointer; }
+  .rc-back { display: inline-block; margin-top: 12px; color: var(--violet-500); text-decoration: none; }
+</style>
+<div class="rc-page">
+  <div class="rc-card">
+    <h1><i class="fas fa-rotate-left"></i> {% trans "Request changes" %}</h1>
+    <p class="rc-row"><strong>{% trans "Student" %}:</strong> {{ submission.student.username }}</p>
+    <p class="rc-row"><strong>{% trans "Task" %}:</strong> {{ submission.task.title }}</p>
+    <p class="rc-row"><strong>{% trans "Submitted" %}:</strong> {{ submission.submitted_at|date:"j F Y" }} <bdi dir="ltr">{{ submission.submitted_at|time:"g:i A" }}</bdi></p>
+    {% if submission.description %}
+    <p class="rc-row">{{ submission.description }}</p>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <label for="feedback" class="rc-row"><strong>{% trans "What should the student change?" %}</strong></label>
+      <textarea id="feedback" name="feedback" class="rc-area" required>{{ submission.feedback|default:'' }}</textarea>
+      <button type="submit" class="rc-btn"><i class="fas fa-paper-plane"></i> {% trans "Send feedback" %}</button>
+    </form>
+    <a class="rc-back" href="{% url 'projects:task_submissions' submission.task.id submission.task.title|slugify %}"><i class="fas fa-arrow-right"></i> {% trans "Back to submissions" %}</a>
+  </div>
+</div>
+{% endblock %}

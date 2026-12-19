@@ -646,6 +646,11 @@
             </div>
           </div>
           <div class="sub-badges">
+            <span class="badge sub-status-{{ submission.status }}">
+              {% if submission.status == 'accepted' %}<i class="fas fa-circle-check"></i> {% trans "Accepted" %}
+              {% elif submission.status == 'changes_requested' %}<i class="fas fa-rotate-left"></i> {% trans "Changes requested" %}
+              {% else %}<i class="fas fa-hourglass-half"></i> {% trans "Waiting for review" %}{% endif %}
+            </span>
             {% if submission.is_distinguished %}
             <span class="badge badge-distinguished">
               <i class="fas fa-star"></i>
@@ -684,6 +689,13 @@
           {% endif %}
 
           <!-- Distinguish -->
+          {% if user == project.instructor and submission.status != 'accepted' %}
+          <a href="{% url 'projects:request_changes' submission.id %}" class="sub-link-btn violet">
+            <i class="fas fa-rotate-left"></i>
+            {% trans "Request changes" %}
+          </a>
+          {% endif %}
+
           {% if user == project.instructor and not submission.is_distinguished %}
           <form method="post" action="{% url 'projects:distinguish_submission' submission.id %}" class="distinguish-form">
             {% csrf_token %}
