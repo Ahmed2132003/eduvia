@@ -174,6 +174,14 @@ def edit_competition(request, competition_id, competition_title):
             competition_title=cleaned_title
         )
 
+    if competition.instructor != request.user:
+        messages.error(request, "You can only edit competitions that you created.")
+        return redirect(
+            'competitions:competition_detail',
+            competition_id=competition_id,
+            competition_title=cleaned_title
+        )
+
     if request.method == 'POST':
         form = CompetitionForm(request.POST, instance=competition)
         if form.is_valid():
