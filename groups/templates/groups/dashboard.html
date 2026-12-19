@@ -271,7 +271,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     <div class="schedule-widget">
         <div class="section-header" style="margin-bottom: 12px;">
             <div class="section-title">
-                <i class="fas fa-calendar-days"></i> الجدول القادم
+                <i class="fas fa-calendar-days"></i> {% trans "Upcoming schedule" %}
             </div>
         </div>
         {% for item in upcoming_schedule_items %}
@@ -285,11 +285,11 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             </div>
             {% if item.kind == 'lesson' %}
             <a href="{% url 'groups:watch_group_lesson' lesson_id=item.obj.id %}" class="sc-btn">
-                <i class="fas fa-eye"></i> معاينة
+                <i class="fas fa-eye"></i> {% trans "Preview" %}
             </a>
             {% else %}
             <a href="{% url 'groups:group_detail' item.group.id %}" class="sc-btn">
-                <i class="fas fa-arrow-left"></i> الجروب
+                <i class="fas fa-arrow-left"></i> {% trans "Group" %}
             </a>
             {% endif %}
         </div>
@@ -332,16 +332,16 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 
                 {% if subscription %}
                     {% if subscription.status == 'active' %}
-                        <span class="status-badge status-active"><i class="fas fa-circle-check"></i> نشط</span>
+                        <span class="status-badge status-active"><i class="fas fa-circle-check"></i> {% trans "Active" %}</span>
                     {% elif subscription.status == 'pending_payment' %}
-                        <span class="status-badge status-pending"><i class="fas fa-hourglass-half"></i> قيد المراجعة</span>
+                        <span class="status-badge status-pending"><i class="fas fa-hourglass-half"></i> {% trans "Under review" %}</span>
                     {% elif subscription.status == 'expired' %}
-                        <span class="status-badge status-expired"><i class="fas fa-circle-xmark"></i> منتهي</span>
+                        <span class="status-badge status-expired"><i class="fas fa-circle-xmark"></i> {% trans "Expired" %}</span>
                     {% elif subscription.status == 'rejected' %}
-                        <span class="status-badge status-rejected"><i class="fas fa-ban"></i> مرفوض</span>
+                        <span class="status-badge status-rejected"><i class="fas fa-ban"></i> {% trans "Rejected" %}</span>
                     {% endif %}
                 {% else %}
-                    <span class="status-badge status-none"><i class="fas fa-minus"></i> لا يوجد اشتراك</span>
+                    <span class="status-badge status-none"><i class="fas fa-minus"></i> {% trans "No subscription" %}</span>
                 {% endif %}
             </div>
 
@@ -351,14 +351,14 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                     <div class="capacity-bar-track">
                         <div class="capacity-bar-fill" style="width: {% widthratio row.current_students_count row.max_students 100 %}%;"></div>
                     </div>
-                    <div class="capacity-text">{{ row.current_students_count }} / {{ row.max_students }} طالب</div>
+                    <div class="capacity-text">{% blocktranslate with current=row.current_students_count capacity=row.max_students %}{{ current }} / {{ capacity }} students{% endblocktranslate %}</div>
                     {% else %}
-                    <div class="capacity-text">لا توجد باقة مفعّلة</div>
+                    <div class="capacity-text">{% trans "No active plan" %}</div>
                     {% endif %}
                 </div>
                 {% if subscription and subscription.status == 'active' %}
                 <a href="{% url 'groups:upgrade_group' group.id %}" class="action-btn action-btn-outline">
-                    <i class="fas fa-arrow-up-right-dots"></i> ترقية السعة
+                    <i class="fas fa-arrow-up-right-dots"></i> {% trans "Upgrade capacity" %}
                 </a>
                 {% endif %}
             </div>
@@ -372,10 +372,10 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     <!-- Empty State -->
     <div class="empty-state">
         <div class="empty-state-icon"><i class="fas fa-users"></i></div>
-        <h3>مفيش جروبات لسه</h3>
-        <p>لسه معملتش أي جروب. ابدأ بإنشاء أول جروب ليك دلوقتي!</p>
+        <h3>{% trans "No groups yet" %}</h3>
+        <p>{% trans "You haven't created any groups yet. Start by creating your first group now!" %}</p>
         <a href="{% url 'groups:create_group' %}" class="action-btn action-btn-curriculum" style="width:auto;display:inline-flex;padding:12px 28px;">
-            <i class="fas fa-plus"></i> إنشاء أول جروب
+            <i class="fas fa-plus"></i> {% trans "Create your first group" %}
         </a>
     </div>
     {% endif %}
