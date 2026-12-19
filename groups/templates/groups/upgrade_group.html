@@ -177,8 +177,8 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <!-- ═══ HERO ══════════════════════════════════════════════════════ -->
 <section class="hero">
     <div class="hero-eyebrow"><i class="fas fa-arrow-up-right-dots"></i> Upgrade Capacity</div>
-    <h1>ترقية سعة الجروب</h1>
-    <p>كبّر سعة جروبك عشان تقدر تستقبل طلاب أكتر</p>
+    <h1>{% trans "Upgrade Group Capacity" %}</h1>
+    <p>{% trans "Increase your group's capacity so you can take in more students" %}</p>
 </section>
 
 <!-- ═══ FORM ══════════════════════════════════════════════════════ -->
@@ -198,16 +198,16 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 
         <div class="summary-card">
             <div class="summary-info">
-                <span class="summary-label">الجروب</span>
+                <span class="summary-label">{% trans "Group" %}</span>
                 <span class="summary-value">{{ group.name|default:group.category }}</span>
             </div>
             <div class="summary-info">
-                <span class="summary-label">الباقة الحالية</span>
-                <span class="summary-value">{{ current_plan.max_students }} طالب - {{ current_plan.monthly_price }} جنيه/شهر</span>
+                <span class="summary-label">{% trans "Current plan" %}</span>
+                <span class="summary-value">{% blocktranslate with max_students=current_plan.max_students monthly_price=current_plan.monthly_price %}{{ max_students }} students - {{ monthly_price }} EGP/month{% endblocktranslate %}</span>
             </div>
             {% if active_subscription and active_subscription.end_date %}
             <div class="summary-info">
-                <span class="summary-label">تاريخ انتهاء الاشتراك الحالي</span>
+                <span class="summary-label">{% trans "Current subscription end date" %}</span>
                 <span class="summary-value">{{ active_subscription.end_date|date:"Y-m-d" }}</span>
             </div>
             {% endif %}
@@ -218,7 +218,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             {% csrf_token %}
 
             <div class="form-group">
-                <label class="form-label"><i class="fas fa-layer-group"></i> الباقة الجديدة</label>
+                <label class="form-label"><i class="fas fa-layer-group"></i> {% trans "New plan" %}</label>
                 <div class="plans-grid">
                     {% for plan in higher_plans %}
                     <label class="plan-option">
@@ -227,7 +227,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                                {% if forloop.first %}checked{% endif %}>
                         <div class="plan-card">
                             <div class="plan-seats">{{ plan.max_students }}</div>
-                            <div class="plan-price">{{ plan.monthly_price }} جنيه/شهر</div>
+                            <div class="plan-price">{% blocktranslate with monthly_price=plan.monthly_price %}{{ monthly_price }} EGP/month{% endblocktranslate %}</div>
                         </div>
                     </label>
                     {% endfor %}
@@ -235,47 +235,47 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             </div>
 
             <div class="form-group">
-                <label class="form-label"><i class="fas fa-rotate"></i> طريقة الترقية</label>
+                <label class="form-label"><i class="fas fa-rotate"></i> {% trans "Upgrade method" %}</label>
                 <div class="mode-grid">
                     <label class="mode-option">
                         <input type="radio" name="upgrade_mode" value="keep_end_date" checked>
                         <div class="mode-card">
-                            <div class="mode-title"><i class="fas fa-calendar-check"></i> نفس تاريخ الانتهاء</div>
-                            <div class="mode-desc">بتدفع بس فرق السعر عن الأيام المتبقية في اشتراكك الحالي.</div>
+                            <div class="mode-title"><i class="fas fa-calendar-check"></i> {% trans "Same end date" %}</div>
+                            <div class="mode-desc">{% trans "You only pay the price difference for the remaining days of your current subscription." %}</div>
                         </div>
                     </label>
                     <label class="mode-option">
                         <input type="radio" name="upgrade_mode" value="reset_cycle">
                         <div class="mode-card">
-                            <div class="mode-title"><i class="fas fa-rotate-right"></i> تصفير الدورة</div>
-                            <div class="mode-desc">بتدفع سعر الباقة الجديدة كامل، ويبدأ شهر اشتراك جديد من دلوقتي.</div>
+                            <div class="mode-title"><i class="fas fa-rotate-right"></i> {% trans "Reset the cycle" %}</div>
+                            <div class="mode-desc">{% trans "You pay the full price of the new plan, and a new subscription month starts from now." %}</div>
                         </div>
                     </label>
                 </div>
             </div>
 
             <div class="price-preview">
-                <span class="price-preview-label">الفرق التقريبي المطلوب دفعه</span>
+                <span class="price-preview-label">{% trans "Approximate difference to pay" %}</span>
                 <span class="price-preview-value" id="price-preview-value">—</span>
             </div>
             <p class="helper-text" id="price-preview-note">
-                الرقم النهائي بيتحسب بدقة على السيرفر لحظة الإرسال.
+                {% trans "The final amount is calculated precisely on the server at the moment of submission." %}
             </p>
 
             <button type="submit" class="submit-btn">
-                <i class="fas fa-check"></i> تأكيد الترقية
+                <i class="fas fa-check"></i> {% trans "Confirm upgrade" %}
             </button>
-            <p class="helper-text">بعد التأكيد هتحتاج ترفع إثبات دفع الفرق عشان الباقة الجديدة تتفعّل.</p>
+            <p class="helper-text">{% trans "After confirming, you'll need to upload proof of payment for the difference so the new plan gets activated." %}</p>
         </form>
         {% else %}
         <div class="empty-note">
             <i class="fas fa-circle-info" style="margin-bottom:8px;display:block;font-size:18px;"></i>
-            مفيش باقات أعلى من باقتك الحالية متاحة دلوقتي. تواصل مع الإدارة لو محتاج سعة أكبر.
+            {% trans "There are no plans higher than your current one available right now. Contact the admin if you need more capacity." %}
         </div>
         {% endif %}
 
         <a href="{% url 'groups:teacher_dashboard' %}" class="back-link">
-            <i class="fas fa-arrow-right"></i> رجوع للوحة التحكم
+            <i class="fas fa-arrow-right"></i> {% trans "Back to dashboard" %}
         </a>
 
     </div>
@@ -336,7 +336,8 @@ function updatePricePreview() {
         const days = remainingDays();
         estimate = Math.max((newPrice - CURRENT_PLAN_PRICE) * (days / 30), 0);
     }
-    previewValue.textContent = estimate.toFixed(2) + ' جنيه';
+    previewValue.textContent = estimate.toFixed(2) + ' {% trans "EGP" %}';
+
 }
 
 planRadios.forEach((el) => el.addEventListener('change', updatePricePreview));

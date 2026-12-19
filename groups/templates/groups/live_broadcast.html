@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static i18n %}
 
-{% block title %}البث المباشر - {{ session.title }} - Eduvia{% endblock %}
+{% block title %}{% trans "Live Broadcast" %} - {{ session.title }} - Eduvia{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/groups/group-tabs.css' %}">
@@ -88,12 +88,12 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <div class="grp">
 <div class="tabs-band">
     <a href="{% url 'groups:group_detail' group_id=group.id %}" class="breadcrumb-link">
-        <i class="fas fa-arrow-right"></i> رجوع لصفحة الجروب
+        <i class="fas fa-arrow-right"></i> {% trans "Back to group page" %}
     </a>
 
     <div class="broadcast-header">
         <div class="broadcast-title">{{ session.title }}</div>
-        <span class="live-pill"><span class="live-dot"></span> بث مباشر</span>
+        <span class="live-pill"><span class="live-dot"></span> {% trans "Live" %}</span>
     </div>
 
     {% include 'groups/_group_tabs.html' %}
@@ -105,32 +105,32 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
         <video id="local-preview" autoplay muted playsinline></video>
         <div class="stage-placeholder" id="stage-placeholder">
             <i class="fas fa-satellite-dish"></i>
-            <div>جاري الاتصال بخدمة البث...</div>
+            <div>{% trans "Connecting to the broadcast service..." %}</div>
         </div>
     </div>
 
-    <div class="status-line" id="status-line">جاري تجهيز البث...</div>
+    <div class="status-line" id="status-line">{% trans "Preparing the broadcast..." %}</div>
 
     <div class="controls-bar">
         {% if session.mode == 'camera' or session.mode == 'both' %}
         <button class="ctrl-toggle" id="camera-toggle" type="button">
-            <i class="fas fa-video"></i> الكاميرا
+            <i class="fas fa-video"></i> {% trans "Camera" %}
         </button>
         <button class="ctrl-toggle" id="mic-toggle" type="button">
-            <i class="fas fa-microphone"></i> الميكروفون
+            <i class="fas fa-microphone"></i> {% trans "Microphone" %}
         </button>
         {% endif %}
         {% if session.mode == 'screen_share' or session.mode == 'both' %}
         <button class="ctrl-toggle" id="screen-toggle" type="button">
-            <i class="fas fa-desktop"></i> مشاركة الشاشة
+            <i class="fas fa-desktop"></i> {% trans "Share screen" %}
         </button>
         {% endif %}
 
         <form method="post" action="{% url 'groups:end_live_session' group_id=group.id session_id=session.id %}"
-              onsubmit="return confirm('متأكد إنك عايز تنهي البث؟');">
+              onsubmit="return confirm('{% filter force_escape %}{% trans "Are you sure you want to end the broadcast?" %}{% endfilter %}');">
             {% csrf_token %}
             <button type="submit" class="end-btn">
-                <i class="fas fa-stop-circle"></i> إنهاء البث
+                <i class="fas fa-stop-circle"></i> {% trans "End broadcast" %}
             </button>
         </form>
     </div>
@@ -167,7 +167,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     }
 
     if (typeof LivekitClient === 'undefined') {
-        showStageError('تعذر تحميل مكتبة البث', 'تعذر تحميل مكتبة البث (LiveKit Client SDK) — تأكد من الاتصال بالإنترنت.');
+        showStageError('{% trans "Could not load the broadcast library" %}', '{% trans "Could not load the broadcast library (LiveKit Client SDK) — check your internet connection." %}');
         return;
     }
 
@@ -175,7 +175,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 
     try {
         await room.connect(livekitUrl, token);
-        statusLine.textContent = 'متصل بالبث بنجاح.';
+        statusLine.textContent = '{% trans "Connected to the broadcast." %}';
         placeholder.style.display = 'none';
 
         if (mode === 'camera' || mode === 'both') {
@@ -228,7 +228,8 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
         });
     } catch (err) {
         console.error('LiveKit connect/publish error:', err);
-        showStageError('تعذر الاتصال بخدمة البث', 'حصل خطأ أثناء الاتصال بخدمة البث. جرب تعيد تحميل الصفحة، ولو المشكلة استمرت راجع إعدادات LiveKit.');
+        showStageError('{% trans "Could not connect to the broadcast service" %}', '{% trans "Something went wrong while connecting to the broadcast service. Try reloading the page, and if the problem continues, check the LiveKit settings." %}');
+
     }
 })();
 </script>
