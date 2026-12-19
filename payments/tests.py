@@ -620,8 +620,9 @@ class PaymentAmountAndRedirectTests(TestCase):
         self.assertEqual(
             [u.name for u in __import__('payments.urls', fromlist=['urlpatterns']).urlpatterns
              if getattr(u, 'name', '')],
-            ['start_course_payment', 'start_group_payment', 'course_payment_callback',
-             'paymob_webhook', 'my_payments', 'invoice_download'],
+            ['xpay_webhook', 'start_course_payment', 'start_group_payment',
+             'course_payment_callback', 'paymob_webhook', 'my_payments',
+             'invoice_download'],
         )
 
     @patch('payments.views._credit_instructor')

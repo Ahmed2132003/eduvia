@@ -9,7 +9,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
+from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.html import format_html
@@ -22,6 +22,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 
+from . import xpay
 from courses.models import Course
 
 from . import paymob
@@ -598,3 +599,28 @@ def invoice_download(request, payment_id):
     response = HttpResponse(build_invoice_pdf(invoice), content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="{invoice.number}.pdf"'
     return response
+
+
+@csrf_exempt
+@require_POST
+def xpay_webhook(request):
+    """Receives XPay callbacks. Records the event only; fulfilment is R15."""
+    if not xpay.is_configured():
+        return JsonResponse({'status': 'error', 'detail': 'XPay is not configured.'}, status=503)
+
+    try:
+        body = json.loads(request.body.decode('utf-8'))
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({'status': 'error', 'detail': 'Invalid JSON.'}, status=400)
+
+    if not isinstance(body, dict):
+        return JsonResponse({'status': 'error', 'detail': 'Invalid payload.'}, status=400)
+
+    # ASSUMPTION: the signature arrives in the X-XPay-Signature header.
+    signature = request.META.get('HTTP_X_XPAY_SIGNATURE', '')
+    if not xpay.verify_signature(body, signature):
+        return JsonResponse({'status': 'error', 'detail': 'Bad signature.'}, status=400)
+
+    # ASSUMPTION: PaymentEvent accepts event_type and payload without a payment FK.
+    PaymentEvent.objects.create(event_type='xpay_webhook', payload=body)
+    return JsonResponse({'status': 'ok'})

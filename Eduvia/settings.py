@@ -34,6 +34,13 @@ PAYMOB_MERCHANT_ID = config('PAYMOB_MERCHANT_ID')
 PAYMOB_INTEGRATION_ID = config('PAYMOB_INTEGRATION_ID')
 PAYMOB_API_BASE_URL = 'https://accept.paymob.com/api'
 PAYMOB_HMAC_SECRET = config('PAYMOB_HMAC_SECRET')
+
+# XPay: the keys are not set yet, so every value defaults to '' and the
+# client reports "not configured" instead of crashing.
+XPXAY_API_KEY = config('XPXAY_API_KEY', default='')
+XPXAY_BASE_URL = config('XPXAY_BASE_URL', default='')
+XPXAY_WEBHOOK_SECRET = config('XPXAY_WEBHOOK_SECRET', default='')
+XPXAY_MERCHANT_ID = config('XPXAY_MERCHANT_ID', default='')
 PAYMOB_IFRAME_ID = config('PAYMOB_IFRAME_ID')
 
 INSTALLED_APPS = [

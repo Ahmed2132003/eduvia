@@ -1,0 +1,105 @@
+import hashlib
+import hmac
+import json
+from unittest.mock import patch
+
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from payments import xpay
+from payments.models import PaymentEvent
+
+EMPTY = dict(XPXAY_API_KEY='', XPXAY_BASE_URL='', XPXAY_WEBHOOK_SECRET='', XPXAY_MERCHANT_ID='')
+FAKE = dict(
+    XPXAY_API_KEY='key',
+    XPXAY_BASE_URL='https://xpay.example.test/api',
+    XPXAY_WEBHOOK_SECRET='shh',
+    XPXAY_MERCHANT_ID='m1',
+)
+
+
+def _sign(payload, secret='shh'):
+    canonical = json.dumps(
+        payload, sort_keys=True, separators=(',', ':'), ensure_ascii=False
+    ).encode('utf-8')
+    return hmac.new(secret.encode('utf-8'), canonical, hashlib.sha256).hexdigest()
+
+
+class XPayClientTests(TestCase):
+    @override_settings(**EMPTY)
+    def test_unconfigured(self):
+        self.assertFalse(xpay.is_configured())
+
+        with self.assertRaises(xpay.XPayError) as ctx:
+            xpay.create_payment(10, 'EGP', 'ORD-1', 'test')
+        self.assertEqual(ctx.exception.code, 'not_configured')
+
+    @override_settings(**FAKE)
+    def test_configured(self):
+        self.assertTrue(xpay.is_configured())
+
+    @override_settings(**FAKE)
+    def test_verify_signature_accepts_and_rejects(self):
+        payload = {'b': 2, 'a': 'اختبار'}
+        self.assertTrue(xpay.verify_signature(payload, _sign(payload)))
+        self.assertFalse(xpay.verify_signature(payload, 'deadbeef'))
+
+    @override_settings(**{**FAKE, 'XPXAY_WEBHOOK_SECRET': ''})
+    def test_verify_signature_false_without_secret(self):
+        payload = {'a': 1}
+        self.assertFalse(xpay.verify_signature(payload, _sign(payload)))
+
+    @override_settings(**FAKE)
+    def test_amount_to_cents_rounds_half_up(self):
+        self.assertEqual(xpay.amount_to_cents('10.005'), 1001)
+        self.assertEqual(xpay.amount_to_cents('1.234'), 123)
+        self.assertEqual(xpay.amount_to_cents(5), 500)
+
+    @override_settings(**FAKE)
+    def test_create_payment_wraps_request_errors(self):
+        import requests
+        with patch('payments.xpay.requests.post', side_effect=requests.ConnectionError('boom')):
+            with self.assertRaises(xpay.XPayError) as ctx:
+                xpay.create_payment(10, 'EGP', 'ORD-1', 'test')
+        self.assertEqual(ctx.exception.code, 'request_failed')
+
+
+
+class XPayWebhookTests(TestCase):
+    def _url(self):
+        # ASSUMPTION: payments urls use the 'payments' namespace.
+        return reverse('payments:xpay_webhook')
+
+    def _post(self, payload, signature):
+        return self.client.post(
+            self._url(),
+            data=json.dumps(payload),
+            content_type='application/json',
+            HTTP_X_XPAY_SIGNATURE=signature,
+        )
+
+    @override_settings(**EMPTY)
+    def test_503_when_unconfigured(self):
+        response = self._post({'a': 1}, 'x')
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(PaymentEvent.objects.filter(event_type='xpay_webhook').count(), 0)
+
+    @override_settings(**FAKE)
+    def test_400_on_bad_signature(self):
+        response = self._post({'a': 1}, 'wrong')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(PaymentEvent.objects.filter(event_type='xpay_webhook').count(), 0)
+
+    @override_settings(**FAKE)
+    def test_200_on_good_signature_records_event(self):
+        payload = {'order_id': 'X-1', 'status': 'paid'}
+        response = self._post(payload, _sign(payload))
+        self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(response.json(), {'status': 'ok'})
+        event = PaymentEvent.objects.get(event_type='xpay_webhook')
+        self.assertEqual(event.payload, payload)
+
+    @override_settings(**FAKE)
+    def test_get_is_not_allowed(self):
+        self.assertEqual(self.client.get(self._url()).status_code, 405)
