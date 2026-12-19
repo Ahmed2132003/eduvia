@@ -188,8 +188,8 @@ class IsolationTests(Base):
         self.client.force_login(root)
         response = self.client.get(self.url)
         self.assertNotContains(response, 'Someone-elses')
-        self.assertContains(response, 'النطاق: الكورسات اللي حسابك مسجَّل عليها كمدرس')
-        self.assertContains(response, 'الحساب ده سوبر يوزر')
+        self.assertContains(response, 'Scope: the courses your account is registered on as instructor')
+        self.assertContains(response, 'This account is a superuser.')
         self.assertContains(self.client.get(self.csv_url), 'عدد الكورسات,0')
 
 
@@ -268,8 +268,8 @@ class CompletionTests(Base):
         self.assertEqual((courses['B']['roster'], courses['B']['pct']), (0, None))
         self.client.force_login(self.teacher)
         html = self.client.get(self.url).content.decode()
-        self.assertIn('بدون طلاب مؤهلين', html)
-        self.assertIn('إجمالي كل الفترات', html)
+        self.assertIn('No eligible students', html)
+        self.assertIn('all-time total', html)
 
 
 class LowestTests(Base):
@@ -306,7 +306,7 @@ class LowestTests(Base):
         for url in (self.url, self.csv_url):
             body = self.client.get(url).content.decode('utf-8-sig')
             self.assertNotIn('example.com', body)
-        self.assertContains(self.client.get(self.url), 'مش توقع')
+        self.assertContains(self.client.get(self.url), 'not a forecast')
 
 
 class WorkshopTests(Base):
@@ -330,7 +330,7 @@ class WorkshopTests(Base):
         w = self.data()['workshops']
         self.assertEqual((w['sessions'], w['participant_rows'], w['distinct_participants']), (2, 3, 2))
         self.client.force_login(self.teacher)
-        self.assertContains(self.client.get(self.url), 'مش حضور مؤكد')
+        self.assertContains(self.client.get(self.url), 'not confirmed attendance')
 
 
 class MoneyTests(Base):
@@ -375,8 +375,8 @@ class ZeroStateTests(Base):
         self.client.force_login(self.teacher)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
-        for text in ('مفيش كورسات مسجَّلة على حسابك.', 'مفيش طلاب مؤهلين.',
-                     'مفيش جلسات الشهر ده.', 'مفيش إيصالات ولا استردادات مسجَّلة الشهر ده.'):
+        for text in ('No courses are registered under your account.', 'No eligible students.',
+                     'No sessions this month.', 'No receipts or refunds recorded this month.'):
             self.assertContains(response, text)
         self.assertContains(response, 'مش محسوب')
         rows = self.rows(self.client.get(self.csv_url))
@@ -399,7 +399,7 @@ class LanguageTests(Base):
         headers = re.findall(r'<th scope="col">([^<]*)</th>', html)
         self.assertTrue(headers)
         for header in headers:
-            self.assertFalse(self.LATIN.search(header), header)
+            self.assertFalse(any('\u0600' <= ch <= '\u06ff' for ch in header), header)
         self.assertIn('ديسمبر 2026', html)
         self.assertNotIn('2026-12', html)
 
