@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 {% load i18n %}
 
 {% block title %}About Us — Eduvia{% endblock %}
@@ -268,25 +268,25 @@ const I18N = {
     footer_copy:'This platform was produced by',footer_and:'and Engineer',
   },
   ar:{
-    page_title:'من نحن — Eduvia',
-    nav_home:'الرئيسية',nav_courses:'الكورسات',nav_chatbot:'المساعد الذكي',nav_competitions:'المسابقات',
-    nav_performance:'الأداء',nav_about:'من نحن',nav_contact:'تواصل معنا',
-    nav_dashboard:'لوحة التحكم',nav_profile:'الملف الشخصي',nav_logout:'تسجيل الخروج',
-    nav_login:'تسجيل الدخول',nav_subscribe:'اشتراك',
-    hero_badge:'قصتنا',
-    hero_title:'عن Eduvia',
-    hero_sub:'نبني مستقبل التعليم — تفاعلياً وذكياً وفي متناول الجميع.',
-    mission_title:'مهمتنا',
-    mission_text:'Eduvia هي منصة تعليمية مبتكرة تقدم كورسات تفاعلية مدمجة بالذكاء الاصطناعي. تغطي المنصة مجالات متنوعة مثل البرمجة والرياضيات واللغة الإنجليزية. هدفنا هو تيسير عملية التعلم وجعلها متاحة للجميع باستخدام أحدث التقنيات — كسر الحواجز وتمكين كل متعلم من الوصول إلى إمكاناته الكاملة.',
-    features_label:'لماذا Eduvia',features_title:'ما الذي يجعلنا مختلفين',
-    feat1_title:'التعلم بالذكاء الاصطناعي',feat1_desc:'كل كورس مُحسَّن بأدوات الذكاء الاصطناعي — من روبوتات المحادثة الذكية التي تجيب على أسئلتك إلى التقييمات التكيفية.',
-    feat2_title:'الإنجازات التحفيزية',feat2_desc:'اكسب عملات، افتح شهادات، وتنافس في التحديات. التعلم يصبح رحلة مجزية مع معالم حقيقية للاحتفال بها.',
-    feat3_title:'مجتمع تعاوني',feat3_desc:'اعمل مع الأقران في غرف التعاون، شارك المهارات في السوق، وانمُ معاً من خلال برامج الإرشاد.',
-    feat4_title:'شهادات معتمدة',feat4_desc:'أكمل الكورسات واحصل على شهادات معترف بها تُثبت مهاراتك وتُعرض إنجازاتك للعالم.',
-    cta_title:'هل أنت مستعد للبدء؟',
-    cta_sub:'انضم إلى آلاف المتعلمين الذين يطورون مهاراتهم مع Eduvia كل يوم.',
-    cta_official:'الصفحة الرسمية',cta_github:'GitHub',cta_courses:'استعرض الكورسات',
-    footer_copy:'هذه المنصة من إنتاج',footer_and:'والمهندس',
+    page_title:'{% trans "About Us — Eduvia" as t %}{{ t|escapejs }}',
+    nav_home:'{% trans "Home" as t %}{{ t|escapejs }}',nav_courses:'{% trans "Courses" as t %}{{ t|escapejs }}',nav_chatbot:'{% trans "AI Assistant" as t %}{{ t|escapejs }}',nav_competitions:'{% trans "Competitions" as t %}{{ t|escapejs }}',
+    nav_performance:'{% trans "Performance" as t %}{{ t|escapejs }}',nav_about:'{% trans "About Us" as t %}{{ t|escapejs }}',nav_contact:'{% trans "Contact Us" as t %}{{ t|escapejs }}',
+    nav_dashboard:'{% trans "Dashboard" as t %}{{ t|escapejs }}',nav_profile:'{% trans "Profile" as t %}{{ t|escapejs }}',nav_logout:'{% trans "Log Out" as t %}{{ t|escapejs }}',
+    nav_login:'{% trans "Log In" as t %}{{ t|escapejs }}',nav_subscribe:'{% trans "Subscribe" as t %}{{ t|escapejs }}',
+    hero_badge:'{% trans "Our Story" as t %}{{ t|escapejs }}',
+    hero_title:'{% trans "About Eduvia" as t %}{{ t|escapejs }}',
+    hero_sub:'{% trans "We are building the future of education — interactive, smart, and within everyone's reach." as t %}{{ t|escapejs }}',
+    mission_title:'{% trans "Our Mission" as t %}{{ t|escapejs }}',
+    mission_text:'{% trans "Eduvia is an innovative learning platform offering interactive courses built with artificial intelligence. The platform covers a wide range of fields such as programming, mathematics, and English. Our goal is to make learning easier and available to everyone using the latest technology — breaking down barriers and helping every learner reach their full potential." as t %}{{ t|escapejs }}',
+    features_label:'{% trans "Why Eduvia" as t %}{{ t|escapejs }}',features_title:'{% trans "What Makes Us Different" as t %}{{ t|escapejs }}',
+    feat1_title:'{% trans "AI-Powered Learning" as t %}{{ t|escapejs }}',feat1_desc:'{% trans "Every course is boosted with AI tools — from smart chatbots that answer your questions to adaptive assessments." as t %}{{ t|escapejs }}',
+    feat2_title:'{% trans "Motivating Achievements" as t %}{{ t|escapejs }}',feat2_desc:'{% trans "Earn coins, unlock certificates, and compete in challenges. Learning turns into a rewarding journey with real milestones to celebrate." as t %}{{ t|escapejs }}',
+    feat3_title:'{% trans "Collaborative Community" as t %}{{ t|escapejs }}',feat3_desc:'{% trans "Work with your peers in collaboration rooms, share skills in the marketplace, and grow together through mentorship programs." as t %}{{ t|escapejs }}',
+    feat4_title:'{% trans "Accredited Certificates" as t %}{{ t|escapejs }}',feat4_desc:'{% trans "Complete courses and earn recognized certificates that prove your skills and show off your achievements to the world." as t %}{{ t|escapejs }}',
+    cta_title:'{% trans "Ready to get started?" as t %}{{ t|escapejs }}',
+    cta_sub:'{% trans "Join thousands of learners who level up their skills with Eduvia every day." as t %}{{ t|escapejs }}',
+    cta_official:'{% trans "Official Page" as t %}{{ t|escapejs }}',cta_github:'GitHub',cta_courses:'{% trans "Browse Courses" as t %}{{ t|escapejs }}',
+    footer_copy:'{% trans "This platform is produced by" as t %}{{ t|escapejs }}',footer_and:'{% trans "and Engineer" as t %}{{ t|escapejs }}',
   }
 };
 if (!document.documentElement.id) document.documentElement.id = 'html-root';
