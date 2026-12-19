@@ -26,13 +26,35 @@
   <form method="post" action="{% url 'assistant:study_plan' %}">
     {% csrf_token %}
     <button type="submit" class="sp-btn">اعرض خطة الأسبوع</button>
-  </form>
+    <button type="submit" name="with_ai" value="1" class="sp-btn">خطة من المساعد الذكي</button>
+  <p class="sp-note">الملخص الذكي اختياري: بيبعت للمساعد عناوين دروسك ومواعيدك بس، ومبيبعتش اسمك ولا إيميلك أبدًا.</p>
+</form>
 
   {% if error == 'quota' %}
   <p class="sp-err" role="alert">تم بلوغ الحد اليومي لعرض الخطة. حاول غدًا.</p>
   {% endif %}
 
   {% if plan %}
+<style>
+  .sp-ai { margin: 0 0 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+  .sp-ai h2 { margin: 0 0 8px; font-size: 1.05rem; }
+</style>
+{% if ai_error == 'quota' %}
+<p class="sp-err">رصيد المساعد الذكي لليوم خلص، والخطة لسه ظاهرة قدامك.</p>
+{% endif %}
+{% if plan.ai %}
+  {% if plan.ai.state == 'not_configured' %}
+  <p class="sp-note">المساعد الذكي لسه مش متفعل على المنصة، والخطة اللي تحت متحسبة من كورساتك ومواعيدك زي ما هي.</p>
+  {% elif plan.ai.state == 'ok' %}
+  <div class="sp-ai sp-day">
+    <h2>ملخص من المساعد</h2>
+    <div>{{ plan.ai.text|linebreaksbr }}</div>
+  </div>
+  {% else %}
+  <p class="sp-note">مقدرناش نعمل الملخص الذكي دلوقتي، والخطة زي ما هي.</p>
+  {% endif %}
+{% endif %}
+
     {% timezone plan.tz_name %}
     {% if plan.empty == 'no_courses' %}
       <p data-testid="plan-empty" role="status">لست مسجلًا في أي كورس حاليًا، ولا توجد مواعيد مجدولة.</p>

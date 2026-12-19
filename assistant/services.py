@@ -182,6 +182,25 @@ def call_provider(system_text, user_text):
         return ''
 
 
+def call_plan_provider(system_text, user_text):
+    """Plain-text Gemini call for the study-plan summary. Same SDK, loaded lazily."""
+    import google.generativeai as genai
+
+    genai.configure(api_key=settings.GEMINI_API_KEY)
+    model = genai.GenerativeModel(
+        settings.GEMINI_MODEL,
+        system_instruction=system_text,
+        generation_config={'temperature': 0.3, 'max_output_tokens': 800},
+    )
+    timeout = max(1, min(settings.ASSISTANT_TIMEOUT_SECONDS, MAX_PROVIDER_TIMEOUT))
+    response = model.generate_content(
+        user_text, request_options={'timeout': timeout, 'retry': None})
+    try:
+        return response.text or ''
+    except ValueError:      # blocked or empty candidate
+        return ''
+
+
 def generate_content(kind, source, *, reserve_call):
     system, user = build_prompt(kind, source)
     for _attempt in (1, 2):                      # one retry, invalid output only

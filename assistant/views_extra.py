@@ -74,4 +74,22 @@ def study_plan(request):
         else:
             context['plan'] = plan.build_plan(request.user)
             record_event(request.user, 'study_plan', 0)
+            if request.POST.get('with_ai') == '1':
+                run_ai = True
+                # Only spend budget when there is a key to call with.
+                if settings.GEMINI_API_KEY:
+                    try:
+                        services.reserve_budget(request.user)
+                    except services.AssistantError:
+                        context['ai_error'] = 'quota'
+                        run_ai = False
+                if run_ai:
+                    context['plan']['ai'] = plan.ai_summary(request.user, context['plan'])
+                    if context['plan']['ai']['state'] == 'ok':
+                        from .usage import approx_tokens
+
+                        payload_text = plan.ai_payload_text(context['plan'])
+                        record_event(
+                            request.user, 'study_plan_ai',
+                            approx_tokens(payload_text, context['plan']['ai']['text']))
     return render(request, 'assistant/study_plan.html', context, status=status)
