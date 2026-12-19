@@ -20,6 +20,8 @@ from django.db.models import Count, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from django.views.decorators.http import require_GET
 
@@ -38,16 +40,18 @@ LOWEST_LIMIT = 10
 MAX_MONEY = Decimal('10000000000')
 CENT = Decimal('0.01')
 
-MONTHS_AR = ('يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-             'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر')
+MONTHS = (gettext_lazy('January'), gettext_lazy('February'), gettext_lazy('March'),
+          gettext_lazy('April'), gettext_lazy('May'), gettext_lazy('June'),
+          gettext_lazy('July'), gettext_lazy('August'), gettext_lazy('September'),
+          gettext_lazy('October'), gettext_lazy('November'), gettext_lazy('December'))
 
 NOTES = [
-    'إتمام الدروس المسجَّل، إجمالي كل الفترات. تقدُّم الدروس مالهوش تاريخ مسجَّل، فمش ممكن فلترته بفترة.',
-    'المقصود بالطلاب: طلاب نشطين بدور طالب، عندهم تسجيل نشط في كورس أو عضوية جروب.',
-    'أرقام الورش هي فتح صفحات الجلسات من المشاركين، مش حضور مؤكد.',
-    'الإيصالات هي فواتير مسجَّلة، مش صافي الدخل. الكورس المدفوع من غير فاتورة صادرة مش محسوب.',
-    'مفيش هنا أرصدة محافظ ولا سحوبات ولا نسبة أرباح ولا فلوس اشتراكات جروبات.',
-    'الاسترداد ممكن يكون لفاتورة من شهر سابق.',
+    gettext_lazy('Recorded lesson completion, all-time total. Lesson progress has no recorded date, so it cannot be filtered by period.'),
+    gettext_lazy('Students means active users with the student role who have an active course enrollment or group membership.'),
+    gettext_lazy('Workshop figures count participants opening session pages, not confirmed attendance.'),
+    gettext_lazy('Receipts are recorded invoices, not net income. A paid course with no issued invoice is not counted.'),
+    gettext_lazy('Wallet balances, withdrawals, profit share and group subscription money are not included here.'),
+    gettext_lazy('A refund may relate to an invoice from an earlier month.'),
 ]
 
 
@@ -221,7 +225,7 @@ def build_analytics(user):
         })
 
     return {
-        'month_label': '%s %d' % (MONTHS_AR[local_now.month - 1], local_now.year),
+        'month_label': '%s %d' % (MONTHS[local_now.month - 1], local_now.year),
         'month_key': local_now.strftime('%Y-%m'),
         'notes': NOTES,
         'courses': course_rows,
@@ -256,31 +260,31 @@ def _cell(value):
 
 
 def csv_rows(a):
-    rows = [['تحليلات المدرس في Eduvia', a['month_label']]]
-    rows += [['ملاحظة', str(n)] for n in a['notes']]
-    rows += [[], ['المؤشر', 'القيمة'],
-             ['عدد الكورسات', len(a['courses'])],
-             ['طلاب من كشوف الكورسات', a['students']['course_source']],
-             ['طلاب من الجروبات', a['students']['group_source']],
-             ['إجمالي الطلاب', a['students']['total']],
-             ['إجمالي الجروبات', a['groups']['count']],
-             ['جروبات باشتراك نشط', a['groups']['active']],
-             ['جلسات الورش', a['workshops']['sessions']],
-             ['صفوف المشاركين', a['workshops']['participant_rows']],
-             ['مشاركين مختلفين', a['workshops']['distinct_participants']],
-             ['عدد الإيصالات', a['receipts']['count']],
-             ['إجمالي الإيصالات (جنيه)', '%.2f' % a['receipts']['total']],
-             ['إيصالات مستبعدة (عملة تانية)', a['receipts']['excluded']],
-             ['عدد الاستردادات', a['refunds']['count']],
-             ['إجمالي الاستردادات (جنيه)', '%.2f' % a['refunds']['total']],
-             ['استردادات متجاهلة (مبلغ غير مقروء)', a['refunds']['skipped']],
-             [], ['الكورس', 'طلاب مؤهلين', 'طلاب مكملين',
-                  'نسبة الإتمام المسجَّلة', 'عدد الإيصالات', 'إجمالي الإيصالات (جنيه)']]
+    rows = [[_('Instructor analytics in Eduvia'), a['month_label']]]
+    rows += [[_('Note'), str(n)] for n in a['notes']]
+    rows += [[], [_('Metric'), _('Value')],
+             [_('Number of courses'), len(a['courses'])],
+             [_('Students from course rosters'), a['students']['course_source']],
+             [_('Students from groups'), a['students']['group_source']],
+             [_('Total students'), a['students']['total']],
+             [_('Total groups'), a['groups']['count']],
+             [_('Groups with an active subscription'), a['groups']['active']],
+             [_('Workshop sessions'), a['workshops']['sessions']],
+             [_('Participant rows'), a['workshops']['participant_rows']],
+             [_('Distinct participants'), a['workshops']['distinct_participants']],
+             [_('Number of receipts'), a['receipts']['count']],
+             [_('Total receipts (EGP)'), '%.2f' % a['receipts']['total']],
+             [_('Excluded receipts (other currency)'), a['receipts']['excluded']],
+             [_('Number of refunds'), a['refunds']['count']],
+             [_('Total refunds (EGP)'), '%.2f' % a['refunds']['total']],
+             [_('Ignored refunds (unreadable amount)'), a['refunds']['skipped']],
+             [], [_('Course'), _('Eligible students'), _('Completing students'),
+                  _('Recorded completion rate'), _('Number of receipts'), _('Total receipts (EGP)')]]
     for c in a['courses']:
         rows.append([c['title'], c['roster'], c['completers'],
-                     'بدون طلاب مؤهلين' if c['pct'] is None else c['pct'],
+                     _('No eligible students') if c['pct'] is None else c['pct'],
                      c['receipts_count'], '%.2f' % c['receipts_total']])
-    rows += [[], ['اسم المستخدم', 'دروس مكتملة', 'دروس متاحة له']]
+    rows += [[], [_('Username'), _('Lessons completed'), _('Lessons available to them')]]
     rows += [[r['username'], r['done'], r['available']] for r in a['lowest']]
     return rows
 

@@ -190,6 +190,7 @@ class IsolationTests(Base):
         self.assertNotContains(response, 'Someone-elses')
         self.assertContains(response, 'Scope: the courses your account is registered on as instructor')
         self.assertContains(response, 'This account is a superuser.')
+        self.client.cookies['django_language'] = 'ar'
         self.assertContains(self.client.get(self.csv_url), 'عدد الكورسات,0')
 
 
@@ -378,7 +379,8 @@ class ZeroStateTests(Base):
         for text in ('No courses are registered under your account.', 'No eligible students.',
                      'No sessions this month.', 'No receipts or refunds recorded this month.'):
             self.assertContains(response, text)
-        self.assertContains(response, 'مش محسوب')
+        self.assertContains(response, 'not counted')
+        self.client.cookies['django_language'] = 'ar'
         rows = self.rows(self.client.get(self.csv_url))
         self.assertEqual(rows[0][0], 'تحليلات المدرس في Eduvia')
         self.assertIn(['عدد الكورسات', '0'], rows)
@@ -394,12 +396,13 @@ class LanguageTests(Base):
 
     def test_headers_and_month_are_arabic_in_the_page_and_the_csv(self):
         self.client.force_login(self.teacher)
+        self.client.cookies['django_language'] = 'ar'
         self.course('كورس عربي')
         html = self.client.get(self.url).content.decode('utf-8')
         headers = re.findall(r'<th scope="col">([^<]*)</th>', html)
         self.assertTrue(headers)
         for header in headers:
-            self.assertFalse(any('\u0600' <= ch <= '\u06ff' for ch in header), header)
+            self.assertFalse(self.LATIN.search(header), header)
         self.assertIn('ديسمبر 2026', html)
         self.assertNotIn('2026-12', html)
 
