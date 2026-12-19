@@ -18,9 +18,13 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse, HttpResponsePermanentRedirect
+from django.views.decorators.http import require_POST
+from django.http import (
+    HttpResponse, HttpResponseForbidden, HttpResponsePermanentRedirect, JsonResponse,
+)
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import slugify
 from django.db.models import Avg, Count
 
@@ -89,6 +93,13 @@ def _lesson_data(lesson):
         'is_preview': lesson.is_preview,
         'description': lesson.description,
         'content': lesson.content,
+        # R23: حقول الدرس اللايف
+        'live_starts_at': lesson.live_starts_at.isoformat() if lesson.live_starts_at else '',
+        'live_duration_minutes': lesson.live_duration_minutes,
+        'live_join_url': lesson.live_join_url,
+        'live_recording_url': lesson.live_recording_url,
+        'live_state': lesson.live_state,
+        'live_ends_at': lesson.live_ends_at.isoformat() if lesson.live_ends_at else '',
     }
 
 def _task_data(task):
@@ -251,7 +262,15 @@ def lesson_create(request, course_id, section_id):
         return _json_error('Lesson title is required.')
     if lesson_type == 'video' and not video_url:
         return _json_error('Video URL is required for video lessons.')
-    if lesson_type != 'video' and not content:
+
+    # R23: الدرس اللايف ليه حقوله وقواعده — مش محتاج content
+    live_fields = {}
+    if lesson_type == 'live':
+        live_fields, error = _live_fields(data)
+        if error is not None:
+            return error
+        content = ''
+    elif not content:
         return _json_error('Content is required for text/article lessons.')
 
     lesson = Lesson.objects.create(
@@ -260,6 +279,7 @@ def lesson_create(request, course_id, section_id):
         video_url=video_url if lesson_type == 'video' else None,
         video_duration=video_duration, is_preview=is_preview,
         description=description, content=content,
+        **live_fields
     )
     return _json_ok({'lesson': _lesson_data(lesson)})
 
@@ -291,6 +311,19 @@ def lesson_update(request, course_id, section_id, lesson_id):
         return _json_error('Lesson title is required.')
     if lesson_type == 'video' and not video_url:
         return _json_error('Video URL is required for video lessons.')
+
+    # R23: نفس قواعد اللايف في التحديث
+    if lesson_type == 'live':
+        live_fields, error = _live_fields(data)
+        if error is not None:
+            return error
+        content = ''
+        for name, value in live_fields.items():
+            setattr(lesson, name, value)
+    else:
+        lesson.live_starts_at = None
+        lesson.live_join_url = ''
+        lesson.live_recording_url = ''
 
     lesson.title = title; lesson.lesson_type = lesson_type
     lesson.video_url = video_url if lesson_type == 'video' else None
@@ -1024,3 +1057,82 @@ def lesson_attachment_delete(request, lesson_id, attachment_id):
         return _json_error('Permission denied.', 403)
     att.delete()
     return _json_ok({'deleted': attachment_id})
+
+
+# ---------------------------------------------------------------------------
+# R23 — الدروس اللايف
+# ---------------------------------------------------------------------------
+from urllib.parse import urlparse  # noqa: E402
+
+from django.utils.dateparse import parse_datetime  # noqa: E402
+
+
+def _http_url(value):
+    parts = urlparse(value)
+    return parts.scheme in ('http', 'https') and bool(parts.netloc)
+
+
+def _live_fields(data):
+    """يتحقق من حقول الدرس اللايف. بيرجع (fields, None) أو (None, error_response)."""
+    raw_start = str(data.get('live_starts_at') or '').strip()
+    join_url = str(data.get('live_join_url') or '').strip()
+    if not raw_start or not join_url:
+        return None, _json_error('Live lessons need a start time and a join link.', 400)
+
+    try:
+        starts_at = parse_datetime(raw_start)
+    except ValueError:
+        starts_at = None
+    if starts_at is None:
+        return None, _json_error('The live start time is not valid.', 400)
+    if timezone.is_naive(starts_at):
+        starts_at = timezone.make_aware(starts_at)
+
+    try:
+        duration = int(data.get('live_duration_minutes') or 60)
+    except (TypeError, ValueError):
+        duration = 0
+    if duration < 1:
+        return None, _json_error('The live duration is not valid.', 400)
+
+    # اللينك بيتحط في href، فبنسيب http(s) بس
+    if not _http_url(join_url):
+        return None, _json_error('The live join link is not valid.', 400)
+    recording_url = str(data.get('live_recording_url') or '').strip()
+    if recording_url and not _http_url(recording_url):
+        return None, _json_error('The recording link is not valid.', 400)
+
+    return {
+        'live_starts_at': starts_at,
+        'live_duration_minutes': duration,
+        'live_join_url': join_url,
+        'live_recording_url': recording_url,  # فاضي = مسح التسجيل
+    }, None
+
+
+@login_required
+@require_POST
+def lesson_live_recording(request, course_id, section_id, lesson_id):
+    """POST: المدرس بيلزق رابط التسجيل، والدرس بيعرضه من ساعتها."""
+    lesson = get_object_or_404(
+        Lesson, id=lesson_id, section_id=section_id, section__course_id=course_id)
+    course = lesson.section.course
+
+    if not (request.user.is_superuser or is_course_owner(request.user, course)):
+        return HttpResponseForbidden('Unauthorized')
+    if lesson.lesson_type != 'live':
+        return HttpResponse('Not a live lesson.', status=409)
+
+    back = redirect('courses:lesson_view', course_id=course.id,
+                    course_slug=slugify(clean_text(course.title), allow_unicode=True) or 'default',
+                    lesson_id=lesson.id)
+
+    recording_url = (request.POST.get('recording_url') or '').strip()
+    if not recording_url or not _http_url(recording_url):
+        messages.error(request, 'رابط التسجيل مش صحيح.')
+        return back
+
+    lesson.live_recording_url = recording_url
+    lesson.save(update_fields=['live_recording_url'])
+    messages.success(request, 'تم حفظ رابط التسجيل.')
+    return back

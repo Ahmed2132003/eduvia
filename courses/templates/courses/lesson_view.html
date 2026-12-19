@@ -85,6 +85,17 @@
   .video-empty-state{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:var(--lp-muted)}
   .video-empty-state i{font-size:28px;color:var(--lp-accent)}
   .video-empty-state p{margin:0;font-size:14px}
+  /* R23: live lesson */
+  .live-shell{position:relative;background:var(--lp-panel);border:1px solid var(--lp-line);border-radius:var(--lp-r4);padding:24px;color:var(--lp-text)}
+  .live-title{margin:0 0 6px;font-size:1.25rem}
+  .live-meta{margin:0 0 16px;color:var(--lp-muted)}
+  .live-note{margin:0 0 12px;color:var(--lp-muted)}
+  .live-now{color:#ef4444;font-weight:700}
+  .live-btn{display:inline-block;padding:10px 22px;background:var(--lp-accent);color:#fff;border-radius:var(--lp-r3);text-decoration:none;font-weight:700}
+  .live-btn:hover{filter:brightness(1.1)}
+  .live-record-form{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
+  .live-record-form input{flex:1 1 240px;padding:8px 10px;background:transparent;color:inherit;border:1px solid var(--lp-line);border-radius:8px}
+  .live-record-form button{padding:8px 16px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:8px;cursor:pointer;font:inherit}
   .vid-strip{position:absolute;inset-inline:0;bottom:0;height:3px;direction:ltr;background:var(--lp-line-2);pointer-events:none}
   .vid-strip-fill{height:100%;background:var(--lp-grad)}
   .vid-strip-dot{position:absolute;top:50%;width:9px;height:9px;border-radius:50%;background:var(--lp-accent);transform:translate(-50%,-50%)}
@@ -401,7 +412,35 @@
       <div class="lesson-body-inner">
 
     {# ── Video Player ─────────────────────────────────────────────────── #}
-    {% if lesson.lesson_type == 'video' %}
+    {% if lesson.lesson_type == 'live' %}
+    <div class="lesson-player-column">
+      <div class="live-shell">
+        <h2 class="live-title">{{ lesson.title }}</h2>
+        {% if lesson.live_starts_at %}
+        <p class="live-meta"><bdi dir="ltr">{{ lesson.live_starts_at|date:"Y-m-d H:i" }}</bdi> · {{ lesson.live_duration_minutes }} دقيقة</p>
+        {% endif %}
+        {% if lesson.live_state == 'scheduled' %}
+          <p class="live-note">الجلسة لسه ما بدأتش.</p>
+        {% elif lesson.live_state == 'live' %}
+          <p class="live-note live-now">الجلسة شغالة دلوقتي.</p>
+          <a class="live-btn" href="{{ lesson.live_join_url }}" target="_blank" rel="noopener">ادخل الجلسة دلوقتي</a>
+        {% elif lesson.live_state == 'ended' %}
+          {% if lesson.live_recording_available %}
+            <a class="live-btn" href="{{ lesson.live_recording_url }}" target="_blank" rel="noopener">شاهد التسجيل</a>
+          {% else %}
+            <p class="live-note">الجلسة خلصت. التسجيل هيظهر هنا بعد ما المدرّس يضيفه.</p>
+          {% endif %}
+          {% if is_owner or user.is_superuser %}
+          <form method="post" class="live-record-form" action="{% url 'courses:lesson_live_recording' course_id=course.id section_id=lesson.section_id lesson_id=lesson.id %}">
+            {% csrf_token %}
+            <input type="url" name="recording_url" dir="ltr" placeholder="https://" value="{{ lesson.live_recording_url }}" required>
+            <button type="submit">حفظ رابط التسجيل</button>
+          </form>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+    {% elif lesson.lesson_type == 'video' %}
     <div class="lesson-player-column">
     <div class="video-shell" id="video-shell">
       {% if lesson.video_url %}

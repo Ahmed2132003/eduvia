@@ -299,6 +299,7 @@ select.form-control{cursor:pointer}
 .type-tab[data-type="video"] > i{color:var(--cb-info)}
 .type-tab[data-type="text"] > i{color:var(--cb-purple)}
 .type-tab[data-type="article"] > i{color:var(--cb-warn)}
+.type-tab[data-type="live"] > i{color:var(--cb-danger, #ef4444)}
 .task-type-tab > i{color:var(--cb-purple)}
 
 .field-group,.task-field-group{display:none}
@@ -465,14 +466,18 @@ select.form-control{cursor:pointer}
 
       <ul class="lesson-list" id="lessons-{{ section.id }}" data-section-id="{{ section.id }}">
         {% for lesson in section.lessons.all %}
-        <li class="lesson-item" data-lesson-id="{{ lesson.id }}">
+        <li class="lesson-item" data-lesson-id="{{ lesson.id }}"
+              data-live-start="{{ lesson.live_starts_at|date:'Y-m-d\TH:i' }}"
+              data-live-duration="{{ lesson.live_duration_minutes }}"
+              data-live-join="{{ lesson.live_join_url|escapejs }}"
+              data-live-recording="{{ lesson.live_recording_url|escapejs }}">
           <i class="fas fa-grip-vertical lesson-drag-handle"></i>
           <div class="lesson-type-icon {{ lesson.lesson_type }}">
             <i class="{{ lesson.get_icon }}"></i>
           </div>
           <div class="lesson-title-text">{{ lesson.title }}</div>
           <div class="lesson-meta">
-            <span class="badge badge-type">{% if lesson.lesson_type == 'video' %}{% trans 'Video' %}{% elif lesson.lesson_type == 'text' %}{% trans 'Text' %}{% elif lesson.lesson_type == 'article' %}{% trans 'Article' %}{% else %}{% trans 'Lesson' %}{% endif %}</span>
+            <span class="badge badge-type">{% if lesson.lesson_type == 'video' %}{% trans 'Video' %}{% elif lesson.lesson_type == 'text' %}{% trans 'Text' %}{% elif lesson.lesson_type == 'article' %}{% trans 'Article' %}{% elif lesson.lesson_type == 'live' %}لايف{% else %}{% trans 'Lesson' %}{% endif %}</span>
             {% if lesson.is_preview %}<span class="badge badge-preview">{% trans 'Preview' %}</span>{% endif %}
             {% if lesson.lesson_type == 'video' and lesson.video_duration %}
               <span class="badge-dur">{{ lesson.video_duration|floatformat:"0" }} {% trans 'min' %}</span>
@@ -587,6 +592,9 @@ select.form-control{cursor:pointer}
           <div class="type-tab" data-type="article" onclick="switchType('article')">
             <i class="fas fa-newspaper"></i> {% trans 'Article' %}
           </div>
+          <div class="type-tab" data-type="live" onclick="switchType('live')">
+            <i class="fas fa-video"></i> لايف
+          </div>
         </div>
         <input type="hidden" id="lesson-type-hidden" value="video">
       </div>
@@ -641,6 +649,28 @@ select.form-control{cursor:pointer}
             <div id="lesson-content-editor" contenteditable="true" spellcheck="false"
                  data-placeholder="{% trans 'Write your lesson content here…' %}"></div>
           </div>
+        </div>
+      </div>
+
+      <div class="field-group" id="field-live">
+        <div class="form-row">
+          <div class="form-group">
+            <label>ميعاد البدء *</label>
+            <input type="datetime-local" id="lesson-live-start" class="form-control">
+          </div>
+          <div class="form-group">
+            <label>المدة (دقيقة)</label>
+            <input type="number" id="lesson-live-duration" class="form-control" value="60" min="5" step="5">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>لينك الدخول *</label>
+          <input type="url" id="lesson-live-join" class="form-control" placeholder="https://…" dir="ltr">
+        </div>
+        <div class="form-group">
+          <label>رابط التسجيل (بعد انتهاء الجلسة)</label>
+          <input type="url" id="lesson-live-recording" class="form-control" placeholder="https://…" dir="ltr">
+          <p class="field-hint">اختياري — تقدر تضيفه بعد ما الجلسة تخلص.</p>
         </div>
       </div>
 
@@ -1036,6 +1066,12 @@ function openEditLesson(sId,lId,title,type,videoUrl,duration,isPreview,desc,cont
   document.getElementById('lesson-content-editor').innerHTML=content;
   document.getElementById('existing-video-id').value='';
   document.getElementById('existing-video-picker').style.display='none';
+  const li=document.querySelector('.lesson-item[data-lesson-id="'+lId+'"]');
+  const liveStart=li?li.dataset.liveStart||'':'';
+  document.getElementById('lesson-live-start').value=liveStart?liveStart.slice(0,16):'';
+  document.getElementById('lesson-live-duration').value=(li&&li.dataset.liveDuration)||60;
+  document.getElementById('lesson-live-join').value=(li&&li.dataset.liveJoin)||'';
+  document.getElementById('lesson-live-recording').value=(li&&li.dataset.liveRecording)||'';
   switchType(type); openModal('lesson-modal');
 }
 function clearLessonForm() {
@@ -1054,6 +1090,9 @@ function switchType(type) {
   if(type==='video'){
     document.getElementById('field-video').classList.add('active');
     if(lessonModalMode==='add')document.getElementById('existing-video-picker').style.display='';
+  } else if(type==='live'){
+    document.getElementById('field-live').classList.add('active');
+    document.getElementById('existing-video-picker').style.display='none';
   } else {
     document.getElementById('field-text').classList.add('active');
     document.getElementById('existing-video-picker').style.display='none';
@@ -1070,10 +1109,22 @@ async function saveLesson() {
   const existing_video=document.getElementById('existing-video-id').value;
   if(!title){toast(T.lessonTitleRequired,'error');return;}
   if(type==='video'&&!video_url&&!existing_video){toast(T.videoUrlRequired,'error');return;}
-  if(type!=='video'&&!content){toast(T.contentRequired,'error');return;}
+  if(type!=='video'&&type!=='live'&&!content){toast(T.contentRequired,'error');return;}
+  if(type==='live'){
+    const liveStart=document.getElementById('lesson-live-start').value;
+    const liveJoin=document.getElementById('lesson-live-join').value.trim();
+    if(!liveStart||!liveJoin){toast('درس اللايف محتاج ميعاد بدء ولينك دخول.','error');return;}
+  }
   const btn=document.getElementById('lesson-modal-save');
   setLoading(btn,true);
   const body={title,lesson_type:type,video_url,video_duration:duration,is_preview,description,content};
+  if(type==='live'){
+    const startValue=document.getElementById('lesson-live-start').value;
+    body.live_starts_at=startValue?new Date(startValue).toISOString():'';
+    body.live_duration_minutes=parseInt(document.getElementById('lesson-live-duration').value,10)||60;
+    body.live_join_url=document.getElementById('lesson-live-join').value.trim();
+    body.live_recording_url=document.getElementById('lesson-live-recording').value.trim();
+  }
   if(lessonModalMode==='add'&&existing_video)body.existing_video_id=parseInt(existing_video);
   let res;
   if(lessonModalMode==='add'){

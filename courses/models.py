@@ -518,6 +518,7 @@ class Lesson(models.Model):
         ('video', 'Video Lesson'),
         ('text', 'Text Lesson'),
         ('article', 'Article'),
+        ('live', 'Live Session'),
     ]
 
     section = models.ForeignKey(
@@ -539,6 +540,14 @@ class Lesson(models.Model):
         default=0,
         help_text='Duration in minutes',
     )
+    # ميعاد بدء الجلسة المباشرة
+    live_starts_at = models.DateTimeField(null=True, blank=True)
+    # مدة الجلسة بالدقايق
+    live_duration_minutes = models.PositiveIntegerField(default=60)
+    # لينك دخول الجلسة
+    live_join_url = models.URLField(max_length=500, blank=True)
+    # لينك التسجيل بعد ما الجلسة تخلص
+    live_recording_url = models.URLField(max_length=500, blank=True)
     is_preview = models.BooleanField(
         default=False,
         help_text='Free preview — visible before enrollment',
@@ -556,11 +565,39 @@ class Lesson(models.Model):
     def __str__(self):
         return f"[{self.section.title}] Lesson {self.order}: {self.title}"
 
+    @property
+    def live_ends_at(self):
+        """وقت نهاية الجلسة = البداية + المدة."""
+        from datetime import timedelta
+
+        if not self.live_starts_at:
+            return None
+        return self.live_starts_at + timedelta(minutes=self.live_duration_minutes)
+
+    @property
+    def live_state(self):
+        """'scheduled' | 'live' | 'ended'، أو 'none' لو الدرس مش لايف."""
+        from django.utils import timezone
+
+        if self.lesson_type != 'live' or not self.live_starts_at:
+            return 'none'
+        now = timezone.now()
+        if now < self.live_starts_at:
+            return 'scheduled'
+        if now < self.live_ends_at:
+            return 'live'
+        return 'ended'
+
+    @property
+    def live_recording_available(self):
+        return bool(self.live_recording_url)
+
     def get_icon(self):
         icons = {
             'video': 'fas fa-play-circle',
             'text': 'fas fa-file-alt',
             'article': 'fas fa-newspaper',
+            'live': 'fas fa-video',
         }
         return icons.get(self.lesson_type, 'fas fa-file')
 
@@ -569,10 +606,13 @@ class Lesson(models.Model):
             'video': 'Video',
             'text': 'Text',
             'article': 'Article',
+            'live': 'Live',
         }
         return labels.get(self.lesson_type, 'Lesson')
 
     def get_duration_display(self):
+        if self.lesson_type == 'live':
+            return '%dm' % self.live_duration_minutes
         if self.lesson_type == 'video' and self.video_duration:
             mins = int(self.video_duration)
             secs = int((self.video_duration - mins) * 60)

@@ -79,6 +79,10 @@ urlpatterns = [
          views_curriculum.lesson_reorder, name='lesson_reorder'),
     path('instructor/curriculum/<int:course_id>/section/<int:section_id>/lesson/<int:lesson_id>/update/',
          views_curriculum.lesson_update, name='lesson_update'),
+
+    # ── R23: رابط تسجيل الدرس اللايف ────────────────────────────────────────
+    path('instructor/curriculum/<int:course_id>/section/<int:section_id>/lesson/<int:lesson_id>/recording/',
+         views_curriculum.lesson_live_recording, name='lesson_live_recording'),
     path('instructor/curriculum/<int:course_id>/section/<int:section_id>/lesson/<int:lesson_id>/delete/',
          views_curriculum.lesson_delete, name='lesson_delete'),
 
