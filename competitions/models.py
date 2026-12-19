@@ -7,10 +7,7 @@ import uuid
 
 
 logger = logging.getLogger(__name__)
-from django.db import models
-from django.conf import settings
 from django.utils.text import slugify
-import uuid
 import re
 
 def clean_text(text):
@@ -299,6 +296,8 @@ class Certificate(models.Model):
         related_name='certificates'
     )
     certificate_number = models.CharField(max_length=36, unique=True)
+    # توكن عام للتحقق من الشهادة من غير ما يكشف رقم الشهادة نفسه
+    verify_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     issued_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

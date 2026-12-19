@@ -6,6 +6,7 @@ app_name = 'competitions'
 urlpatterns = [
     path('leaderboard/', views.public_leaderboard, name='public_leaderboard'),
     path('course/<int:course_id>/leaderboard/', views.course_leaderboard, name='course_leaderboard'),
+    path('<uuid:token>/verify/', views.verify_competition_certificate, name='verify_competition_certificate'),
     path('', views.competition_list, name='competition_list'),
     path('create/', views.create_competition, name='create_competition'),
     path('<int:competition_id>/<str:competition_title>/', views.competition_detail, name='competition_detail'),

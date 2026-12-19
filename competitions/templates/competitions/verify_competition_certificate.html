@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Certificate verification" %}{% endblock %}
+
+{% block content %}
+<style>
+  .vc-page { max-width: 720px; margin: 0 auto; padding: 24px 16px; }
+  .vc-hero { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 32px 20px; text-align: center; margin-bottom: 24px; }
+  .vc-badge { display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--emerald-500); color: var(--emerald-500); font-size: 2rem; margin-bottom: 12px; }
+  .vc-hero h1 { color: var(--text-h); margin: 0 0 8px; }
+  .vc-genuine { color: var(--emerald-500); font-weight: 700; margin: 0; }
+  .vc-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px 20px; }
+  .vc-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .vc-row:last-child { border-bottom: 0; }
+  .vc-row i { width: 24px; text-align: center; color: var(--violet-500); }
+  .vc-label { color: var(--text-muted); font-size: .85rem; min-width: 110px; }
+  .vc-value { color: var(--text-h); font-weight: 600; word-break: break-word; }
+  .vc-rank { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; border-radius: 50%; background: #fbbf24; color: #1a1a1a; font-weight: 700; }
+  .vc-links { margin-top: 20px; text-align: center; }
+  .vc-links a { color: var(--violet-500); }
+</style>
+
+<div class="vc-page">
+  <section class="vc-hero">
+    <span class="vc-badge"><i class="fas fa-circle-check"></i></span>
+    <h1>{% trans "Certificate verified" %}</h1>
+    <p class="vc-genuine">{% trans "This certificate is genuine and was issued by Eduvia." %}</p>
+  </section>
+
+  <section class="vc-card">
+    <div class="vc-row">
+      <i class="fas fa-user"></i>
+      <span class="vc-label">{% trans "Student" %}</span>
+      <span class="vc-value">{{ student_name }}</span>
+    </div>
+    <div class="vc-row">
+      <i class="fas fa-trophy"></i>
+      <span class="vc-label">{% trans "Competition" %}</span>
+      <span class="vc-value">{{ competition.title }}</span>
+    </div>
+    {% if rank %}
+    <div class="vc-row">
+      <i class="fas fa-medal"></i>
+      <span class="vc-label">{% trans "Final rank" %}</span>
+      <span class="vc-value"><span class="vc-rank"><bdi dir="ltr">{{ rank }}</bdi></span></span>
+    </div>
+    {% endif %}
+    <div class="vc-row">
+      <i class="fas fa-calendar-check"></i>
+      <span class="vc-label">{% trans "Issue date" %}</span>
+      <span class="vc-value">{{ issued_date }}</span>
+    </div>
+    <div class="vc-row">
+      <i class="fas fa-hashtag"></i>
+      <span class="vc-label">{% trans "Certificate number" %}</span>
+      <span class="vc-value"><bdi dir="ltr">{{ number }}</bdi></span>
+    </div>
+  </section>
+
+  <div class="vc-links">
+    <a href="{{ leaderboard_url }}"><i class="fas fa-ranking-star"></i> {% trans "View the competition leaderboard" %}</a>
+  </div>
+</div>
+{% endblock %}

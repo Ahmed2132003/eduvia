@@ -27,6 +27,10 @@ from django.db.models import Q, Sum
 from accounts.models import Profile
 from gamification.models import XPEvent
 from gamification.services import level_for_xp, level_title
+from courses.views_certificates import arabic_date, certificate_student_name
+
+from .models import Certificate
+from .prizes import competition_rank
 from courses.models import Course, Lesson
 
 logger = logging.getLogger(__name__)
@@ -629,7 +633,27 @@ def course_leaderboard(request, course_id):
     })
 
 
-@login_required
+def verify_competition_certificate(request, token):
+    """Public page that proves a competition certificate is genuine."""
+    certificate = get_object_or_404(
+        Certificate.objects.select_related('user', 'competition'), verify_token=token,
+    )
+    competition = certificate.competition
+    response = render(request, 'competitions/verify_competition_certificate.html', {
+        'student_name': certificate_student_name(certificate.user),
+        'competition': competition,
+        'rank': competition_rank(competition, certificate.user),
+        'issued_date': arabic_date(certificate.issued_at),
+        'number': certificate.certificate_number,
+        'leaderboard_url': reverse('competitions:leaderboard', kwargs={
+            'competition_id': competition.pk,
+            'competition_title': clean_text(competition.title),
+        }),
+    })
+    response['X-Robots-Tag'] = 'noindex'
+    return response
+
+
 def leaderboard(request, competition_id, competition_title):
     competition = get_object_or_404(Competition, id=competition_id)
     cleaned_title = clean_text(competition.title)
@@ -650,9 +674,16 @@ def leaderboard(request, competition_id, competition_title):
     for p in participants:
         profile = getattr(p.user, 'profile', None)
         p.level, p.level_title = _level_fields(profile.xp if profile else 0)
+    # Verification token of the viewer's certificate, once it has been issued
+    certificate_token = None
+    if request.user.is_authenticated:
+        own_certificate = Certificate.objects.filter(
+            user=request.user, competition=competition).first()
+        certificate_token = own_certificate.verify_token if own_certificate else None
 
     return render(request, 'competitions/leaderboard.html', {
         'competition': competition,
         'participants': participants,
+        'certificate_token': certificate_token,
         'slugified_competition_title': cleaned_title,
     })

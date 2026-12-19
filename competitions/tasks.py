@@ -11,6 +11,7 @@ from notifications.models import Notification
 from notifications.services import notify_many
 
 from .models import Competition, CompetitionSeries, Participant, Question
+from .prizes import award_competition_prize, leaderboard_url
 
 logger = logging.getLogger(__name__)
 
@@ -133,6 +134,11 @@ def close_finished_competitions():
             Competition.objects.filter(pk=competition.pk).update(is_active=False)
 
             closed += 1
+            # Prize coupons for the top three; a failure here must not skip the round-closed notice
+            try:
+                award_competition_prize(competition)
+            except Exception:
+                logger.exception('Awarding prizes failed for competition %s', competition.pk)
             if competition.auto_generated:
                 User = get_user_model()
                 user_ids = set(competition.participants.values_list('user_id', flat=True))

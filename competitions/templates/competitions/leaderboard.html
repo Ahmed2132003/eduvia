@@ -481,6 +481,8 @@
   margin-bottom: 4px;
 }
 .cert-sub { font-size: 13px; color: var(--text-muted); }
+.cert-verify-line { margin: 12px 0 0; font-size: .85rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cert-verify-line a { color: var(--violet-500); word-break: break-all; }
 .cert-download-btn {
   display: inline-flex; align-items: center; gap: 10px;
   padding: 12px 28px; border-radius: var(--radius-md);
@@ -786,6 +788,14 @@
               <span data-i18n="download-cert">Download Certificate</span>
             </a>
           </div>
+          {% if certificate_token %}
+          {% url 'competitions:verify_competition_certificate' token=certificate_token as verify_path %}
+          <p class="cert-verify-line">
+            <i class="fas fa-shield-halved"></i>
+            <span data-i18n="cert-verify">Share your certificate verification link:</span>
+            <a href="{{ verify_path }}"><bdi dir="ltr">{{ request.scheme }}://{{ request.get_host }}{{ verify_path }}</bdi></a>
+          </p>
+          {% endif %}
         </div>
         {% endif %}
       {% endfor %}
@@ -811,7 +821,7 @@ const I18N = {
     'back-competition':'Back to Competition','all-competitions':'All Competitions',
     'cert-title':'Certificate of Achievement',
     'cert-sub':'You finished in the top 3 — download your certificate!',
-    'download-cert':'Download Certificate','courses':'Courses','login':'Login',
+    'download-cert':'Download Certificate','cert-verify':'Share your certificate verification link:','courses':'Courses','login':'Login',
     'nav-competitions':'Competitions',
   },
   ar: {
@@ -823,7 +833,7 @@ const I18N = {
     'back-competition':'العودة للمسابقة','all-competitions':'كل المسابقات','platform-leaderboard':'لوحة المتصدرين العامة','level':'المستوى',
     'cert-title':'شهادة تقدير',
     'cert-sub':'لقد احتللت مكاناً في أفضل 3 — حمّل شهادتك!',
-    'download-cert':'تحميل الشهادة','courses':'الكورسات','login':'تسجيل الدخول',
+    'download-cert':'تحميل الشهادة','cert-verify':'شارك رابط التحقق من شهادتك:','courses':'الكورسات','login':'تسجيل الدخول',
     'nav-competitions':'المسابقات',
   }
 };

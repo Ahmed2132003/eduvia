@@ -78,6 +78,14 @@
   #course-catalog .courses-section { padding: 20px 16px; }
   #course-catalog .flash-messages { padding: 12px 16px 0; }
 }
+  #course-catalog .coupon-bar { margin: 0 20px 4px; padding: 14px 16px; border: 1px solid var(--cc-line); border-radius: 16px; background: var(--academy-card); }
+  #course-catalog .coupon-bar-label { display: block; font-size: .85rem; color: var(--text-muted); margin-bottom: 8px; }
+  #course-catalog .coupon-bar-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  #course-catalog .coupon-bar-input { flex: 1 1 180px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); color: var(--text-h); font-family: inherit; }
+  #course-catalog .coupon-bar-btn { padding: 10px 18px; border: 0; border-radius: 10px; color: #fff; font-weight: 700; cursor: pointer; background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+  #course-catalog .coupon-bar-clear { padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--text-muted); cursor: pointer; font-family: inherit; }
+  #course-catalog .coupon-bar-hint { margin: 8px 0 0; font-size: .8rem; color: var(--text-muted); }
+  #course-catalog .coupon-bar-hint.ok { color: var(--academy-accent); }
     </style>
 {% endblock %}
 
@@ -155,7 +163,6 @@
             <button type="submit" class="search-btn">{% trans "Search" %}</button>
         </div>
         <div class="filter-chips" role="group" aria-label="{% trans "Filter courses"|force_escape %}">
-
             <button type="button" class="filter-chip active" onclick="filterCards('all', this)">
                 <i class="fas fa-th-large" aria-hidden="true"></i> {% trans "All" %}
             </button>
@@ -169,6 +176,21 @@
             </button>
         </div>
     </form>
+
+    {% if user.is_authenticated %}
+    <!-- ── Discount code (applied to any course you buy) ─────────────── -->
+    <div class="coupon-bar" id="coupon-bar">
+      <label for="coupon-input" class="coupon-bar-label">
+        <i class="fas fa-ticket" aria-hidden="true"></i> {% trans "Have a discount code?" %}
+      </label>
+      <div class="coupon-bar-row">
+        <input type="text" id="coupon-input" dir="ltr" autocomplete="off" maxlength="32" placeholder="WIN-XXXXXXXX" class="coupon-bar-input">
+        <button type="button" id="coupon-apply" class="coupon-bar-btn">{% trans "Apply" %}</button>
+        <button type="button" id="coupon-clear" class="coupon-bar-clear" hidden>{% trans "Remove" %}</button>
+      </div>
+      <p id="coupon-hint" class="coupon-bar-hint" hidden>{% trans "The code is applied at checkout." %}</p>
+    </div>
+    {% endif %}
 
     <!-- ── Courses Grid ──────────────────────────────────────────────── -->
     <section class="courses-section">
@@ -277,6 +299,42 @@
 {% endblock %}
 
 {% block extra_js %}
+<script>
+/* ── Discount code: kept in sessionStorage and added to every buy link ── */
+(function () {
+  var KEY = 'eduvia_coupon';
+  var input = document.getElementById('coupon-input');
+  var apply = document.getElementById('coupon-apply');
+  var clear = document.getElementById('coupon-clear');
+  var hint = document.getElementById('coupon-hint');
+  if (!input || !apply) return;
+  function links() {
+    /* only paid courses go through the payment flow; free ones use the marketplace checkout */
+    return document.querySelectorAll('a.card-btn-buy[href*="/payments/course/"]');
+  }
+  function paint(code) {
+    links().forEach(function (a) {
+      var base = a.getAttribute('href').split('?')[0];
+      a.setAttribute('href', code ? base + '?coupon=' + encodeURIComponent(code) : base);
+    });
+    if (hint) { hint.hidden = !code; hint.classList.toggle('ok', !!code); }
+    if (clear) clear.hidden = !code;
+  }
+  function read() { try { return sessionStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function write(code) { try { code ? sessionStorage.setItem(KEY, code) : sessionStorage.removeItem(KEY); } catch (e) {} }
+  var saved = read();
+  if (saved) { input.value = saved; paint(saved); }
+  apply.addEventListener('click', function () {
+    var code = (input.value || '').trim().toUpperCase();
+    input.value = code;
+    write(code);
+    paint(code);
+  });
+  if (clear) clear.addEventListener('click', function () {
+    input.value = ''; write(''); paint('');
+  });
+})();
+</script>
 <script>
 /* ── Filter chips ────────────────────────────────────────────────────── */
 function filterCards(type, chip) {

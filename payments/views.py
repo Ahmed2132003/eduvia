@@ -1,4 +1,6 @@
 
+from decimal import Decimal
+
 import hashlib
 import hmac
 import json
@@ -26,7 +28,7 @@ from . import xpay
 from courses.models import Course
 
 from . import paymob
-from .models import Payment, PaymentEvent
+from .models import Coupon, CouponRedemption, Payment, PaymentEvent
 
 
 def _billing_phone(user):
@@ -269,6 +271,37 @@ def _finish(request, template, payment=None, course=None):
     return render(request, template, {'payment': payment, 'course': course})
 
 
+def _resolve_coupon(code, amount, user):
+    """Return (coupon, discount, error); error is Arabic text when the code can't be used."""
+    code = (code or '').strip().upper()
+    if not code:
+        return None, Decimal('0.00'), None
+    coupon = Coupon.objects.filter(code=code).first()
+    if coupon is None:
+        return None, Decimal('0.00'), 'كود الخصم مش صحيح.'
+    if not coupon.is_active or not coupon.is_in_window:
+        return None, Decimal('0.00'), 'كود الخصم منتهي أو غير مفعّل.'
+    if coupon.is_used_up:
+        return None, Decimal('0.00'), 'كود الخصم استُخدم بالكامل.'
+    discount = coupon.discount_for(amount)
+    if discount <= 0:
+        return None, Decimal('0.00'), f'الكود ده بيشتغل على مشتريات من {coupon.min_amount:.2f} جنيه فأكتر.'
+    return coupon, discount, None
+
+
+def _reserve_coupon(coupon, user, amount_before, amount_after):
+    """Lock the coupon, re-check it, count the use and log the redemption; None if it was just used up."""
+    with transaction.atomic():
+        locked = Coupon.objects.select_for_update().get(pk=coupon.pk)
+        if not locked.is_valid_now:
+            return None
+        locked.uses_count += 1
+        locked.save(update_fields=['uses_count'])
+        return CouponRedemption.objects.create(
+            coupon=locked, user=user, amount_before=amount_before, amount_after=amount_after,
+        )
+
+
 @login_required
 def start_course_payment(request, course_id):
 
@@ -282,13 +315,33 @@ def start_course_payment(request, course_id):
         messages.info(request, 'You are already enrolled in this course.')
         return redirect(details_url)
 
+    # Optional coupon: a bad code never blocks the purchase, the full price is charged instead
+    charge_amount = course.price
+    redemption = None
+    coupon_code = (request.GET.get('coupon') or '').strip()
+    if coupon_code:
+        coupon, discount, coupon_error = _resolve_coupon(coupon_code, course.price, request.user)
+        if coupon is not None and discount >= course.price:
+            # Paymob cannot charge zero
+            coupon, coupon_error = None, 'كود الخصم ده بيغطي السعر كله ومش مدعوم في الدفع أونلاين.'
+        if coupon is not None:
+            redemption = _reserve_coupon(coupon, request.user, course.price, course.price - discount)
+            if redemption is None:
+                coupon_error = 'كود الخصم استُخدم بالكامل.'
+            else:
+                charge_amount = course.price - discount
+        if coupon_error:
+            messages.error(request, coupon_error)
     payment = Payment.objects.create(
         user=request.user,
-        amount=course.price,
+        amount=charge_amount,
         purpose=Payment.Purpose.COURSE,
         object_id=str(course.id),
     )
-    amount_cents = paymob.amount_to_cents(course.price)
+    if redemption is not None:
+        redemption.payment = payment
+        redemption.save(update_fields=['payment'])
+    amount_cents = paymob.amount_to_cents(charge_amount)
     items = [{
         'name': course.title[:50],
         'amount_cents': amount_cents,
