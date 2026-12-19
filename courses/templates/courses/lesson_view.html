@@ -406,7 +406,7 @@
     <div class="video-shell" id="video-shell">
       {% if lesson.video_url %}
         {% if video_token %}
-          {# E34: الفيديو بيتحمّل بتوكن مؤقت، مش بلينك دائم #}
+          {# E34: video loads with a temporary token, not a permanent link #}
           <iframe title="{{ lesson.title }}" src="{% url 'courses:lesson_media' video_token.raw_token %}"
                   allowfullscreen allow="autoplay; fullscreen" id="lesson-iframe"></iframe>
         {% else %}
@@ -564,7 +564,7 @@
                     <div class="essay-q-text">{{ q.question }}</div>
                     <textarea class="essay-textarea" id="essay-{{ forloop.counter0 }}"
                       rows="5" maxlength="3000"
-                      placeholder="{% if request.LANGUAGE_CODE == 'ar' %}اكتب إجابتك هنا...{% else %}Write your answer here…{% endif %}"
+                      placeholder="{% trans 'Write your answer here…' context 'essay textarea' %}"
                       oninput="updateCharCount(this, 'essay-count-{{ forloop.counter0 }}')"></textarea>
                     <div class="char-count" id="essay-count-{{ forloop.counter0 }}">0 / 3000</div>
                   </div>
@@ -1079,7 +1079,7 @@ const I18N = {
     ext_link_instructions:'زر الرابط، أكمل النشاط، ثم تأكيد أدناه.',
     required_resource:'المورد المطلوب', open_link:'فتح الرابط',
     confirm_visited:'لقد زرت الرابط وأكملت النشاط.',
-    upload_instructions:'ارفع ملف الواجب الخاص بك.',
+    upload_instructions:'{% trans "Upload your assignment file." %}',
   }
 };
 let currentLang = '{{ LESSON_LANG|escapejs }}'.toLowerCase().startsWith('en') ? 'en' : 'ar';
@@ -1243,7 +1243,7 @@ async function attemptComplete(auto = false) {
   const video = document.getElementById('lesson-video');
   const duration = video ? video.duration : 0;
   if (!auto && video && (maxWatched / duration) < APP.completionThreshold) {
-    toast(currentLang === 'ar' ? 'شاهد 85% على الأقل أولاً.' : 'Watch at least 85% first.', 'error');
+    toast('{% blocktrans %}Watch at least 85%% first.{% endblocktrans %}', 'error');
     return;
   }
   const btn = document.getElementById('complete-btn');
@@ -1254,12 +1254,12 @@ async function attemptComplete(auto = false) {
       APP.alreadyComplete = true;
       if (btn) { btn.className = 'complete-btn complete-btn-done'; btn.innerHTML = '<i class="fas fa-check-circle"></i> Completed!'; btn.disabled = true; }
       document.getElementById('prog-hint')?.remove();
-      toast(currentLang === 'ar' ? '🎉 تم إكمال الدرس!' : '🎉 Lesson completed!', 'success');
+      toast('{% trans "🎉 Lesson completed!" %}', 'success');
       spawnConfetti();
       updateSidebarCheck();
     }
   } catch(e) {
-    toast(currentLang === 'ar' ? 'خطأ في الشبكة.' : 'Network error.', 'error');
+    toast('{% trans "Network error." %}', 'error');
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-lock"></i> Mark as Complete'; }
   }
 }
@@ -1327,7 +1327,7 @@ async function submitTask() {
       else { answers.push(checked.value); }
     });
     if (!allAnswered) {
-      toast(currentLang === 'ar' ? 'أجب على جميع الأسئلة.' : 'Please answer all questions.', 'error');
+      toast('{% trans "Please answer all questions." %}', 'error');
       return;
     }
     body = { task_id: APP.taskId, task_type: type, answers };
@@ -1336,13 +1336,13 @@ async function submitTask() {
     const texts = [];
     document.querySelectorAll('.essay-textarea').forEach(ta => texts.push(ta.value.trim()));
     const empty = texts.some(t => !t);
-    if (empty) { toast(currentLang === 'ar' ? 'يرجى ملء جميع الإجابات.' : 'Please fill all answers.', 'error'); return; }
+    if (empty) { toast('{% trans "Please fill all answers." %}', 'error'); return; }
     body = { task_id: APP.taskId, task_type: type, essay_texts: texts };
 
   } else if (type === 'file_upload') {
     const fileUrl = document.getElementById('task-file-url')?.value.trim();
     if (!taskFileSelected_val && !fileUrl) {
-      toast(currentLang === 'ar' ? 'الرجاء رفع ملف أو إدخال رابط.' : 'Please upload a file or enter a URL.', 'error');
+      toast('{% trans "Please upload a file or enter a URL." %}', 'error');
       return;
     }
     // Use FormData for file
@@ -1357,7 +1357,7 @@ async function submitTask() {
   } else if (type === 'external_link') {
     const chk = document.getElementById('ext-visited-chk');
     if (!chk || !chk.checked) {
-      toast(currentLang === 'ar' ? 'يرجى تأكيد زيارة الرابط.' : 'Please confirm you visited the link.', 'error');
+      toast('{% trans "Please confirm you visited the link." %}', 'error');
       return;
     }
     body = { task_id: APP.taskId, task_type: type, external_url_visited: true };
@@ -1378,19 +1378,19 @@ async function submitTask() {
         // Auto mark lesson as complete
         await api(APP.urls.progress, { current_time: APP.videoDuration || 0 });
         updateSidebarCheck();
-        toast(currentLang === 'ar' ? '🎉 نجحت في المهمة! الدرس التالي مفتوح.' : '🎉 Task passed! Next lesson unlocked.', 'success');
+        toast('{% trans "🎉 Task passed! Next lesson unlocked." %}', 'success');
         spawnConfetti();
         // Highlight MCQ correct/wrong
         if (type === 'mcq' && data.correct_answers) highlightMCQResults(data.correct_answers);
       } else {
-        toast(currentLang === 'ar' ? 'لم تنجح. حاول مرة أخرى.' : 'Not passed. Try again!', 'error');
+        toast('{% trans "Not passed. Try again!" %}', 'error');
       }
     } else {
       toast(data.error || 'Submission error.', 'error');
     }
   } catch(e) {
     setLoading('task-submit-btn', false);
-    toast(currentLang === 'ar' ? 'خطأ في الشبكة.' : 'Network error.', 'error');
+    toast('{% trans "Network error." %}', 'error');
   }
 }
 
@@ -1429,14 +1429,14 @@ function showTaskResult(score, passed, feedback, type) {
 
   if (icon) icon.textContent = passed ? '🎉' : '❌';
   if (title) title.textContent = passed
-    ? (currentLang === 'ar' ? 'مبروك! نجحت!' : 'Congratulations! Passed!')
-    : (currentLang === 'ar' ? 'لم تنجح بعد' : 'Not Passed Yet');
+    ? '{% trans "Congratulations! Passed!" %}'
+    : '{% trans "Not Passed Yet" %}';
   if (msg) msg.textContent = feedback || (passed
-    ? (currentLang === 'ar' ? 'تم إكمال المهمة بنجاح.' : 'Task completed successfully.')
-    : (currentLang === 'ar' ? `تحتاج ${APP.taskPassingScore}% للنجاح.` : `You need ${APP.taskPassingScore}% to pass.`));
+    ? '{% trans "Task completed successfully." %}'
+    : '{% blocktrans %}You need {score}%% to pass.{% endblocktrans %}'.replace('{score}', APP.taskPassingScore));
   if (detail) detail.textContent =
-    (currentLang === 'ar' ? 'درجتك: ' : 'Your score: ') + Math.round(score) + '% | ' +
-    (currentLang === 'ar' ? 'درجة النجاح: ' : 'Passing: ') + APP.taskPassingScore + '%';
+    '{% trans "Your score: " %}' + Math.round(score) + '% | ' +
+    '{% trans "Passing: " %}' + APP.taskPassingScore + '%';
 }
 
 function highlightMCQResults(correctAnswers) {
@@ -1492,14 +1492,14 @@ function updateRatingUI(avg, total, yours) {
   if (avgBig) avgBig.textContent = avg.toFixed(1);
   if (metaAvg) metaAvg.textContent = avg.toFixed(1);
   if (metaTotal) metaTotal.textContent = total;
-  if (totalLbl) totalLbl.textContent = `${currentLang === 'ar' ? 'بناءً على' : 'Based on'} ${total} ${I18N[currentLang].ratings}`;
+  if (totalLbl) totalLbl.textContent = `{% trans "Based on" %} ${total} ${I18N[currentLang].ratings}`;
   renderStarDisplay(avg);
   if (yours) {
     selectedRating = yours; highlightStars(yours);
     const lbl = document.getElementById('rat-sel-lbl');
     if (lbl) lbl.textContent = `${yours} ★`;
     const btn = document.getElementById('rat-submit-btn');
-    if (btn) { btn.textContent = currentLang === 'ar' ? 'تحديث التقييم' : 'Update Rating'; btn.disabled = false; }
+    if (btn) { btn.textContent = '{% trans "Update Rating" %}'; btn.disabled = false; }
   }
 }
 function renderStarDisplay(avg) {
@@ -1524,7 +1524,7 @@ function highlightStars(v) {
   });
 }
 async function submitRating() {
-  if (!selectedRating) { toast(currentLang === 'ar' ? 'اختر تقييماً.' : 'Pick a rating first.', 'error'); return; }
+  if (!selectedRating) { toast('{% trans "Pick a rating first." %}', 'error'); return; }
   setLoading('rat-submit-btn', true);
   try {
     const data = await api(APP.urls.rate, { rating: selectedRating });
@@ -1532,7 +1532,7 @@ async function submitRating() {
       updateRatingUI(data.avg_rating, data.total_ratings, data.your_rating);
       const fb = document.getElementById('rat-fb');
       if (fb) { fb.className = 'rating-fb ok'; fb.innerHTML = `<i class="fas fa-check-circle"></i> ${data.updated ? 'Updated' : 'Submitted'}! Avg: ${data.avg_rating.toFixed(1)}★`; }
-      toast(currentLang === 'ar' ? `شكراً! أرسلت ${selectedRating}★` : `Thanks! ${selectedRating}★ submitted.`, 'success');
+      toast('{% trans "Thanks! {rating}★ submitted." %}'.replace('{rating}', selectedRating), 'success');
     } else { toast(data.error || 'Error.', 'error'); }
   } catch(e) { toast('Network error.', 'error'); }
   finally { setLoading('rat-submit-btn', false); }
@@ -1544,7 +1544,7 @@ async function submitRating() {
 async function submitComment() {
   const inp = document.getElementById('comment-inp');
   const content = (inp?.value || '').trim();
-  if (!content) { toast(currentLang === 'ar' ? 'اكتب تعليقاً.' : 'Write a comment first.', 'error'); return; }
+  if (!content) { toast('{% trans "Write a comment first." %}', 'error'); return; }
   setLoading('comment-btn', true);
   try {
     const data = await api(APP.urls.comment, { content });
@@ -1565,20 +1565,20 @@ async function submitComment() {
       list.insertBefore(el, list.firstChild);
       const cnt = document.getElementById('comment-count');
       if (cnt) cnt.textContent = (parseInt(cnt.textContent)||0)+1;
-      toast(currentLang === 'ar' ? 'تم نشر التعليق.' : 'Comment posted!', 'success');
+      toast('{% trans "Comment posted!" %}', 'success');
     } else { toast(data.error || 'Error.', 'error'); }
   } catch(e) { toast('Network error.', 'error'); }
   finally { setLoading('comment-btn', false); }
 }
 async function deleteComment(id) {
-  if (!confirm(currentLang === 'ar' ? 'حذف هذا التعليق؟' : 'Delete this comment?')) return;
+  if (!confirm('{% trans "Delete this comment?" %}')) return;
   try {
     const data = await api(`/courses/lesson/${APP.lessonId}/comment/${id}/delete/`, {});
     if (data.ok) {
       document.getElementById(`comment-${id}`)?.remove();
       const cnt = document.getElementById('comment-count');
       if (cnt) cnt.textContent = Math.max(0, (parseInt(cnt.textContent)||1)-1);
-      toast(currentLang === 'ar' ? 'تم حذف التعليق.' : 'Deleted.', 'info');
+      toast('{% trans "Deleted." %}', 'info');
     }
   } catch(e) { toast('Error.', 'error'); }
 }
@@ -1595,7 +1595,7 @@ function fileDrop(e) { e.preventDefault(); document.getElementById('att-drop').c
 async function uploadAttachment() {
   const url  = document.getElementById('att-url')?.value.trim();
   const desc = document.getElementById('att-desc')?.value.trim();
-  if (!attFile && !url) { toast(currentLang === 'ar' ? 'اختر ملفاً أو أدخل رابطاً.' : 'Choose a file or enter a URL.', 'error'); return; }
+  if (!attFile && !url) { toast('{% trans "Choose a file or enter a URL." %}', 'error'); return; }
   const fd = new FormData();
   if (attFile) fd.append('file', attFile);
   if (url) fd.append('file_url', url);
@@ -1626,13 +1626,13 @@ async function uploadAttachment() {
       attFile = null;
       const cnt = document.getElementById('attach-count');
       if (cnt) cnt.textContent = (parseInt(cnt.textContent)||0)+1;
-      toast(currentLang === 'ar' ? 'تم رفع الملف!' : 'Uploaded!', 'success');
+      toast('{% trans "Uploaded!" %}', 'success');
     } else { toast(data.error || 'Error.', 'error'); }
   } catch(e) { toast('Error.', 'error'); }
   finally { setLoading('att-btn', false); }
 }
 async function deleteAttachment(id) {
-  if (!confirm(currentLang === 'ar' ? 'حذف هذا الملف؟' : 'Delete?')) return;
+  if (!confirm('{% trans "Delete?" %}')) return;
   try {
     const data = await api(`/courses/lesson/${APP.lessonId}/attachment/${id}/delete/`, {});
     if (data.ok) {
