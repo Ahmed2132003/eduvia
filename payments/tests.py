@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 
 import requests
 from django.contrib.auth import get_user_model
+from django.contrib.messages.storage.fallback import FallbackStorage
 from django.test import TestCase, override_settings
 
 from . import paymob
@@ -301,6 +302,10 @@ class EnrollCourseRoutingTests(TestCase):
     def _enroll(self, course):
         request = self.factory.get('/enroll/')
         request.user = self.student
+        # R09 added a confirmation message to the free-course path; a bare
+        # RequestFactory request has no message storage, so give it one.
+        request.session = self.client.session
+        request._messages = FallbackStorage(request)
         return enroll_course(request, course.id, 'test-course')
 
     def test_free_course_does_not_go_through_payments(self):

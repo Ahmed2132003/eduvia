@@ -144,15 +144,43 @@ def _fulfill_group_subscription(payment):
     transaction_id = payment.paymob_transaction_id
     now = timezone.now()
     duration_days = getattr(subscription.plan, 'duration_days', None) or 30
+    group = subscription.group
+    # Part 10: نفس منطق قبول الدفع من الأدمن — الترقية بتحترم upgrade_mode
+    # بدل ما تفتح دورة شهرية جديدة دايمًا، والاشتراك القديم بيتقفل عشان
+    # مايفضلش فيه اشتراكين active على نفس الجروب.
+    upgrade = subscription.upgrade_source.select_related(None).first()
+    old_active_subscription = (
+        GroupSubscription.objects
+        .filter(group=group, status='active')
+        .exclude(pk=subscription.pk)
+        .order_by('-end_date')
+        .first()
+    )
+    if (
+        upgrade
+        and upgrade.upgrade_mode == 'keep_end_date'
+        and old_active_subscription
+        and old_active_subscription.end_date
+    ):
+        new_end_date = old_active_subscription.end_date
+    else:
+        new_end_date = now + timedelta(days=duration_days)
     payment.status = Payment.Status.PAID
     payment.save()
     subscription.status = 'active'
     subscription.start_date = now
-    subscription.end_date = now + timedelta(days=duration_days)
+    subscription.end_date = new_end_date
     subscription.amount_paid = payment.amount
     subscription.reminder_3days_sent = False
     subscription.reminder_1day_sent = False
     subscription.save()
+    # R11: الدفع الإلكتروني بيفعّل الجروب نفسه، زي ما الأدمن بيعمل بالظبط.
+    if old_active_subscription:
+        old_active_subscription.status = 'expired'
+        old_active_subscription.save(update_fields=['status'])
+    group.is_active = True
+    group.current_plan = subscription.plan
+    group.save(update_fields=['is_active', 'current_plan'])
     # إيصال تلقائي بدون صورة عشان يفضل فيه أثر في سجل الاشتراك
     proof_fields = {f.name for f in PaymentProof._meta.get_fields()}
     proof_kwargs = {
