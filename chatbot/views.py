@@ -10,6 +10,7 @@ from django.conf import settings
 from . import services
 import os
 
+from django.utils.translation import gettext
 from access_control import can_access_chatbot, ACCESS_DENIED_MESSAGE
 
 
@@ -21,9 +22,12 @@ def chatbot_page(request, chat_id=None, course_id=None):
         course = get_object_or_404(Course, id=course_id)
         from courses.views import is_enrolled_in_course
         if not is_enrolled_in_course(request.user, course):
+            course_denied_message = gettext(
+                'You need to enrol in this course before you can use its assistant.'
+            )
             if request.method == 'POST':
-                return JsonResponse({'error': ACCESS_DENIED_MESSAGE}, status=403)
-            django_messages.error(request, ACCESS_DENIED_MESSAGE)
+                return JsonResponse({'error': course_denied_message}, status=403)
+            django_messages.error(request, course_denied_message)
             return redirect('courses:courses')
     # ---- التحقق من أهلية المستخدم ----
     if course is None and not can_access_chatbot(request.user):

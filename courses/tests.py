@@ -681,3 +681,61 @@ class VideoUploadTests(TestCase):
         self.assertIn('name="source_file"', body)
         self.assertIn('name="watermark_enabled"', body)
         self.assertIn('enctype="multipart/form-data"', body)
+
+
+class FreeCourseEnrollmentTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from courses.models import Course
+
+        User = get_user_model()
+        self.student = User.objects.create_user(
+            username='free_student',
+            email='free_student@example.com',
+            password='pass12345',
+            role='student',
+        )
+        self.course = Course.objects.create(
+            title='Free Intro Course',
+            description='d',
+            instructor='teacher-x',
+            price=0,
+        )
+        self.client.force_login(self.student)
+
+    def test_student_enrols_in_free_course_and_chat_opens(self):
+        from courses.models import CourseEnrollment
+        from courses.views import is_enrolled_in_course
+
+        # Before enrolling: not enrolled, course chat redirects away.
+        chat_url = reverse('chatbot:chatbot_course_page', args=[self.course.id])
+        self.assertEqual(self.client.get(chat_url).status_code, 302)
+
+        enroll_url = reverse(
+            'courses:enroll_course', args=[self.course.id, 'free-intro-course']
+        )
+        response = self.client.post(enroll_url)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(f'/courses/details/{self.course.id}/', response['Location'])
+
+        # Enrollment record exists exactly once, even after a repeat click.
+        self.client.post(enroll_url)
+        self.assertEqual(
+            CourseEnrollment.objects.filter(
+                user=self.student, course=self.course
+            ).count(),
+            1,
+        )
+
+        # Course shows up in the my-courses data.
+        self.assertTrue(is_enrolled_in_course(self.student, self.course))
+        self.assertIn(
+            self.course.id,
+            list(
+                CourseEnrollment.objects.filter(user=self.student)
+                .values_list('course_id', flat=True)
+            ),
+        )
+
+        # Course chat now opens instead of redirecting.
+        self.assertEqual(self.client.get(chat_url).status_code, 200)

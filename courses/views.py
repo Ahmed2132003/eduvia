@@ -109,6 +109,8 @@ def enroll_course(request, course_id, course_slug):
         return redirect('accounts:login')
     if course.price and course.price > 0:
         return redirect(reverse('payments:start_course_payment', args=[course.id]))
+    CourseEnrollment.objects.get_or_create(user=request.user, course=course)
+    messages.success(request, _('You are now enrolled in this course.'))
     slugified_title = slugify(clean_text(course.title), allow_unicode=True) or 'default-title'
     return redirect(f"/courses/details/{course.id}/{slugified_title}/")
 # ─────────────────────────────────────────────────────────────────────────────
