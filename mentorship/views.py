@@ -213,7 +213,7 @@ def manage_group_requests(request, group_id):
     if request.method == 'POST':
         request_id = request.POST.get('request_id')
         action = request.POST.get('action')
-        group_request = get_object_or_404(GroupRequest, id=request_id)
+        group_request = get_object_or_404(GroupRequest, id=request_id, group=group)
 
         if action == 'accept':
             group_request.status = 'accepted'
