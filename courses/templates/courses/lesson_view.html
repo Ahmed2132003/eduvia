@@ -374,11 +374,11 @@
     <button type="button" class="sb-fab" id="sb-fab" onclick="toggleSidebar()" aria-expanded="false" aria-label="{% trans 'Course Curriculum' %}" aria-controls="sidebar"><i class="fas fa-bars"></i></button>
 
     <a href="{% url 'courses:course_curriculum' course_id=course.id course_slug=course_slug %}" class="tb-btn tb-btn-ghost">
-      <i class="fas fa-list-ul"></i> <span data-i18n="curriculum">Curriculum</span>
+      <i class="fas fa-list-ul"></i> <span >{% trans 'Curriculum' %}</span>
     </a>
     {% if is_owner %}
     <a href="{% url 'courses:curriculum_builder' course_id=course.id course_slug=course_slug %}" class="tb-btn tb-btn-accent">
-      <i class="fas fa-edit"></i> <span data-i18n="edit">Edit</span>
+      <i class="fas fa-edit"></i> <span >{% trans 'Edit' %}</span>
     </a>
     {% endif %}
     {% if user.is_authenticated %}
@@ -443,9 +443,9 @@
               <i class="{{ lesson.get_icon }}"></i>
               {% trans lesson.get_type_label %}
             </span>
-            {% if lesson.is_preview %}<span class="badge badge-preview"><i class="fas fa-eye"></i> <span data-i18n="free_preview">Free Preview</span></span>{% endif %}
-            {% if lesson_progress.completed %}<span class="badge badge-done"><i class="fas fa-check-circle"></i> <span data-i18n="completed">Completed</span></span>{% endif %}
-            {% if task and not task_passed %}<span class="badge badge-locked"><i class="fas fa-tasks"></i> <span data-i18n="task_required">Task Required</span></span>{% endif %}
+            {% if lesson.is_preview %}<span class="badge badge-preview"><i class="fas fa-eye"></i> <span >{% trans 'Free Preview' %}</span></span>{% endif %}
+            {% if lesson_progress.completed %}<span class="badge badge-done"><i class="fas fa-check-circle"></i> <span >{% trans 'Completed' %}</span></span>{% endif %}
+            {% if task and not task_passed %}<span class="badge badge-locked"><i class="fas fa-tasks"></i> <span >{% trans 'Task Required' %}</span></span>{% endif %}
           </div>
           <h1 class="lesson-h1">{{ lesson.title }}</h1>
           <div class="lesson-meta-row">
@@ -455,7 +455,7 @@
             <span id="meta-rating-wrap">
               <i class="fas fa-star" style="color:var(--gold-400)"></i>
               <span id="meta-avg">{{ course.average_rating|floatformat:1 }}</span>
-              <span style="color:var(--text-muted)">(<span id="meta-total">—</span> <span data-i18n="ratings">ratings</span>)</span>
+              <span style="color:var(--text-muted)">(<span id="meta-total">—</span> <span >{% trans 'ratings' %}</span>)</span>
             </span>
           </div>
         </div>
@@ -507,12 +507,12 @@
             <div class="task-already-passed">
               <i class="fas fa-check-circle"></i>
               <div class="task-already-passed-info">
-                <h4 data-i18n="task_passed_title">Task Completed Successfully!</h4>
+                <h4 >{% trans 'Task Completed!' %}</h4>
                 <p>
-                  <span data-i18n="score">Score</span>:
+                  <span >{% trans 'Score' %}</span>:
                   <strong style="color:var(--success)">{{ best_submission.score|floatformat:0 }}%</strong>
                   &nbsp;·&nbsp;
-                  <span data-i18n="passing">Passing</span>: {{ task.passing_score }}%
+                  <span >{% trans 'Passing' %}</span>: {{ task.passing_score }}%
                 </p>
               </div>
             </div>
@@ -532,7 +532,7 @@
                 </div>
                 <div class="task-passing-badge">
                   <i class="fas fa-trophy"></i>
-                  <span data-i18n="pass">Pass</span>: <strong>{{ task.passing_score }}%</strong>
+                  <span >{% trans 'Pass' %}</span>: <strong>{{ task.passing_score }}%</strong>
                 </div>
               </div>
 
@@ -542,7 +542,7 @@
                 {% if task.task_type == 'mcq' %}
                   {% for q in task.questions %}
                   <div class="mcq-question-block" data-q-idx="{{ forloop.counter0 }}">
-                    <div class="mcq-q-number"><span data-i18n="question">Question</span> {{ forloop.counter }} / {{ task.questions|length }}</div>
+                    <div class="mcq-q-number"><span >{% trans 'Question' %}</span> {{ forloop.counter }} / {{ task.questions|length }}</div>
                     <div class="mcq-q-text">{{ q.question }}</div>
                     <div class="mcq-options">
                       {% for opt in q.options %}
@@ -560,7 +560,7 @@
                 {% elif task.task_type == 'essay' %}
                   {% for q in task.questions %}
                   <div style="margin-bottom: 24px;">
-                    <div class="mcq-q-number"><span data-i18n="question">Question</span> {{ forloop.counter }}</div>
+                    <div class="mcq-q-number"><span >{% trans 'Question' %}</span> {{ forloop.counter }}</div>
                     <div class="essay-q-text">{{ q.question }}</div>
                     <textarea class="essay-textarea" id="essay-{{ forloop.counter0 }}"
                       rows="5" maxlength="3000"
@@ -573,15 +573,15 @@
                 {# ── File Upload ── #}
                 {% elif task.task_type == 'file_upload' %}
                   <p style="font-size:14px; color:var(--text-p); margin-bottom:16px;">
-                    <span data-i18n="upload_instructions">Upload your assignment file. Accepted formats: PDF, DOCX, ZIP, images.</span>
+                    <span >{% trans 'Upload your assignment file.' %}</span>
                   </p>
                   <div class="file-drop-zone" id="task-file-drop"
                        onclick="document.getElementById('task-file-input').click()"
                        ondragover="taskFileDragOver(event)" ondragleave="taskFileDragLeave(event)"
                        ondrop="taskFileDrop(event)">
                     <i class="fas fa-cloud-upload-alt"></i>
-                    <p data-i18n="drop_file">Click to choose file or drag & drop</p>
-                    <small data-i18n="max_size">Max 20 MB</small>
+                    <p >{% trans 'Click to choose file or drag & drop' %}</p>
+                    <small >{% trans 'Max 20 MB' %}</small>
                     <input type="file" id="task-file-input" onchange="taskFileSelected()" accept=".pdf,.doc,.docx,.zip,.png,.jpg,.jpeg">
                   </div>
                   <div class="file-preview-name" id="task-file-preview" style="display:none;">
@@ -590,7 +590,7 @@
                   </div>
                   <div style="margin-top:14px;">
                     <label class="field-row" style="display:flex;flex-direction:column;gap:4px;">
-                      <span style="font-size:12px;color:var(--text-muted);" data-i18n="or_enter_url">Or enter a file URL (Google Drive, Dropbox, etc.)</span>
+                      <span style="font-size:12px;color:var(--text-muted);" >{% trans 'Or enter a file URL' %}</span>
                       <input class="field-inp" type="url" id="task-file-url"
                              placeholder="https://drive.google.com/…">
                     </label>
@@ -598,27 +598,25 @@
 
                 {# ── External Link ── #}
                 {% elif task.task_type == 'external_link' %}
-                  <p style="font-size:14px; color:var(--text-p); margin-bottom:16px;" data-i18n="ext_link_instructions">
-                    Visit the link below, complete the required activity, then click "Mark as Visited" to unlock the next lesson.
-                  </p>
+                  <p style="font-size:14px; color:var(--text-p); margin-bottom:16px;" >{% trans 'Visit the link, complete the activity, then confirm below.' %}</p>
                   {% if task.external_url %}
                   <div class="ext-link-card">
                     <div class="ext-link-icon"><i class="fas fa-external-link-alt"></i></div>
                     <div class="ext-link-info">
-                      <div class="ext-link-label" data-i18n="required_resource">Required Resource</div>
+                      <div class="ext-link-label" >{% trans 'Required Resource' %}</div>
                       <div class="ext-link-url">{{ task.external_url }}</div>
                     </div>
                     <a href="{{ task.external_url }}" target="_blank" rel="noopener"
                        class="ext-link-btn" onclick="markExtLinkVisited()">
                       <i class="fas fa-external-link-alt"></i>
-                      <span data-i18n="open_link">Open Link</span>
+                      <span >{% trans 'Open Link' %}</span>
                     </a>
                   </div>
                   {% endif %}
                   <div style="margin-top:16px; padding:12px 16px; background:var(--bg-card-2); border-radius:var(--radius-md); border:1px solid var(--border);">
                     <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
                       <input type="checkbox" id="ext-visited-chk" style="width:16px;height:16px;accent-color:var(--accent);">
-                      <span style="font-size:14px;color:var(--text-p);" data-i18n="confirm_visited">I have visited the link and completed the activity.</span>
+                      <span style="font-size:14px;color:var(--text-p);" >{% trans 'I have visited the link and completed the activity.' %}</span>
                     </label>
                   </div>
                 {% endif %}
@@ -650,11 +648,11 @@
               <div class="task-footer">
                 <button class="task-submit-btn" id="task-submit-btn" onclick="submitTask()">
                   <i class="fas fa-paper-plane"></i>
-                  <span data-i18n="submit_task">Submit Task</span>
+                  <span >{% trans 'Submit Task' %}</span>
                 </button>
                 <span style="font-size:12px;color:var(--text-muted);">
                   <i class="fas fa-shield-alt"></i>
-                  <span data-i18n="task_hint">Complete the task to unlock the next lesson</span>
+                  <span >{% trans 'Complete the task to unlock the next lesson' %}</span>
                 </span>
               </div>
             </div>
@@ -669,19 +667,19 @@
             {% if lesson_progress.completed %}
               <button class="complete-btn complete-btn-done" disabled>
                 <i class="fas fa-check-circle"></i>
-                <span data-i18n="already_completed">Already Completed</span>
+                <span >{% trans 'Already Completed' %}</span>
               </button>
             {% else %}
               <button class="complete-btn complete-btn-locked" id="complete-btn"
                       onclick="attemptComplete()" disabled>
                 <i class="fas fa-lock"></i>
-                <span data-i18n="mark_complete">Mark as Complete</span>
+                <span >{% trans 'Mark as Complete' %}</span>
               </button>
               <p class="complete-hint" id="prog-hint">
-                <span data-i18n="watch_hint">Watch</span>
+                <span >{% trans 'Watch at least' %}</span>
                 <span id="threshold-pct">85%</span>
-                <span data-i18n="to_unlock">to unlock completion.</span>
-                <span data-i18n="currently">Currently</span>:
+                <span >{% trans 'to unlock completion.' %}</span>
+                <span >{% trans 'Currently' %}</span>:
                 <span id="current-pct" style="color:var(--accent);font-weight:700;">0%</span>
               </p>
             {% endif %}
@@ -697,28 +695,25 @@
               <div class="cert-header">
                 <div class="cert-icon"><i class="fas fa-certificate"></i></div>
                 <div>
-                  <div class="cert-title" data-i18n="cert_ready">Certificate Ready!</div>
-                  <div class="cert-subtitle" data-i18n="cert_subtitle">You've earned your certificate</div>
+                  <div class="cert-title" >{% trans 'Certificate Ready!' %}</div>
+                  <div class="cert-subtitle" >{% trans "You've earned your certificate" %}</div>
                 </div>
               </div>
-              <p class="cert-desc" data-i18n="cert_desc">
-                Congratulations! You have successfully completed all requirements for this course.
-                Your certificate of completion is ready to download.
-              </p>
+              <p class="cert-desc" >{% trans 'Congratulations! You have completed all course requirements.' %}</p>
               <div class="cert-conditions">
                 <div class="cert-cond met">
                   <i class="fas fa-check-circle"></i>
-                  <span data-i18n="cond_instructor_done">Instructor marked course as complete</span>
+                  <span >{% trans 'Instructor marked course as complete' %}</span>
                 </div>
                 <div class="cert-cond met">
                   <i class="fas fa-check-circle"></i>
-                  <span data-i18n="cond_all_lessons">All lessons completed</span>
+                  <span >{% trans 'All lessons completed' %}</span>
                 </div>
               </div>
               <a href="{% url 'courses:download_certificate' course.id course_slug %}"
                  class="cert-download-btn" id="cert-btn" onclick="spawnConfetti()">
                 <i class="fas fa-download"></i>
-                <span data-i18n="download_cert">Download Certificate</span>
+                <span >{% trans 'Download Certificate' %}</span>
               </a>
             </div>
           {% elif show_certificate_preview %}
@@ -729,26 +724,26 @@
                   <i class="fas fa-certificate"></i>
                 </div>
                 <div>
-                  <div class="cert-title" style="color:var(--text-muted);" data-i18n="cert_locked">Certificate Not Yet Available</div>
-                  <div class="cert-subtitle" data-i18n="cert_locked_sub">Complete all requirements below</div>
+                  <div class="cert-title" style="color:var(--text-muted);" >{% trans 'Certificate Not Yet Available' %}</div>
+                  <div class="cert-subtitle" >{% trans 'Complete all requirements' %}</div>
                 </div>
               </div>
               <div class="cert-conditions">
                 <div class="cert-cond {% if course.is_finished %}met{% else %}unmet{% endif %}">
                   <i class="fas {% if course.is_finished %}fa-check-circle{% else %}fa-times-circle{% endif %}"></i>
-                  <span data-i18n="cond_instructor_done">Instructor marked course as complete</span>
+                  <span >{% trans 'Instructor marked course as complete' %}</span>
                 </div>
                 <div class="cert-cond {% if all_lessons_done %}met{% else %}unmet{% endif %}">
                   <i class="fas {% if all_lessons_done %}fa-check-circle{% else %}fa-times-circle{% endif %}"></i>
                   <span>
-                    <span data-i18n="cond_lessons">Lessons completed</span>:
+                    <span >{% trans 'Lessons completed' %}</span>:
                     {{ completed_lessons_count }} / {{ total_lessons }}
                   </span>
                 </div>
               </div>
               <button class="cert-download-btn" disabled>
                 <i class="fas fa-lock"></i>
-                <span data-i18n="download_cert">Download Certificate</span>
+                <span >{% trans 'Download Certificate' %}</span>
               </button>
             </div>
           {% endif %}
@@ -760,17 +755,17 @@
         <div class="tabs-bar">
           <button class="tab-btn active" onclick="switchTab('comments', this)">
             <i class="fas fa-comments"></i>
-            <span data-i18n="comments">Comments</span>
+            <span >{% trans 'Comments' %}</span>
             <span class="tab-count" id="comment-count">{{ comments.count|default:0 }}</span>
           </button>
           <button class="tab-btn" onclick="switchTab('attachments', this)">
             <i class="fas fa-paperclip"></i>
-            <span data-i18n="resources">Resources</span>
+            <span >{% trans 'Resources' %}</span>
             <span class="tab-count" id="attach-count">{{ attachments.count|default:0 }}</span>
           </button>
           <button class="tab-btn" onclick="switchTab('rating', this)">
             <i class="fas fa-star"></i>
-            <span data-i18n="rate">Rate</span>
+            <span >{% trans 'Rate' %}</span>
           </button>
         </div>
 
@@ -785,7 +780,7 @@
               <span class="cchar" dir="ltr" id="cchar-count">0 / 2000</span>
               <button class="task-submit-btn" style="padding:9px 20px;font-size:13px;box-shadow:none;" onclick="submitComment()" id="comment-btn">
                 <i class="fas fa-paper-plane"></i>
-                <span data-i18n="post">Post</span>
+                <span >{% trans 'Post' %}</span>
               </button>
             </div>
           </div>
@@ -807,7 +802,7 @@
             {% empty %}
             <div class="empty-state" id="no-comments">
               <i class="fas fa-comment-slash"></i>
-              <span data-i18n="no_comments">No comments yet. Be the first!</span>
+              <span >{% trans 'No comments yet. Be the first!' %}</span>
             </div>
             {% endfor %}
           </div>
@@ -817,29 +812,29 @@
         <div class="tab-panel" id="tab-attachments">
           <div class="attach-box">
             <h4><i class="fas fa-cloud-upload-alt"></i>
-              {% if is_owner %}<span data-i18n="upload_resource">Upload Resource</span>{% else %}<span data-i18n="upload_work">Upload Your Work</span>{% endif %}
+              {% if is_owner %}<span >{% trans 'Upload Resource' %}</span>{% else %}<span >{% trans 'Upload Your Work' %}</span>{% endif %}
             </h4>
             <div class="field-row">
-              <label data-i18n="file_url_label">File URL (Google Drive / Dropbox)</label>
+              <label >{% trans 'File URL' %}</label>
               <input class="field-inp" type="url" id="att-url" placeholder="https://…">
             </div>
             <div class="field-row">
-              <label data-i18n="or_upload">— or — Upload directly (max 20 MB)</label>
+              <label >{% trans '— or — Upload directly (max 20 MB)' %}</label>
               <div class="attach-drop" onclick="document.getElementById('att-file').click()"
                    ondragover="fileDragOver(event,'att-drop')" ondragleave="fileDragLeave(event,'att-drop')" ondrop="fileDrop(event)" id="att-drop">
                 <i class="fas fa-file-arrow-up"></i>
-                <span id="att-drop-lbl" data-i18n="click_browse">Click to browse or drag & drop</span>
+                <span id="att-drop-lbl" >{% trans 'Click to browse or drag & drop' %}</span>
                 <input type="file" id="att-file" onchange="fileSelected()">
               </div>
             </div>
             <div class="field-row">
-              <label data-i18n="description">Description (optional)</label>
+              <label >{% trans 'Description' %}</label>
               <input class="field-inp" type="text" id="att-desc" placeholder="{% trans 'e.g. Week 3 notes' %}" maxlength="300">
             </div>
             <div style="display:flex;justify-content:flex-end;margin-top:10px;">
               <button class="task-submit-btn" style="padding:9px 20px;font-size:13px;box-shadow:none;" onclick="uploadAttachment()" id="att-btn">
                 <i class="fas fa-upload"></i>
-                <span data-i18n="upload">Upload</span>
+                <span >{% trans 'Upload' %}</span>
               </button>
             </div>
           </div>
@@ -854,7 +849,7 @@
                 <div class="attach-meta-txt">{{ att.description }}{% if att.description %} · {% endif %}{{ att.uploaded_at|date:"M d, Y" }}</div>
               </div>
               <span class="attach-tag {% if att.is_instructor_upload %}attach-tag-inst{% else %}attach-tag-std{% endif %}">
-                {% if att.is_instructor_upload %}<span data-i18n="instructor">Instructor</span>{% else %}<span data-i18n="student">Student</span>{% endif %}
+                {% if att.is_instructor_upload %}<span >{% trans 'Instructor' %}</span>{% else %}<span >{% trans 'Student' %}</span>{% endif %}
               </span>
               <a href="{{ att.file.url|default:att.file_url }}" download class="tb-btn tb-btn-ghost" style="padding:7px 12px;">
                 <i class="fas fa-download"></i>
@@ -868,7 +863,7 @@
             {% empty %}
             <div class="empty-state" id="no-attachments">
               <i class="fas fa-folder-open"></i>
-              <span data-i18n="no_resources">No resources yet.</span>
+              <span >{% trans 'No resources yet.' %}</span>
             </div>
             {% endfor %}
           </div>
@@ -889,8 +884,8 @@
                       onclick="starClick({{ i }})">★</button>
               {% endfor %}
             </div>
-            <p class="rating-sel-lbl" id="rat-sel-lbl" data-i18n="select_rating">Select a rating</p>
-            <button class="rating-submit-btn" id="rat-submit-btn" onclick="submitRating()" disabled data-i18n="submit_rating">Submit Rating</button>
+            <p class="rating-sel-lbl" id="rat-sel-lbl" >{% trans 'Select a rating' %}</p>
+            <button class="rating-submit-btn" id="rat-submit-btn" onclick="submitRating()" disabled >{% trans 'Submit Rating' %}</button>
             <div class="rating-fb" id="rat-fb"></div>
           </div>
         </div>
@@ -903,27 +898,27 @@
       {% if prev_lesson %}
         <a href="{% url 'courses:lesson_view' course_id=course.id course_slug=course_slug lesson_id=prev_lesson.id %}"
            class="nav-btn">
-          <i class="fas fa-arrow-left"></i> <span data-i18n="prev">Previous</span>
+          <i class="fas fa-arrow-left"></i> <span >{% trans 'Previous' %}</span>
         </a>
       {% else %}
-        <span class="nav-btn disabled"><i class="fas fa-arrow-left"></i> <span data-i18n="prev">Previous</span></span>
+        <span class="nav-btn disabled"><i class="fas fa-arrow-left"></i> <span >{% trans 'Previous' %}</span></span>
       {% endif %}
 
       <a href="{% url 'courses:course_curriculum' course_id=course.id course_slug=course_slug %}"
          style="font-size:13px;color:var(--accent);text-decoration:none;display:flex;align-items:center;gap:5px;">
-        <i class="fas fa-th-list"></i> <span data-i18n="all_lessons">All Lessons</span>
+        <i class="fas fa-th-list"></i> <span >{% trans 'All Lessons' %}</span>
       </a>
 
       {% if next_lesson %}
         <a href="{% url 'courses:lesson_view' course_id=course.id course_slug=course_slug lesson_id=next_lesson.id %}"
            class="nav-btn primary {% if task and not task_passed %}next-locked{% endif %}"
            id="next-btn">
-          <span data-i18n="next">Next</span> <i class="fas fa-arrow-right"></i>
+          <span >{% trans 'Next' %}</span> <i class="fas fa-arrow-right"></i>
         </a>
       {% else %}
         <a href="{% url 'courses:course_curriculum' course_id=course.id course_slug=course_slug %}"
            class="nav-btn primary">
-          <i class="fas fa-trophy"></i> <span data-i18n="finish">Finish Course</span>
+          <i class="fas fa-trophy"></i> <span >{% trans 'Finish Course' %}</span>
         </a>
       {% endif %}
     </div>
@@ -933,7 +928,7 @@
   {# ══ SIDEBAR ═══════════════════════════════════════════════════════════ #}
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-head">
-      <h3><i class="fas fa-book-open" style="color:var(--accent);margin-inline-end:6px;"></i><span data-i18n="course_content">Course Content</span></h3>
+      <h3><i class="fas fa-book-open" style="color:var(--accent);margin-inline-end:6px;"></i><span >{% trans 'Course Content' %}</span></h3>
       <div class="sb-prog-wrap">
         <div class="sb-prog-bar">
           <div class="sb-prog-fill" id="sb-prog-fill" style="width:{% if total_lessons %}{% widthratio completed_lessons_count total_lessons 100 %}{% else %}0{% endif %}%"></div>
@@ -1014,82 +1009,7 @@ const APP = {
 
 <script>
 /* ── i18n strings ─────────────────────────────────────────────────────── */
-const I18N = {
-  en: {
-    curriculum:'Curriculum', edit:'Edit', free_preview:'Free Preview',
-    completed:'Completed', task_required:'Task Required',
-    question:'Question', submit_task:'Submit Task',
-    task_hint:'Complete the task to unlock the next lesson',
-    pass:'Pass', score:'Score', passing:'Passing',
-    task_passed_title:'Task Completed!', already_completed:'Already Completed',
-    mark_complete:'Mark as Complete', watch_hint:'Watch at least',
-    to_unlock:'to unlock completion.', currently:'Currently',
-    cert_ready:'Certificate Ready!', cert_subtitle:"You've earned your certificate",
-    cert_desc:'Congratulations! You have completed all course requirements.',
-    cond_instructor_done:'Instructor marked course as complete',
-    cond_all_lessons:'All lessons completed', cond_lessons:'Lessons completed',
-    cert_locked:'Certificate Not Yet Available', cert_locked_sub:'Complete all requirements',
-    download_cert:'Download Certificate', comments:'Comments',
-    resources:'Resources', rate:'Rate', post:'Post', upload:'Upload',
-    upload_resource:'Upload Resource', upload_work:'Upload Your Work',
-    file_url_label:'File URL', or_upload:'— or — Upload directly (max 20 MB)',
-    click_browse:'Click to browse or drag & drop', description:'Description',
-    instructor:'Instructor', student:'Student', no_resources:'No resources yet.',
-    no_comments:'No comments yet. Be the first!',
-    select_rating:'Select a rating', submit_rating:'Submit Rating',
-    ratings:'ratings', prev:'Previous', next:'Next',
-    all_lessons:'All Lessons', finish:'Finish Course',
-    course_content:'Course Content', essay_placeholder:'Write your answer here…',
-    no_video:'Video not available.',
-    drop_file:'Click to choose file or drag & drop',
-    max_size:'Max 20 MB', or_enter_url:'Or enter a file URL',
-    ext_link_instructions:'Visit the link, complete the activity, then confirm below.',
-    required_resource:'Required Resource', open_link:'Open Link',
-    confirm_visited:'I have visited the link and completed the activity.',
-    upload_instructions:'Upload your assignment file.',
-  },
-  ar: {
-    curriculum:'المنهج', edit:'تعديل', free_preview:'معاينة مجانية',
-    completed:'مكتمل', task_required:'مطلوب تسليم مهمة',
-    question:'سؤال', submit_task:'تسليم المهمة',
-    task_hint:'أكمل المهمة لفتح الدرس التالي',
-    pass:'للنجاح', score:'الدرجة', passing:'درجة النجاح',
-    task_passed_title:'تم إكمال المهمة!', already_completed:'مكتمل مسبقاً',
-    mark_complete:'تحديد كمكتمل', watch_hint:'شاهد على الأقل',
-    to_unlock:'لفتح إمكانية الإكمال.', currently:'حالياً',
-    cert_ready:'الشهادة جاهزة!', cert_subtitle:'لقد حصلت على شهادتك',
-    cert_desc:'تهانينا! لقد أكملت جميع متطلبات الكورس.',
-    cond_instructor_done:'المحاضر أنهى الكورس', cond_all_lessons:'إكمال جميع الدروس',
-    cond_lessons:'الدروس المكتملة', cert_locked:'الشهادة غير متاحة بعد',
-    cert_locked_sub:'أكمل جميع المتطلبات أدناه',
-    download_cert:'تحميل الشهادة', comments:'التعليقات',
-    resources:'الموارد', rate:'التقييم', post:'نشر', upload:'رفع',
-    upload_resource:'رفع مورد', upload_work:'رفع عملك',
-    file_url_label:'رابط الملف', or_upload:'— أو — رفع مباشر (أقصى 20 ميجا)',
-    click_browse:'اضغط للاختيار أو اسحب وأفلت', description:'الوصف',
-    instructor:'المحاضر', student:'الطالب', no_resources:'لا توجد موارد بعد.',
-    no_comments:'لا توجد تعليقات بعد. كن الأول!',
-    select_rating:'اختر تقييمك', submit_rating:'إرسال التقييم',
-    ratings:'تقييمات', prev:'السابق', next:'التالي',
-    all_lessons:'كل الدروس', finish:'إنهاء الكورس',
-    course_content:'محتوى الكورس', essay_placeholder:'اكتب إجابتك هنا…',
-    no_video:'الفيديو غير متاح لهذا الدرس.',
-    drop_file:'اضغط لاختيار ملف أو اسحب وأفلت',
-    max_size:'أقصى 20 ميجا', or_enter_url:'أو أدخل رابط ملف',
-    ext_link_instructions:'زر الرابط، أكمل النشاط، ثم تأكيد أدناه.',
-    required_resource:'المورد المطلوب', open_link:'فتح الرابط',
-    confirm_visited:'لقد زرت الرابط وأكملت النشاط.',
-    upload_instructions:'{% trans "Upload your assignment file." %}',
-  }
-};
-let currentLang = '{{ LESSON_LANG|escapejs }}'.toLowerCase().startsWith('en') ? 'en' : 'ar';
 
-function applyLang() {
-  document.querySelectorAll('#lesson-page [data-i18n]').forEach(el => {
-    const key = el.getAttribute('data-i18n');
-    if (I18N[currentLang] && I18N[currentLang][key]) el.textContent = I18N[currentLang][key];
-  });
-}
 
 /* ── Theme ── */
 function applyTheme(theme) {
@@ -1492,7 +1412,7 @@ function updateRatingUI(avg, total, yours) {
   if (avgBig) avgBig.textContent = avg.toFixed(1);
   if (metaAvg) metaAvg.textContent = avg.toFixed(1);
   if (metaTotal) metaTotal.textContent = total;
-  if (totalLbl) totalLbl.textContent = `{% trans "Based on" %} ${total} ${I18N[currentLang].ratings}`;
+  if (totalLbl) totalLbl.textContent = `{% trans "Based on" %} ${total} {% trans 'ratings' %}`;
   renderStarDisplay(avg);
   if (yours) {
     selectedRating = yours; highlightStars(yours);
@@ -1615,14 +1535,14 @@ async function uploadAttachment() {
           <div class="attach-name">${escHtml(att.name)}</div>
           <div class="attach-meta-txt">${escHtml(att.description||'')} · ${att.uploaded_at}</div>
         </div>
-        <span class="attach-tag ${gold?'attach-tag-inst':'attach-tag-std'}">${gold?I18N[currentLang].instructor:I18N[currentLang].student}</span>
+        <span class="attach-tag ${gold?'attach-tag-inst':'attach-tag-std'}">${gold?{% trans 'Instructor' %}:{% trans 'Student' %}}</span>
         <a href="${att.url}" download class="tb-btn tb-btn-ghost" style="padding:7px 12px;"><i class="fas fa-download"></i></a>
         <button class="tb-btn" style="padding:7px 12px;background:rgba(251,113,133,.1);color:var(--danger);border:none;" onclick="deleteAttachment(${att.id})"><i class="fas fa-trash-alt"></i></button>`;
       list.appendChild(el);
       document.getElementById('att-url').value = '';
       document.getElementById('att-desc').value = '';
       document.getElementById('att-file').value = '';
-      document.getElementById('att-drop-lbl').textContent = I18N[currentLang].click_browse;
+      document.getElementById('att-drop-lbl').textContent = "{% trans 'Click to browse or drag & drop' %}";
       attFile = null;
       const cnt = document.getElementById('attach-count');
       if (cnt) cnt.textContent = (parseInt(cnt.textContent)||0)+1;
@@ -1651,7 +1571,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const savedTheme = localStorage.getItem('theme') || 'dark';
   applyTheme(savedTheme);
   // Lang
-  applyLang();
   // Embedded providers do not expose a reliable cross-origin failure signal.
   // The player always offers the source as an alternative when a URL exists.
   const nativeVideo = document.getElementById('lesson-video');
