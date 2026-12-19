@@ -180,7 +180,7 @@ class ReminderTaskTests(TestCase):
         started = make_session(
             self.instructor, start_time=now - timedelta(minutes=5), end_time=now + timedelta(minutes=55))
         far = make_session(
-            self.instructor, start_time=now + timedelta(minutes=60), end_time=now + timedelta(minutes=120))
+            self.instructor, start_time=now + timedelta(minutes=45), end_time=now + timedelta(minutes=105))
         for s in (canceled, started, far):
             self.book(s, self.a)
         self.assertEqual(send_live_session_reminders(), 0)
@@ -188,6 +188,22 @@ class ReminderTaskTests(TestCase):
         for s in (canceled, started, far):
             s.refresh_from_db()
             self.assertFalse(s.reminder_sent)
+
+    def test_boundary_exactly_thirty_minutes_is_reminded(self):
+        now = timezone.now()
+        s = make_session(
+            self.instructor, start_time=now + timedelta(minutes=30), end_time=now + timedelta(minutes=90))
+        self.book(s, self.a)
+        self.assertEqual(send_live_session_reminders(), 1)
+        self.assertEqual(live_notifications(self.a).count(), 1)
+
+    def test_boundary_thirty_one_minutes_is_not_reminded(self):
+        now = timezone.now()
+        s = make_session(
+            self.instructor, start_time=now + timedelta(minutes=31), end_time=now + timedelta(minutes=91))
+        self.book(s, self.a)
+        self.assertEqual(send_live_session_reminders(), 0)
+        self.assertEqual(live_notifications(self.a).count(), 0)
 
     def test_group_session_members_notified(self):
         from groups.models import GroupLiveSession

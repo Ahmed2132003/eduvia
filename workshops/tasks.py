@@ -10,8 +10,10 @@ from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
-# The task runs every 5 minutes; a 35-minute window guarantees one run lands near the 30-minute mark
-REMINDER_WINDOW_MINUTES = 35
+# The task runs every 5 minutes; a 30-minute window means a session is caught on the first
+# tick inside the half hour, so the reminder lands between 30 and 25 minutes before the start
+# and never earlier than 30.
+REMINDER_WINDOW_MINUTES = 30
 
 
 def _body(start, now):
