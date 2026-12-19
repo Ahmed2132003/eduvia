@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}التحقق من الشهادة{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Certificate verification" %}{% endblock %}
 
 {% block extra_css %}
 <meta name="robots" content="noindex">
@@ -23,30 +24,31 @@
 {% block content %}
 <section class="cv-wrap" aria-labelledby="cv-title">
   <div class="cv-card">
-    <h1 id="cv-title">التحقق من الشهادة</h1>
+    <h1 id="cv-title">{% trans "Certificate verification" %}</h1>
 
     <dl class="cv-facts">
-      <dt>اسم الطالب</dt>
+      <dt>{% trans "Student name" %}</dt>
       <dd><bdi>{{ student_name }}</bdi></dd>
-      <dt>الكورس</dt>
+      <dt>{% trans "Course" %}</dt>
       <dd><bdi>{{ course_title }}</bdi></dd>
-      <dt>تاريخ الإصدار</dt>
+      <dt>{% trans "Issue date" %}</dt>
       <dd><bdi>{{ issued_date }}</bdi></dd>
-      <dt>رقم الشهادة</dt>
+      <dt>{% trans "Certificate number" %}</dt>
       <dd><bdi dir="ltr" class="cv-num">{{ number }}</bdi></dd>
     </dl>
 
-    <h2>حالة الشهادة</h2>
-    <p class="cv-status">هذه الشهادة مسجلة لدينا وصدرت بتاريخ <bdi>{{ issued_date }}</bdi>.</p>
+    <h2>{% trans "Certificate status" %}</h2>
+    <p class="cv-status">{% blocktranslate %}This certificate is registered with us and was issued on <bdi>{{ issued_date }}</bdi>.{% endblocktranslate %}</p>
     {% if finished %}
-    <p class="cv-status">الكورس مُعلَّم على أنه منتهٍ.</p>
+    <p class="cv-status">{% trans "The course is marked as completed." %}</p>
     {% else %}
-    <p class="cv-status">الكورس غير مُعلَّم على أنه منتهٍ.</p>
+    <p class="cv-status">{% trans "The course is not marked as completed." %}</p>
     {% endif %}
-    <p class="cv-status">لا يحتوي نموذج الشهادة على حقل للإلغاء أو انتهاء الصلاحية، لذلك تؤكد هذه الصفحة وجود الشهادة وبيانات إصدارها فقط.</p>
+    <p class="cv-status">{% trans "The certificate model has no revocation or expiry field, so this page only confirms that the certificate exists and its issuance details." %}</p>
 
-    <p class="cv-note">هذه الصفحة عامة ويمكن مشاركتها.</p>
-    <p class="cv-note"><a class="cv-link" href="{{ json_url }}">نسخة قابلة للقراءة آليًا</a></p>
+    <p class="cv-note">{% trans "This page is public and can be shared." %}</p>
+    <p class="cv-note"><a class="cv-link" href="{{ json_url }}">{% trans "Machine-readable copy" %}</a></p>
+
   </div>
 </section>
 {% endblock %}

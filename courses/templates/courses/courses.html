@@ -154,7 +154,8 @@
                    value="{{ query|default:'' }}">
             <button type="submit" class="search-btn">{% trans "Search" %}</button>
         </div>
-        <div class="filter-chips" role="group" aria-label="تصفية الدورات">
+        <div class="filter-chips" role="group" aria-label="{% trans "Filter courses"|force_escape %}">
+
             <button type="button" class="filter-chip active" onclick="filterCards('all', this)">
                 <i class="fas fa-th-large" aria-hidden="true"></i> {% trans "All" %}
             </button>

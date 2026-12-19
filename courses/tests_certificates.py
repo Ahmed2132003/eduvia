@@ -41,6 +41,11 @@ class CertBase(TestCase):
         self.url = reverse('courses:verify_certificate', args=[self.number])
         self.json_url = reverse('courses:verify_certificate_json', args=[self.number])
 
+    def get_ar(self, path):
+        """Request as an Arabic visitor: these assertions are about the Arabic copy."""
+        self.client.cookies['django_language'] = 'ar'
+        return self.client.get(path)
+
     def make_eligible(self):
         """Finished course, enrolled, every lesson completed (the lesson page's rule)."""
         section = Section.objects.create(course=self.course, title='S')
@@ -51,7 +56,7 @@ class CertBase(TestCase):
 
 class VerifyPageTests(CertBase):
     def test_public_page_shows_the_facts_without_login(self):
-        response = self.client.get(self.url)
+        response = self.get_ar(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'base.html')
         for text in (NAME, 'دورة الاختبار', '5 مارس 2026', self.number):
@@ -62,7 +67,7 @@ class VerifyPageTests(CertBase):
 
     def test_unfinished_course_is_stated_plainly(self):
         Course.objects.filter(pk=self.course.pk).update(is_finished=False)
-        self.assertContains(self.client.get(self.url), 'غير مُعلَّم على أنه منتهٍ')
+        self.assertContains(self.get_ar(self.url), 'غير مُعلَّم على أنه منتهٍ')
 
     def test_date_uses_the_cairo_day(self):
         self.assertEqual(arabic_date(datetime(2026, 12, 31, 22, 30, tzinfo=dt_tz.utc)),
@@ -82,7 +87,7 @@ class VerifyPageTests(CertBase):
         self.assertEqual(self.client.get(self.url)['X-Robots-Tag'], 'noindex')
 
     def test_headings_and_labels_contain_no_latin_letters(self):
-        html = self.client.get(self.url).content.decode()
+        html = self.get_ar(self.url).content.decode()
         parts = re.findall(r'<(?:h1|h2|dt)[^>]*>(.*?)</(?:h1|h2|dt)>', html, re.S)
         parts += re.findall(r'<p class="cv-[^"]*">(.*?)</p>', html, re.S)
         self.assertGreaterEqual(len(parts), 8)
