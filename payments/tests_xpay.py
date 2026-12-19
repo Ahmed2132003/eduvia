@@ -3,11 +3,14 @@ import hmac
 import json
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from payments import xpay
-from payments.models import PaymentEvent
+from payments.models import Payment, PaymentEvent
+
+User = get_user_model()
 
 EMPTY = dict(XPXAY_API_KEY='', XPXAY_BASE_URL='', XPXAY_WEBHOOK_SECRET='', XPXAY_MERCHANT_ID='')
 FAKE = dict(
@@ -103,3 +106,77 @@ class XPayWebhookTests(TestCase):
     @override_settings(**FAKE)
     def test_get_is_not_allowed(self):
         self.assertEqual(self.client.get(self._url()).status_code, 405)
+
+
+@override_settings(**FAKE)
+class XPayFulfilmentTests(TestCase):
+    def setUp(self):
+        from courses.models import Course
+        self.student = User.objects.create_user(
+            username='xpay_student', password='pass12345', role='student',
+        )
+        self.course = Course.objects.create(
+            title='XPay Course', description='d', instructor='teacher-x', price=100,
+        )
+        self.payment = Payment.objects.create(
+            user=self.student,
+            amount='100.00',
+            purpose=Payment.Purpose.COURSE,
+            object_id=str(self.course.id),
+            status=Payment.Status.PENDING,
+            provider='xpay',
+            provider_order_id='ORD-1',
+        )
+
+    def payload(self, **overrides):
+        body = {
+            'order_id': 'ORD-1',
+            'transaction_id': 'TXN-9',
+            'amount_cents': str(xpay.amount_to_cents(self.payment.amount)),
+            'status': 'success',
+        }
+        body.update(overrides)
+        return body
+
+    def post_payload(self, body):
+        return self.client.post(
+            reverse('payments:xpay_webhook'),
+            data=json.dumps(body),
+            content_type='application/json',
+            HTTP_X_XPAY_SIGNATURE=_sign(body),
+        )
+
+    def enrolments(self):
+        from marketplace.models import Enrollment
+        return Enrollment.objects.filter(
+            student=self.student, course=self.course, is_active=True,
+        ).count()
+
+    def last_event(self):
+        return PaymentEvent.objects.filter(event_type='xpay_webhook').order_by('-id').first()
+
+    def test_paid_course_payment_is_fulfilled(self):
+        response = self.post_payload(self.payload())
+
+        self.assertEqual(response.status_code, 200)
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.status, Payment.Status.PAID)
+        self.assertEqual(self.payment.provider_txn_id, 'TXN-9')
+        self.assertEqual(self.payment.provider, 'xpay')
+        self.assertTrue(self.last_event().processed)
+        self.assertEqual(self.enrolments(), 1)
+
+    def test_amount_mismatch_is_recorded_and_not_fulfilled(self):
+        response = self.post_payload(self.payload(amount_cents='1'))
+
+        self.assertEqual(response.status_code, 200)
+        self.payment.refresh_from_db()
+        self.assertNotEqual(self.payment.status, Payment.Status.PAID)
+        self.assertTrue(self.last_event().error)
+        self.assertEqual(self.enrolments(), 0)
+
+    def test_repeat_success_is_a_no_op(self):
+        self.post_payload(self.payload())
+        self.post_payload(self.payload(transaction_id='TXN-10'))
+
+        self.assertEqual(self.enrolments(), 1)

@@ -601,10 +601,52 @@ def invoice_download(request, payment_id):
     return response
 
 
+xpay_logger = logging.getLogger(__name__)
+
+
+def _process_xpay_event(event, obj):
+    # Placeholders: confirm these payload field names against XPay's docs.
+    order_id = str(obj.get('order_id', ''))
+    transaction_id = str(obj.get('transaction_id', ''))
+    amount_cents = str(obj.get('amount_cents', ''))
+    status = obj.get('status')
+    is_success = status == 'success'
+    is_pending = status == 'pending'
+    with transaction.atomic():
+        payment = (
+            Payment.objects.select_for_update()
+            .filter(
+                provider_order_id=order_id,
+                purpose__in=[Payment.Purpose.COURSE, Payment.Purpose.GROUP_SUBSCRIPTION],
+            )
+            .first()
+        )
+        if payment is None:
+            raise ValueError(f'No course payment found for order {order_id}')
+        PaymentEvent.objects.filter(pk=event.pk).update(payment=payment)
+        if payment.status == Payment.Status.PAID:
+            return
+        if amount_cents != str(xpay.amount_to_cents(payment.amount)):
+            raise ValueError(f'Amount mismatch for payment {payment.id}: got {amount_cents}')
+        if is_pending:
+            return
+        payment.raw_response = obj
+        payment.provider = 'xpay'
+        payment.provider_txn_id = transaction_id
+        if is_success and fulfill_payment(payment):
+            PaymentEvent.objects.filter(pk=event.pk).update(processed=True)
+            return
+        payment.status = Payment.Status.FAILED
+        payment.save()
+        PaymentEvent.objects.filter(pk=event.pk).update(
+            processed=True,
+            error='' if not is_success else 'Course not found for a successful payment',
+        )
+
+
 @csrf_exempt
 @require_POST
 def xpay_webhook(request):
-    """Receives XPay callbacks. Records the event only; fulfilment is R15."""
     if not xpay.is_configured():
         return JsonResponse({'status': 'error', 'detail': 'XPay is not configured.'}, status=503)
 
@@ -616,11 +658,15 @@ def xpay_webhook(request):
     if not isinstance(body, dict):
         return JsonResponse({'status': 'error', 'detail': 'Invalid payload.'}, status=400)
 
-    # ASSUMPTION: the signature arrives in the X-XPay-Signature header.
     signature = request.META.get('HTTP_X_XPAY_SIGNATURE', '')
     if not xpay.verify_signature(body, signature):
         return JsonResponse({'status': 'error', 'detail': 'Bad signature.'}, status=400)
 
-    # ASSUMPTION: PaymentEvent accepts event_type and payload without a payment FK.
-    PaymentEvent.objects.create(event_type='xpay_webhook', payload=body)
+    event = PaymentEvent.objects.create(event_type='xpay_webhook', payload=body)
+    try:
+        _process_xpay_event(event, body)
+    except Exception as exc:
+        xpay_logger.exception('XPay webhook processing failed for event %s', event.pk)
+        PaymentEvent.objects.filter(pk=event.pk).update(error=str(exc))
+    # Always answer 200 so the provider does not retry forever.
     return JsonResponse({'status': 'ok'})
