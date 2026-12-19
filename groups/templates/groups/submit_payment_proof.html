@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static i18n %}
 
 {% block title %}Submit Payment Proof - Eduvia{% endblock %}
@@ -189,8 +190,8 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <!-- ═══ HERO ══════════════════════════════════════════════════════ -->
 <section class="hero">
     <div class="hero-eyebrow"><i class="fas fa-receipt"></i> Payment Proof</div>
-    <h1>رفع إثبات الدفع</h1>
-    <p>ارفع صورة إيصال التحويل عشان الأدمن يراجع طلبك ويفعّل الجروب</p>
+    <h1>{% trans "Upload payment proof" %}</h1>
+    <p>{% trans "Upload a photo of your transfer receipt so the admin can review your request and activate the group" %}</p>
 </section>
 
 <!-- ═══ FORM ══════════════════════════════════════════════════════ -->
@@ -210,36 +211,36 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 
         <div class="summary-card">
             <div class="summary-info">
-                <span class="summary-label">الجروب</span>
+                <span class="summary-label">{% trans "Group" %}</span>
                 <span class="summary-value">{{ subscription.group.name|default:subscription.group.category }}</span>
             </div>
             <div class="summary-info">
-                <span class="summary-label">الباقة</span>
-                <span class="summary-value">{{ subscription.plan.max_students }} طالب - {{ subscription.plan.monthly_price }} جنيه/شهر</span>
+                <span class="summary-label">{% trans "Plan" %}</span>
+                <span class="summary-value">{% blocktranslate with max_students=subscription.plan.max_students monthly_price=subscription.plan.monthly_price %}{{ max_students }} students - {{ monthly_price }} EGP/month{% endblocktranslate %}</span>
             </div>
             {% if subscription.amount_paid %}
             <div class="summary-info">
-                <span class="summary-label">المبلغ المطلوب دفعه</span>
-                <span class="summary-value">{{ subscription.amount_paid }} جنيه</span>
+                <span class="summary-label">{% trans "Amount due" %}</span>
+                <span class="summary-value">{% blocktranslate with amount=subscription.amount_paid %}{{ amount }} EGP{% endblocktranslate %}</span>
             </div>
             {% endif %}
             {% if subscription.status == 'active' %}
-                <span class="status-badge status-active"><i class="fas fa-circle-check"></i> نشط</span>
+                <span class="status-badge status-active"><i class="fas fa-circle-check"></i> {% trans "Active" %}</span>
             {% elif subscription.status == 'pending_payment' %}
-                <span class="status-badge status-pending"><i class="fas fa-hourglass-half"></i> قيد المراجعة</span>
+                <span class="status-badge status-pending"><i class="fas fa-hourglass-half"></i> {% trans "Under review" %}</span>
             {% elif subscription.status == 'expired' %}
-                <span class="status-badge status-expired"><i class="fas fa-circle-xmark"></i> منتهي</span>
+                <span class="status-badge status-expired"><i class="fas fa-circle-xmark"></i> {% trans "Expired" %}</span>
             {% elif subscription.status == 'rejected' %}
-                <span class="status-badge status-rejected"><i class="fas fa-ban"></i> مرفوض</span>
+                <span class="status-badge status-rejected"><i class="fas fa-ban"></i> {% trans "Rejected" %}</span>
             {% endif %}
         </div>
 
         {% if existing_proof %}
         <div class="pending-review-box">
             <div class="pending-review-icon"><i class="fas fa-hourglass-half"></i></div>
-            <h3>طلبك قيد المراجعة</h3>
-            <p>تم رفع إثبات الدفع بتاريخ {{ existing_proof.submitted_at|date:"Y-m-d H:i" }}.</p>
-            <p>استنى رد الإدارة قبل ما تقدر ترفع إثبات تاني.</p>
+            <h3>{% trans "Your request is under review" %}</h3>
+            <p>{% blocktranslate with submitted_at=existing_proof.submitted_at|date:"Y-m-d H:i" %}Payment proof was uploaded on {{ submitted_at }}.{% endblocktranslate %}</p>
+            <p>{% trans "Wait for the admin's reply before you can upload another proof." %}</p>
         </div>
         {% else %}
         <div style="margin-bottom:18px;">
@@ -261,16 +262,16 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                            {% if form.receipt_image.field.required %}required{% endif %}>
                     <div class="upload-zone-icon"><i class="fas fa-cloud-upload-alt"></i></div>
                     <div class="upload-zone-text">
-                        <strong>اضغط للرفع</strong><span> أو اسحب وأفلت</span>
+                        <strong>{% trans "Click to upload" %}</strong><span> {% trans "or drag and drop" %}</span>
                     </div>
                     <div class="upload-zone-hint">PNG, JPG, WEBP</div>
                 </div>
                 <div class="upload-chosen" id="upload-chosen">
                     <i class="fas fa-check-circle"></i>
-                    <span id="chosen-filename">لسه مفيش ملف مختار</span>
+                    <span id="chosen-filename">{% trans "No file chosen yet" %}</span>
                 </div>
                 <div class="img-preview-wrap" id="upload-preview-wrap">
-                    <img id="upload-preview-img" src="" alt="معاينة الإيصال">
+                    <img id="upload-preview-img" src="" alt="{% trans "Receipt preview"|force_escape %}">
                 </div>
                 {% if form.receipt_image.errors %}
                 <ul class="field-errors">
@@ -279,7 +280,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                     {% endfor %}
                 </ul>
                 {% endif %}
-                <p class="helper-text">صورة واضحة لإيصال التحويل أو الدفع.</p>
+                <p class="helper-text">{% trans "A clear photo of the transfer or payment receipt." %}</p>
             </div>
 
             <div class="form-group">
@@ -289,7 +290,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                 <input type="text" class="field-input" name="{{ form.transaction_reference.html_name }}"
                        id="{{ form.transaction_reference.id_for_label }}"
                        value="{{ form.transaction_reference.value|default:'' }}"
-                       placeholder="رقم العملية أو مرجع التحويل (اختياري)">
+                       placeholder="{% trans "Transaction number or transfer reference (optional)"|force_escape %}">
                 {% if form.transaction_reference.errors %}
                 <ul class="field-errors">
                     {% for error in form.transaction_reference.errors %}
@@ -308,14 +309,15 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             {% endif %}
 
             <button type="submit" class="submit-btn">
-                <i class="fas fa-paper-plane"></i> إرسال إثبات الدفع
+                <i class="fas fa-paper-plane"></i> {% trans "Send payment proof" %}
             </button>
-            <p class="helper-text">بعد الإرسال، الأدمن هيراجع طلبك ويفعّل الجروب خلال وقت قصير.</p>
+            <p class="helper-text">{% trans "After you submit, the admin will review your request and activate the group shortly." %}</p>
         </form>
         {% endif %}
 
         <a href="{% url 'groups:teacher_dashboard' %}" class="back-link">
-            <i class="fas fa-arrow-right"></i> رجوع للوحة التحكم
+            <i class="fas fa-arrow-right"></i> {% trans "Back to dashboard" %}
+
         </a>
 
     </div>

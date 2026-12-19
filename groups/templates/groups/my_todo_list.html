@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static i18n %}
 
-{% block title %}مهامي - Eduvia{% endblock %}
+{% block title %}{% trans "My tasks" %} - Eduvia{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -183,24 +183,24 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 {% if user.is_authenticated %}
     {% if user.role == 'instructor' %}
     <a href="{% url 'groups:teacher_dashboard' %}" class="todo-back-link" style="margin-inline-start: 24px;">
-        <i class="fas fa-arrow-right"></i> رجوع للوحة الجروبات
+        <i class="fas fa-arrow-right"></i> {% trans "Back to groups dashboard" %}
     </a>
     {% else %}
     <a href="{% url 'groups:my_learning_groups' %}" class="todo-back-link" style="margin-inline-start: 24px;">
-        <i class="fas fa-arrow-right"></i> رجوع لجروباتي
+        <i class="fas fa-arrow-right"></i> {% trans "Back to my groups" %}
     </a>
     {% endif %}
 {% else %}
     <a href="/" class="todo-back-link" style="margin-inline-start: 24px;">
-        <i class="fas fa-arrow-right"></i> رجوع للرئيسية
+        <i class="fas fa-arrow-right"></i> {% trans "Back to home" %}
     </a>
 {% endif %}
 
 <!-- ═══ HERO ══════════════════════════════════════════════════════ -->
 <section class="hero">
     <div class="hero-eyebrow"><i class="fas fa-list-check"></i> Daily Tasks</div>
-    <h1>مهامي</h1>
-    <p>مهامك اليومية في مكان واحد — سواء بتاعة جروب معين أو مهام شخصية بس.</p>
+    <h1>{% trans "My tasks" %}</h1>
+    <p>{% trans "Your daily tasks in one place — whether they belong to a specific group or are just personal tasks." %}</p>
 </section>
 
 <div class="todo-wrap">
@@ -218,16 +218,16 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
         <form method="post" action="{% url 'groups:my_todo_list' %}" class="add-form">
             {% csrf_token %}
             <div class="add-field" style="flex: 2;">
-                <label for="todo-title">مهمة جديدة</label>
+                <label for="todo-title">{% trans "New task" %}</label>
                 <input type="text" id="todo-title" name="title" class="field-input"
-                       placeholder="اكتب عنوان المهمة..." maxlength="200" required>
+                       placeholder="{% trans "Type the task title..."|force_escape %}" maxlength="200" required>
             </div>
             <div class="add-field">
-                <label for="todo-due">الميعاد (اختياري)</label>
+                <label for="todo-due">{% trans "Due date (optional)" %}</label>
                 <input type="datetime-local" id="todo-due" name="due_at" class="field-input">
             </div>
             <button type="submit" class="add-submit-btn">
-                <i class="fas fa-plus"></i> إضافة
+                <i class="fas fa-plus"></i> {% trans "Add" %}
             </button>
         </form>
     </div>
@@ -238,7 +238,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
          ما تحتاج تعمل reload كامل للصفحة — نفس المطلوب بالظبط
          ("AJAX بسيط بدون إعادة تحميل الصفحة"). -->
     <div class="section-header">
-        <div class="section-title"><i class="fas fa-list-check"></i> المهام المعلّقة</div>
+        <div class="section-title"><i class="fas fa-list-check"></i> {% trans "Pending tasks" %}</div>
         <span class="section-count" id="pending-count">{{ pending_todos|length }}</span>
     </div>
 
@@ -249,13 +249,13 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     </div>
     <div class="empty-state" id="pending-empty" {% if pending_todos %}style="display:none;"{% endif %}>
         <div class="empty-state-icon"><i class="fas fa-mug-hot"></i></div>
-        <p>مفيش مهام معلّقة دلوقتي — استريح شوية 🙂</p>
+        <p>{% trans "No pending tasks right now — take a break 🙂" %}</p>
     </div>
 
     <!-- ═══ المهام المخلّصة ═══════════════════════════════════════ -->
     <div id="done-section" {% if not done_todos %}style="display:none;"{% endif %}>
         <div class="section-header">
-            <div class="section-title"><i class="fas fa-circle-check"></i> مهام خلّصتها</div>
+            <div class="section-title"><i class="fas fa-circle-check"></i> {% trans "Tasks you completed" %}</div>
             <span class="section-count" id="done-count">{{ done_todos|length }}</span>
         </div>
         <div class="todo-list" id="done-todo-list">
@@ -317,11 +317,12 @@ function toggleTodo(todoId, btnEl) {
 
             if (data.is_done) {
                 row.classList.add('is-done');
-                btnEl.title = 'ارجعها معلّقة';
+                btnEl.title = '{% trans "Mark as pending" %}';
                 document.getElementById('done-todo-list').prepend(row);
             } else {
                 row.classList.remove('is-done');
-                btnEl.title = 'حدد كـ تم';
+                btnEl.title = '{% trans "Mark as done" %}';
+
                 document.getElementById('pending-todo-list').prepend(row);
             }
 
