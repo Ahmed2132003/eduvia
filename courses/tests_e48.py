@@ -122,6 +122,7 @@ class PageTests(Base):
             self.course('P%d' % i, i, category='programming')
 
     def test_counter_matches_rendered_courses(self):
+        self.client.cookies['django_language'] = 'ar'  # these assert the Arabic copy
         response = self.client.get(reverse('courses:courses'), {'category': 'math', 'sort': 'rating'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['catalog_count'], 3)
@@ -148,6 +149,7 @@ class ResumeTests(Base):
         return self.client.get(reverse('courses:courses'))
 
     def test_resume_points_at_the_newest_unfinished_record_and_states_the_caveat(self):
+        self.client.cookies['django_language'] = 'ar'  # these assert the Arabic copy
         old, new = self.course('Old'), self.course('New')
         done = self.course('Done')
         for c in (old, new, done):
@@ -186,6 +188,7 @@ class ResumeVideoTests(Base):
                                     description='d', order=1)
 
     def test_the_legacy_video_record_is_its_own_block(self):
+        self.client.cookies['django_language'] = 'ar'  # these assert the Arabic copy
         course = self.course('WithVideo')
         self.enroll(self.student, course)
         VideoProgress.objects.create(user=self.student, video=self.video(course, 'Old'), completed=False)
@@ -210,6 +213,7 @@ class ResumeVideoTests(Base):
 
 class RecommendationTests(Base):
     def test_same_categories_excluding_enrolled_and_owned_limited_to_four(self):
+        self.client.cookies['django_language'] = 'ar'  # these assert the Arabic copy
         mine = self.course('Enrolled-P', category='programming')
         self.enroll(self.student, mine)
         self.market(self.student, self.course('Enrolled-M', category='programming'))

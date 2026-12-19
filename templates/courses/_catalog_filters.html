@@ -1,4 +1,5 @@
-<form method="get" action="{{ catalog_action }}" class="cf-form" data-testid="catalog-filters" aria-label="تصفية الكورسات">
+{% load i18n %}
+<form method="get" action="{{ catalog_action }}" class="cf-form" data-testid="catalog-filters" aria-label="{% filter force_escape %}{% trans 'Filter courses' %}{% endfilter %}">
   <style>
     .cf-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.6rem;margin:1rem 0;padding:.75rem;border:1px solid var(--border,#e2e8f0);border-radius:var(--radius,.75rem);background:var(--surface,#fff);color:var(--text,#1e293b)}
     .cf-form label{display:block;font-size:.85rem;color:var(--text-muted,#64748b);margin-block-end:.2rem}
@@ -10,31 +11,31 @@
     .cf-count{margin:0;font-weight:600}
   </style>
   {% if applied.q %}<input type="hidden" name="q" value="{{ applied.q }}">{% endif %}
-  <div><label for="cf-difficulty">المستوى</label>
-    <select id="cf-difficulty" name="difficulty"><option value="">الكل</option>
+  <div><label for="cf-difficulty">{% trans "Level" %}</label>
+    <select id="cf-difficulty" name="difficulty"><option value="">{% trans "All" %}</option>
       {% for value, label in catalog_options.difficulties %}<option value="{{ value }}"{% if value == applied.difficulty %} selected{% endif %}>{{ label }}</option>{% endfor %}
     </select></div>
-  <div><label for="cf-category">التصنيف</label>
-    <select id="cf-category" name="category"><option value="">الكل</option>
+  <div><label for="cf-category">{% trans "Category" %}</label>
+    <select id="cf-category" name="category"><option value="">{% trans "All" %}</option>
       {% for value, label in catalog_options.categories %}<option value="{{ value }}"{% if value == applied.category %} selected{% endif %}>{{ label }}</option>{% endfor %}
     </select></div>
-  <div><label for="cf-price">السعر</label>
+  <div><label for="cf-price">{% trans "Price" %}</label>
     <select id="cf-price" name="price">
       {% for value, label in catalog_options.prices %}<option value="{{ value }}"{% if value == applied.price %} selected{% endif %}>{{ label }}</option>{% endfor %}
     </select></div>
-  <div><label for="cf-min">أقل سعر</label>
+  <div><label for="cf-min">{% trans "Min price" %}</label>
     <input id="cf-min" type="text" name="min_price" inputmode="decimal" dir="ltr" value="{{ applied.min_price }}"></div>
-  <div><label for="cf-max">أعلى سعر</label>
+  <div><label for="cf-max">{% trans "Max price" %}</label>
     <input id="cf-max" type="text" name="max_price" inputmode="decimal" dir="ltr" value="{{ applied.max_price }}"></div>
-  <div><label for="cf-instructor">اسم المستخدم للمدرس</label>
+  <div><label for="cf-instructor">{% trans "Instructor username" %}</label>
     <input id="cf-instructor" type="text" name="instructor" dir="ltr" value="{{ applied.instructor }}"></div>
-  <div><label for="cf-sort">الترتيب</label>
+  <div><label for="cf-sort">{% trans "Sort by" %}</label>
     <select id="cf-sort" name="sort">
       {% for value, label in catalog_options.sorts %}<option value="{{ value }}"{% if value == applied.sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
     </select></div>
   <div class="cf-actions">
-    <button type="submit" class="cf-btn">تطبيق</button>
-    <a class="cf-reset" href="{{ catalog_action }}">إعادة الضبط</a>
-    <p class="cf-count" data-testid="catalog-count" role="status" aria-live="polite">عدد الكورسات المطابقة: <bdi>{{ catalog_count }}</bdi></p>
+    <button type="submit" class="cf-btn">{% trans "Apply" %}</button>
+    <a class="cf-reset" href="{{ catalog_action }}">{% trans "Reset" %}</a>
+    <p class="cf-count" data-testid="catalog-count" role="status" aria-live="polite">{% trans "Matching courses:" %} <bdi>{{ catalog_count }}</bdi></p>
   </div>
 </form>
