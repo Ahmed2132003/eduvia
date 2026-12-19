@@ -89,7 +89,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <div class="grp">
 <div class="content-wrap">
     <a href="{% url 'groups:group_detail' group_id=group.id %}" class="breadcrumb-link">
-        <i class="fas fa-arrow-right"></i> رجوع لصفحة الجروب
+        <i class="fas fa-arrow-right"></i> {% trans "Back to group page" %}
     </a>
 
     {% include 'groups/_group_tabs.html' %}
@@ -98,31 +98,30 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     <div class="waiting-box">
         <div class="waiting-icon"><i class="fas fa-hourglass-half"></i></div>
         <h2>{{ session.title }}</h2>
-        <p class="waiting-sub">اللايف ده لسه ما بدأش.</p>
+        <p class="waiting-sub">{% trans "This live has not started yet." %}</p>
         {% if session.scheduled_at %}
         <div class="waiting-time">
-            <i class="fas fa-calendar-alt"></i> الميعاد المتوقع: {{ session.scheduled_at|date:"M d, Y — H:i" }}
+            <i class="fas fa-calendar-alt"></i> {% blocktranslate with scheduled_at=session.scheduled_at|date:"M d, Y — H:i" %}Expected time: {{ scheduled_at }}{% endblocktranslate %}
         </div>
         {% endif %}
         <p class="waiting-hint">
-            الصفحة هتترفريش تلقائيًا كل شوية عشان تدخل مباشرة أول ما اللايف يبدأ —
-            ممكن كمان تقفلها وترجع تاني قبل الميعاد بشوية.
+            {% blocktranslate %}The page refreshes automatically every little while so you get in right when the live starts — you can also close it and come back a bit before the scheduled time.{% endblocktranslate %}
         </p>
     </div>
     {% else %}
     <div class="broadcast-header">
         <div class="broadcast-title">{{ session.title }}</div>
-        <span class="live-pill"><span class="live-dot"></span> بث مباشر</span>
+        <span class="live-pill"><span class="live-dot"></span> {% trans "Live broadcast" %}</span>
     </div>
 
     <div class="stage" id="stage">
         <div class="stage-placeholder" id="stage-placeholder">
             <i class="fas fa-satellite-dish"></i>
-            <div>جاري الاتصال بالبث...</div>
+            <div>{% trans "Connecting to the broadcast..." %}</div>
         </div>
     </div>
 
-    <div class="status-line" id="status-line">جاري الاتصال...</div>
+    <div class="status-line" id="status-line">{% trans "Connecting..." %}</div>
     {% endif %}
 </div>
 </div>
@@ -160,7 +159,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     }
 
     if (typeof LivekitClient === 'undefined') {
-        showStageError('تعذر تحميل مكتبة البث', 'تعذر تحميل مكتبة البث (LiveKit Client SDK) — تأكد من الاتصال بالإنترنت.');
+        showStageError('{% trans "Could not load the broadcast library" %}', '{% trans "Could not load the broadcast library (LiveKit Client SDK) — check your internet connection." %}');
         return;
     }
 
@@ -187,18 +186,18 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 
     room.on(LivekitClient.RoomEvent.TrackSubscribed, (track) => {
         attachRemoteTrack(track);
-        statusLine.textContent = 'متصل بالبث.';
+        statusLine.textContent = '{% trans "Connected to the broadcast." %}';
     });
     room.on(LivekitClient.RoomEvent.TrackUnsubscribed, (track) => {
         track.detach().forEach((el) => el.remove());
     });
     room.on(LivekitClient.RoomEvent.Disconnected, () => {
-        showStageError('انقطع الاتصال بالبث', 'الاتصال بالبث انقطع (ممكن يكون المدرس أنهى البث). جرب تعيد تحميل الصفحة.');
+        showStageError('{% trans "Broadcast connection lost" %}', '{% trans "The broadcast connection was lost (the teacher may have ended the broadcast). Try reloading the page." %}');
     });
 
     try {
         await room.connect(livekitUrl, token);
-        statusLine.textContent = 'متصل — في انتظار بث المدرس...';
+        statusLine.textContent = '{% trans "Connected — waiting for the teacher to start broadcasting..." %}';
 
         // لو المدرس أصلاً بينشر قبل ما نتصل، الـ tracks بتتعرض هنا مباشرة
         // (autoSubscribe افتراضيًا true في LiveKit، فمفيش داعي نستدعي أي
@@ -217,7 +216,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
         });
     } catch (err) {
         console.error('LiveKit viewer connect error:', err);
-        showStageError('تعذر الاتصال بالبث', 'حصل خطأ أثناء الاتصال بالبث. جرب تعيد تحميل الصفحة.');
+        showStageError('{% trans "Could not connect to the broadcast" %}', '{% trans "An error occurred while connecting to the broadcast. Try reloading the page." %}');
     }
 })();
 </script>

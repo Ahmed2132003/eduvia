@@ -309,11 +309,11 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
 <div class="content-wrap">
     {% if is_owner %}
         <a href="{% url 'groups:teacher_dashboard' %}" class="breadcrumb-link">
-            <i class="fas fa-arrow-right"></i> رجوع للوحة تحكمي
+            <i class="fas fa-arrow-right"></i> {% trans "Back to my dashboard" %}
         </a>
     {% else %}
         <a href="{% url 'groups:my_learning_groups' %}" class="breadcrumb-link">
-            <i class="fas fa-arrow-right"></i> رجوع لجروباتي
+            <i class="fas fa-arrow-right"></i> {% trans "Back to my groups" %}
         </a>
     {% endif %}
 
@@ -326,11 +326,11 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
         {% if active_subscription and active_subscription.end_date %}
         <div class="end-date-line">
             <i class="fas fa-circle-check"></i>
-            نشط لحد {{ active_subscription.end_date|date:"Y-m-d" }}
+            {% blocktranslate with end_date=active_subscription.end_date|date:"Y-m-d" %}Active until {{ end_date }}{% endblocktranslate %}
         </div>
         {% endif %}
         {% if is_owner %}
-        <span class="owner-badge"><i class="fas fa-user-tie"></i> إنت صاحب الجروب ده</span>
+        <span class="owner-badge"><i class="fas fa-user-tie"></i> {% trans "You own this group" %}</span>
         {% endif %}
     </div>
 
@@ -358,21 +358,21 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
         {% if current_live_session %}
         <div class="live-hero is-live">
             <div class="live-hero-info">
-                <div class="live-hero-title"><span class="live-dot"></span> البث شغال دلوقتي — {{ current_live_session.title }}</div>
-                <div class="live-hero-sub">بدأ الساعة {{ current_live_session.started_at|date:"H:i" }}</div>
+                <div class="live-hero-title"><span class="live-dot"></span> {% blocktranslate with title=current_live_session.title %}The broadcast is on now — {{ title }}{% endblocktranslate %}</div>
+                <div class="live-hero-sub">{% blocktranslate with started_at=current_live_session.started_at|date:"H:i" %}Started at {{ started_at }}{% endblocktranslate %}</div>
             </div>
             <a href="{% url 'groups:live_broadcast' group_id=group.id session_id=current_live_session.id %}" class="live-hero-btn is-live">
-                <i class="fas fa-satellite-dish"></i> أدخل البث
+                <i class="fas fa-satellite-dish"></i> {% trans "Enter the broadcast" %}
             </a>
         </div>
         {% else %}
         <div class="live-hero">
             <div class="live-hero-info">
-                <div class="live-hero-title"><i class="fas fa-satellite-dish" style="color:var(--violet-400)"></i> البث المباشر</div>
-                <div class="live-hero-sub">ابدأ بث مباشر دلوقتي، أو جدوله لوقت لاحق.</div>
+                <div class="live-hero-title"><i class="fas fa-satellite-dish" style="color:var(--violet-400)"></i> {% trans "Live broadcast" %}</div>
+                <div class="live-hero-sub">{% trans "Start a live broadcast now, or schedule it for later." %}</div>
             </div>
             <a href="{% url 'groups:create_live_session' group_id=group.id %}" class="live-hero-btn">
-                <i class="fas fa-plus"></i> ابدأ بث مباشر
+                <i class="fas fa-plus"></i> {% trans "Start live broadcast" %}
             </a>
         </div>
         {% endif %}
@@ -381,11 +381,11 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
              فعلية (join_live_session)، فالطالب العضو يقدر يدخل مباشرة. -->
         <div class="live-hero is-live">
             <div class="live-hero-info">
-                <div class="live-hero-title"><span class="live-dot"></span> فيه بث مباشر شغال دلوقتي — {{ current_live_session.title }}</div>
-                <div class="live-hero-sub">ادخل دلوقتي وشوف بث المدرس مباشرة.</div>
+                <div class="live-hero-title"><span class="live-dot"></span> {% blocktranslate with title=current_live_session.title %}A live broadcast is on now — {{ title }}{% endblocktranslate %}</div>
+                <div class="live-hero-sub">{% trans "Join now and watch the teacher's broadcast live." %}</div>
             </div>
             <a href="{% url 'groups:join_live_session' session_id=current_live_session.id %}" class="live-hero-btn is-live">
-                <i class="fas fa-play-circle"></i> ادخل اللايف
+                <i class="fas fa-play-circle"></i> {% trans "Join the live" %}
             </a>
         </div>
     {% endif %}
@@ -393,7 +393,7 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
     {% if upcoming_group_live_sessions %}
     <div class="scheduled-live-list">
         <div class="section-title">
-            <i class="fas fa-calendar-alt" style="color:var(--gold-400)"></i> لايفات مجدولة قادمة
+            <i class="fas fa-calendar-alt" style="color:var(--gold-400)"></i> {% trans "Upcoming scheduled lives" %}
             <span class="count">({{ upcoming_group_live_sessions|length }})</span>
         </div>
         {% for sched in upcoming_group_live_sessions %}
@@ -409,7 +409,7 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
                  للمدرس صاحب الجروب لإن join_live_session محمية بـ
                  student_required فقط (تفاصيل في PROGRESS، Part 25). -->
             <a href="{% url 'groups:join_live_session' session_id=sched.id %}" class="sess-btn sess-btn-ghost">
-                <i class="fas fa-info-circle"></i> الميعاد
+                <i class="fas fa-info-circle"></i> {% trans "Time" %}
             </a>
             {% endif %}
         </div>
@@ -423,7 +423,7 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
          قايمة فاضية. -->
     <div class="scheduled-live-list">
         <a href="{% url 'groups:group_recordings' group_id=group.id %}" class="sess-btn sess-btn-ghost" style="width:100%; justify-content:center;">
-            <i class="fas fa-clapperboard"></i> مكتبة التسجيلات
+            <i class="fas fa-clapperboard"></i> {% trans "Recordings library" %}
         </a>
     </div>
 
@@ -442,7 +442,7 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
          الطالب مايشوفش القسم ده خالص (مفيش أي زرار رفع يظهرله إطلاقًا). -->
     <div class="scheduled-live-list">
         <div class="section-title">
-            <i class="fas fa-video" style="color:var(--rose-400)"></i> لايفات محتاجة رفع تسجيل
+            <i class="fas fa-video" style="color:var(--rose-400)"></i> {% trans "Lives that need a recording uploaded" %}
             <span class="count">({{ recent_ended_live_sessions|length }})</span>
         </div>
         {% for ended_session in recent_ended_live_sessions %}
@@ -452,17 +452,17 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
             <div class="sl-body">
                 <div class="sl-title">{{ ended_session.title }}</div>
                 <div class="sl-time">
-                    خلص {{ ended_session.ended_at|date:"M d, Y — H:i" }}
-                    {% if ended_session.recording_file %} — التسجيل متاح{% else %} — لسه محتاج رفع{% endif %}
+                    {% blocktranslate with ended_at=ended_session.ended_at|date:"M d, Y — H:i" %}Ended {{ ended_at }}{% endblocktranslate %}
+                    {% if ended_session.recording_file %} — {% trans "Recording available" %}{% else %} — {% trans "Still needs upload" %}{% endif %}
                 </div>
             </div>
             {% if ended_session.recording_file %}
             <a href="{% url 'groups:watch_group_recording' session_id=ended_session.id %}" class="sess-btn sess-btn-primary">
-                <i class="fas fa-play-circle"></i> شاهد التسجيل
+                <i class="fas fa-play-circle"></i> {% trans "Watch the recording" %}
             </a>
             {% else %}
             <a href="{% url 'groups:upload_group_recording' session_id=ended_session.id %}" class="sess-btn sess-btn-ghost">
-                <i class="fas fa-upload"></i> ارفع التسجيل
+                <i class="fas fa-upload"></i> {% trans "Upload the recording" %}
             </a>
             {% endif %}
         </div>
@@ -474,7 +474,7 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
     <!-- ── جلسات لايف شغالة دلوقتي (النظام القديم — workshops.LiveSession / Google Meet) ── -->
     <div class="section-block">
         <div class="section-title">
-            <span class="live-dot"></span> جلسات لايف شغالة دلوقتي
+            <span class="live-dot"></span> {% trans "Live sessions running now" %}
             <span class="count">({{ active_live_sessions|length }})</span>
         </div>
         {% if active_live_sessions %}
@@ -485,22 +485,22 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
                     <div class="s-title">{{ session.title }}</div>
                     <div class="s-time">{{ session.start_time|date:"H:i" }} — {{ session.end_time|date:"H:i" }}</div>
                 </div>
-                <span class="session-badge live"><span class="live-dot"></span> مباشر الآن</span>
+                <span class="session-badge live"><span class="live-dot"></span> {% trans "Live now" %}</span>
                 <a href="{% url 'workshops:watch_live' session_id=session.id slugified_title=session.title|custom_slugify|default:'no-title' %}"
                    class="sess-btn sess-btn-primary">
-                    <i class="fas fa-play-circle"></i> انضم دلوقتي
+                    <i class="fas fa-play-circle"></i> {% trans "Join now" %}
                 </a>
             </div>
             {% endfor %}
         {% else %}
-            <div class="empty-mini">مفيش جلسات لايف شغالة دلوقتي في الجروب ده.</div>
+            <div class="empty-mini">{% trans "There are no live sessions running now in this group." %}</div>
         {% endif %}
     </div>
 
     <!-- ── جلسات لايف جاية ── -->
     <div class="section-block">
         <div class="section-title">
-            <i class="fas fa-calendar-alt" style="color:var(--sky-400)"></i> جلسات لايف جاية
+            <i class="fas fa-calendar-alt" style="color:var(--sky-400)"></i> {% trans "Upcoming live sessions" %}
             <span class="count">({{ upcoming_live_sessions|length }})</span>
         </div>
         {% if upcoming_live_sessions %}
@@ -511,21 +511,24 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
                     <div class="s-title">{{ session.title }}</div>
                     <div class="s-time">{{ session.start_time|date:"M d, Y — H:i" }}</div>
                 </div>
-                <span class="session-badge upcoming"><i class="fas fa-clock"></i> قريبًا</span>
+                <span class="session-badge upcoming"><i class="fas fa-clock"></i> {% trans "Soon" %}</span>
             </div>
             {% endfor %}
         {% else %}
-            <div class="empty-mini">مفيش جلسات لايف جاية متجدولة للجروب ده لسه.</div>
+            <div class="empty-mini">{% trans "There are no upcoming live sessions scheduled for this group yet." %}</div>
         {% endif %}
     </div>
 
     {% if is_owner %}
     <!-- ── إدارة جلسات الجروب (المدرس بس) ── -->
     <div class="manage-box">
-        <h3><i class="fas fa-sliders-h"></i> إدارة جلسات الجروب</h3>
+        <h3><i class="fas fa-sliders-h"></i> {% trans "Manage group sessions" %}</h3>
         <p class="manage-sub">
-            اربط أي جلسة لايف من جلساتك الحالية (اللي لسه مش تابعة لأي جروب) بالجروب ده،
-            أو فك ربط جلسة موجودة.
+            {% blocktranslate %}Link any live session from your current sessions (the ones not yet attached to any group) to this group, or unlink an existing session.{% endblocktranslate %}
+
+.po pairs
+
+
         </p>
 
         {% if all_group_sessions %}
