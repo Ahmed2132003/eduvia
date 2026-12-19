@@ -1,4 +1,5 @@
 from django import forms
+from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.forms import UserCreationForm
 from .models import User
 
@@ -55,12 +56,12 @@ class InstructorApplicationForm(forms.ModelForm):
         fields = ['full_name', 'phone_number', 'headline', 'bio',
                   'experience_years', 'portfolio_url']
         labels = {
-            'full_name': 'الاسم الكامل',
-            'phone_number': 'رقم الهاتف',
-            'headline': 'ما الذي تدرّسه؟ (سطر واحد)',
-            'bio': 'نبذة عنك وعن خبرتك',
-            'experience_years': 'سنوات الخبرة',
-            'portfolio_url': 'رابط أعمالك (اختياري)',
+            'full_name': _('Full name'),
+            'phone_number': _('Phone number'),
+            'headline': _('What do you teach? (one line)'),
+            'bio': _('About you and your experience'),
+            'experience_years': _('Years of experience'),
+            'portfolio_url': _('Link to your work (optional)'),
         }
         widgets = {
             'bio': forms.Textarea(attrs={'rows': 6}),
@@ -73,13 +74,13 @@ class InstructorApplicationForm(forms.ModelForm):
         value = ' '.join(self.cleaned_data['full_name'].split())
         if len(value) < 3:
 
-            raise forms.ValidationError('اكتب اسمك الكامل.')
+            raise forms.ValidationError(_('Enter your full name.'))
         return value
 
     def clean_phone_number(self):
         value = self.cleaned_data['phone_number'].strip()
         if not _PHONE_RE.match(value):
-            raise forms.ValidationError('اكتب رقم هاتف صحيحًا بالأرقام الإنجليزية.')
+            raise forms.ValidationError(_('Enter a valid phone number using English digits.'))
         return value
 
     def clean_headline(self):
@@ -88,17 +89,17 @@ class InstructorApplicationForm(forms.ModelForm):
     def clean_bio(self):
         value = self.cleaned_data['bio'].strip()
         if len(value) < 20:
-            raise forms.ValidationError('اكتب نبذة لا تقل عن 20 حرفًا.')
+            raise forms.ValidationError(_('Write a bio of at least 20 characters.'))
         return value
 
     def clean_experience_years(self):
         value = self.cleaned_data['experience_years']
         if value > 60:
-            raise forms.ValidationError('أدخل رقمًا بين 0 و60.')
+            raise forms.ValidationError(_('Enter a number between 0 and 60.'))
         return value
 
     def clean_portfolio_url(self):
         value = self.cleaned_data.get('portfolio_url', '')
         if value and not value.lower().startswith(('http://', 'https://')):
-            raise forms.ValidationError('الرابط يجب أن يبدأ بـ http أو https.')
+            raise forms.ValidationError(_('The link must start with http or https.'))
         return value
