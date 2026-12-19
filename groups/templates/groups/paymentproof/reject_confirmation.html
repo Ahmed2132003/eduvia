@@ -41,8 +41,8 @@
 <div class="reject-warning-box">
   <i class="fas fa-triangle-exclamation" style="margin-top:2px;"></i>
   <div>
-    إنت على وشك <strong>رفض {{ queryset.count }} طلب دفع</strong>.
-    لازم تكتب سبب الرفض قبل ما تقدر تأكّد — المدرس هيشوف السبب ده بالظبط.
+        {% blocktranslate with total=queryset.count %}You are about to <strong>reject {{ total }} payment request(s)</strong>.{% endblocktranslate %}
+        {% trans "You must write the rejection reason before you can confirm — the teacher will see this exact reason." %}
   </div>
 </div>
 
@@ -57,10 +57,10 @@
 
   <div class="form-row">
     <label class="reject-note-label" for="id_review_note">
-      سبب الرفض <span class="required-mark">(إجباري)</span>
+            {% trans "Rejection reason" %} <span class="required-mark">{% trans "(required)" %}</span>
     </label>
     <textarea name="review_note" id="id_review_note" rows="4" cols="70" required
-              placeholder="مثال: صورة الإيصال غير واضحة، أو المبلغ المحوّل أقل من سعر الباقة المختارة."></textarea>
+                            placeholder="{% filter force_escape %}{% trans "Example: the receipt image is unclear, or the transferred amount is less than the selected package price." %}{% endfilter %}"></textarea>
   </div>
 
   {% for obj in queryset %}
@@ -69,8 +69,9 @@
   <input type="hidden" name="action" value="reject_payment_action">
 
   <p class="reject-actions">
-    <input type="submit" name="apply" value="تأكيد الرفض" class="default reject-confirm-btn">
-    <a href="{% url opts|admin_urlname:'changelist' %}" class="button cancel-link">إلغاء</a>
+        <input type="submit" name="apply" value="{% filter force_escape %}{% trans "Confirm rejection" %}{% endfilter %}" class="default reject-confirm-btn">
+        <a href="{% url opts|admin_urlname:'changelist' %}" class="button cancel-link">{% trans "Cancel" %}</a>
+FILE 3: groups/templates/groups/create_live_session.html
   </p>
 </form>
 {% endblock %}

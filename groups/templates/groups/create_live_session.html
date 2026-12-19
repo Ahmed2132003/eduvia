@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static i18n %}
 
-{% block title %}ابدأ بث مباشر - {{ group.category }} - Eduvia{% endblock %}
+{% block title %}{% blocktranslate with category=group.category %}Start live stream - {{ category }} - Eduvia{% endblocktranslate %}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -83,11 +83,11 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <div class="grp">
 <div class="content-wrap">
     <a href="{% url 'groups:group_detail' group_id=group.id %}" class="breadcrumb-link">
-        <i class="fas fa-arrow-right"></i> رجوع لصفحة الجروب
+                <i class="fas fa-arrow-right"></i> {% trans "Back to group page" %}
     </a>
 
-    <div class="page-title">ابدأ بث مباشر</div>
-    <div class="page-sub">{{ group.category }} — دلوقتي أو مجدول لوقت لاحق</div>
+        <div class="page-title">{% trans "Start live stream" %}</div>
+        <div class="page-sub">{% blocktranslate with category=group.category %}{{ category }} — now or scheduled for later{% endblocktranslate %}</div>
 
     {% if messages %}
     <ul class="messages">
@@ -105,19 +105,19 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             {% csrf_token %}
 
             <div class="field-group">
-                <label class="field-label" for="id_title">عنوان الجلسة</label>
+                                <label class="field-label" for="id_title">{% trans "Session title" %}</label>
                 <input type="text" name="title" id="id_title" class="field-input"
-                       placeholder="مثال: مراجعة الوحدة الثالثة" required maxlength="200">
+                                              placeholder="{% filter force_escape %}{% trans "Example: Third unit review" %}{% endfilter %}" required maxlength="200">
             </div>
 
             <div class="field-group">
-                <label class="field-label" for="id_description">وصف مختصر (اختياري)</label>
+                                <label class="field-label" for="id_description">{% trans "Short description (optional)" %}</label>
                 <textarea name="description" id="id_description" class="field-textarea"
-                          placeholder="عن إيه الحصة دي..."></textarea>
+                                                    placeholder="{% filter force_escape %}{% trans "What is this class about..." %}{% endfilter %}"></textarea>
             </div>
 
             <div class="field-group">
-                <label class="field-label">نوع البث</label>
+                                <label class="field-label">{% trans "Stream type" %}</label>
                 <div class="option-grid">
                     {% for value, label in mode_choices %}
                     <label class="option-card">
@@ -129,9 +129,9 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                             {% endif %}
                         </div>
                         <div class="oc-label">
-                            {% if value == 'camera' %}كاميرا فقط
-                            {% elif value == 'screen_share' %}مشاركة شاشة فقط
-                            {% else %}كاميرا + مشاركة شاشة
+                                                        {% if value == 'camera' %}{% trans "Camera only" %}
+                                                        {% elif value == 'screen_share' %}{% trans "Screen share only" %}
+                                                        {% else %}{% trans "Camera + screen share" %}
                             {% endif %}
                         </div>
                     </label>
@@ -140,29 +140,30 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             </div>
 
             <div class="field-group">
-                <label class="field-label">إمتى؟</label>
+                                <label class="field-label">{% trans "When?" %}</label>
                 <div class="option-grid">
                     <label class="option-card">
                         <input type="radio" name="start_choice" value="now" checked id="choice-now">
                         <div class="oc-icon"><i class="fas fa-bolt"></i></div>
-                        <div class="oc-label">دلوقتي</div>
+                                                <div class="oc-label">{% trans "Now" %}</div>
                     </label>
                     <label class="option-card">
                         <input type="radio" name="start_choice" value="schedule" id="choice-schedule">
                         <div class="oc-icon"><i class="fas fa-calendar-plus"></i></div>
-                        <div class="oc-label">جدولة لوقت لاحق</div>
+                                                <div class="oc-label">{% trans "Schedule for later" %}</div>
                     </label>
                 </div>
 
                 <div class="schedule-field" id="schedule-field">
-                    <label class="field-label" for="id_scheduled_at">ميعاد اللايف</label>
+                                        <label class="field-label" for="id_scheduled_at">{% trans "Live session time" %}</label>
                     <input type="datetime-local" name="scheduled_at" id="id_scheduled_at" class="field-datetime">
-                    <div class="field-hint">هيتحفظ اللايف كـ "مجدول" وهيظهر في قايمة الجلسات القادمة للجروب.</div>
+                                        <div class="field-hint">{% trans 'The live will be saved as "Scheduled" and will appear in the upcoming sessions list for the group.' %}</div>
                 </div>
             </div>
 
             <button type="submit" class="submit-btn">
-                <i class="fas fa-satellite-dish"></i> ابدأ / جدول اللايف
+                                <i class="fas fa-satellite-dish"></i> {% trans "Start / schedule the live" %}
+# groups/templates/groups/submit_group_assignment.html
             </button>
         </form>
     </div>

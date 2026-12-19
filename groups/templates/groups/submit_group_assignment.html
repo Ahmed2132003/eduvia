@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block title %}{{ assignment.title }} - {{ group.category }} - Eduvia{% endblock %}
 
@@ -126,7 +126,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 
 <div class="content-wrap">
     <a href="{% url 'groups:group_assignments_list' group_id=group.id %}" class="breadcrumb-link">
-        <i class="fas fa-arrow-right"></i> رجوع لواجبات الجروب
+                <i class="fas fa-arrow-right"></i> {% trans "Back to group assignments" %}
     </a>
 
     <div class="page-title">{{ assignment.title }}</div>
@@ -146,34 +146,34 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     <div class="assignment-brief">
         {% if assignment.description %}<div class="ab-desc">{{ assignment.description|linebreaksbr }}</div>{% endif %}
         <div class="ab-meta">
-            {% if assignment.due_date %}<span><i class="fas fa-calendar"></i> تسليم لحد {{ assignment.due_date|date:"M d, Y — H:i" }}</span>{% endif %}
-            <span><i class="fas fa-star"></i> من {{ assignment.max_grade }} درجة</span>
+                        {% if assignment.due_date %}<span><i class="fas fa-calendar"></i> {% blocktranslate with due=assignment.due_date|date:"M d, Y — H:i" %}Due by {{ due }}{% endblocktranslate %}</span>{% endif %}
+                        <span><i class="fas fa-star"></i> {% blocktranslate with grade=assignment.max_grade %}Out of {{ grade }} points{% endblocktranslate %}</span>
         </div>
         {% if assignment.attachment %}
         <a href="{{ assignment.attachment.url }}" target="_blank" class="ab-attachment">
-            <i class="fas fa-paperclip"></i> مرفق المدرس — اضغط للتحميل
+                        <i class="fas fa-paperclip"></i> {% trans "Teacher attachment — click to download" %}
         </a>
         {% endif %}
     </div>
 
     {% if locked %}
         <div class="locked-card">
-            <div class="locked-badge"><i class="fas fa-circle-check"></i> الواجب اتصحح</div>
+                        <div class="locked-badge"><i class="fas fa-circle-check"></i> {% trans "Assignment graded" %}</div>
             <div class="grade-display">
                 <span class="g-num">{{ submission.grade }}</span>
                 <span class="g-max">/ {{ assignment.max_grade }}</span>
             </div>
             {% if submission.content %}
-            <div class="locked-section-label">إجابتك</div>
+                        <div class="locked-section-label">{% trans "Your answer" %}</div>
             <div class="locked-content-box">{{ submission.content|linebreaksbr }}</div>
             {% endif %}
             {% if submission.attachment %}
             <a href="{{ submission.attachment.url }}" target="_blank" class="ab-attachment">
-                <i class="fas fa-paperclip"></i> ملفك المرفق — اضغط للتحميل
+                                <i class="fas fa-paperclip"></i> {% trans "Your attached file — click to download" %}
             </a>
             {% endif %}
             {% if submission.feedback %}
-            <div class="locked-section-label" style="margin-top:16px;">ملاحظات المدرس</div>
+                        <div class="locked-section-label" style="margin-top:16px;">{% trans "Teacher's notes" %}</div>
             <div class="locked-content-box">{{ submission.feedback|linebreaksbr }}</div>
             {% endif %}
         </div>
@@ -183,25 +183,26 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                 {% csrf_token %}
 
                 <div class="field-group">
-                    <label class="field-label">إجابتك</label>
-                    <textarea name="content" class="field-textarea" placeholder="اكتب إجابتك هنا">{{ submission.content|default:'' }}</textarea>
+                                        <label class="field-label">{% trans "Your answer" %}</label>
+                                        <textarea name="content" class="field-textarea" placeholder="{% filter force_escape %}{% trans "Write your answer here" %}{% endfilter %}">{{ submission.content|default:'' }}</textarea>
                 </div>
 
                 <div class="field-group">
-                    <label class="field-label">مرفق (اختياري)</label>
+                                        <label class="field-label">{% trans "Attachment (optional)" %}</label>
                     <input type="file" name="attachment" class="field-file">
                     {% if submission.attachment %}
                     <div class="field-hint">
-                        عندك ملف مرفوع بالفعل: <a href="{{ submission.attachment.url }}" target="_blank" style="color:var(--violet-400);">اضغط هنا</a>.
-                        لو اخترت ملف جديد هيستبدل القديم.
+                                                {% trans "You already have an uploaded file:" %} <a href="{{ submission.attachment.url }}" target="_blank" style="color:var(--violet-400);">{% trans "click here" %}</a>.
+                                                {% trans "If you choose a new file, it will replace the old one." %}
                     </div>
                     {% else %}
-                    <div class="field-hint">لو محتاج ترفق ملف مع إجابتك.</div>
+                                        <div class="field-hint">{% trans "If you need to attach a file with your answer." %}</div>
                     {% endif %}
                 </div>
 
                 <button type="submit" class="submit-btn">
-                    <i class="fas fa-paper-plane"></i> {% if submission %}تحديث التسليم{% else %}تسليم الواجب{% endif %}
+                                    <i class="fas fa-paper-plane"></i> {% if submission %}{% trans "Update submission" %}{% else %}{% trans "Submit assignment" %}{% endif %}
+FILE 2: groups/templates/groups/paymentproof/reject_confirmation.html
                 </button>
             </form>
         </div>
