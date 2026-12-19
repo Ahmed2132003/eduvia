@@ -831,6 +831,7 @@ class TwoFactorTests(TestCase):
         self.assertEqual(self.client.get(reverse('accounts:profile')).status_code, 200)
 
     def test_a_wrong_code_is_refused_and_does_not_log_in(self):
+        self.client.cookies['django_language'] = 'ar'  # asserts the Arabic message
         self.password_login()
         valid = self.good_code()
         wrong = str((int(valid) + 1) % 10 ** 6).zfill(6)
@@ -1009,6 +1010,7 @@ class TwoFactorTests(TestCase):
 
     @override_settings(TOTP_ENCRYPTION_KEY=TEST_KEY)
     def test_wrong_key_fails_closed_and_logs_the_cause(self):
+        self.client.cookies['django_language'] = 'ar'  # asserts the Arabic message
         with override_settings(TOTP_ENCRYPTION_KEY=Fernet.generate_key().decode()):
             stored = secret_store.encrypt_secret(self.secret)
         User.objects.filter(pk=self.user.pk).update(totp_secret=stored)
@@ -1113,6 +1115,7 @@ class RecoveryCodeTests(TestCase):
         self.assertEqual(self.unused().count(), 9)
 
     def test_same_recovery_code_is_refused_the_second_time(self):
+        self.client.cookies['django_language'] = 'ar'  # asserts the Arabic message
         client, _secret, _response = self.enable_two_factor()
         code = client.session['new_recovery_codes'][0]
 
@@ -1122,6 +1125,7 @@ class RecoveryCodeTests(TestCase):
         self.assertTrue(self.logged_in(first))
 
         second = Client()
+        second.cookies['django_language'] = 'ar'
         self.password_login(second)
         response = second.post(self.code_url, {'code': code})
         self.assertEqual(response.status_code, 200)
@@ -1131,12 +1135,14 @@ class RecoveryCodeTests(TestCase):
             user=self.user, used_at__isnull=False).count(), 1)
 
     def test_wrong_recovery_code_is_refused_and_counts_against_lockout(self):
+        self.client.cookies['django_language'] = 'ar'  # asserts the Arabic message
         client, _secret, _response = self.enable_two_factor()
         codes = client.session['new_recovery_codes']
         wrong = 'ZZZZZ-ZZZZZ'
         self.assertNotIn(wrong, codes)
 
         fresh = Client()
+        fresh.cookies['django_language'] = 'ar'
         self.password_login(fresh)
         self.assertIsNone(cache.get(self.attempt_key()))
         response = fresh.post(self.code_url, {'code': wrong})

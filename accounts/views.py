@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, authenticate, logout
 from django.contrib import messages
+from django.utils.translation import gettext as _, gettext_lazy
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.views.decorators.csrf import csrf_protect
@@ -352,9 +353,9 @@ from . import recovery, secret_store  # noqa: E402
 
 twofactor_log = logging.getLogger('accounts.twofactor')
 
-TOTP_SUPPORT_MESSAGE = 'تعذّر التحقق بسبب إعداد الخادم. تواصل مع الدعم.'
-TOTP_KEY_MISSING_MESSAGE = 'لا يمكن تفعيل التحقق بخطوتين حاليًا لأن مفتاح التشفير غير مضبوط على الخادم. تواصل مع مسؤول النظام.'
-TOTP_PENDING_RESET_MESSAGE = 'تعذّر قراءة المفتاح المؤقت. أعد تحميل الصفحة للحصول على مفتاح جديد.'
+TOTP_SUPPORT_MESSAGE = gettext_lazy('Verification could not be completed because of a server configuration problem. Contact support.')
+TOTP_KEY_MISSING_MESSAGE = gettext_lazy('Two-factor authentication cannot be enabled right now because the encryption key is not configured on the server. Contact the system administrator.')
+TOTP_PENDING_RESET_MESSAGE = gettext_lazy('The temporary key could not be read. Reload the page to get a new key.')
 
 TOTP_MAX_ATTEMPTS = 5
 TOTP_LOCK_SECONDS = 15 * 60
@@ -425,14 +426,14 @@ def two_factor_code_view(request):
         user = User.objects.filter(pk=pk, is_active=True, totp_enabled=True).first()
     if user is None:
         _totp_clear_pending(request.session)
-        messages.error(request, 'انتهت جلسة التحقق. سجّل الدخول مرة أخرى.')
+        messages.error(request, _('The verification session has expired. Sign in again.'))
         return redirect('accounts:login')
 
     if request.method == 'POST':
         key = _totp_attempt_key(request, user.pk)
         attempts = _totp_count_attempt(key)
         if attempts > TOTP_MAX_ATTEMPTS:
-            messages.error(request, 'محاولات كثيرة خاطئة. حاول مرة أخرى بعد 15 دقيقة.')
+            messages.error(request, _('Too many incorrect attempts. Try again in 15 minutes.'))
             return render(request, 'accounts/two_factor.html', status=429)
 
         submitted = request.POST.get('code', '')
@@ -468,17 +469,15 @@ def two_factor_code_view(request):
                 if left:
                     messages.warning(
                         request,
-                        f'سجّلت الدخول برمز استرداد. تبقّى لديك {left} من أصل {recovery.CODE_COUNT} رموز. '
-                        'أنشئ رموزًا جديدة من صفحة التحقق بخطوتين.')
+                        _('You signed in with a recovery code. You have %(left)s of %(total)s codes left. Generate new codes from the two-factor page.') % {'left': left, 'total': recovery.CODE_COUNT})
                 else:
                     messages.warning(
                         request,
-                        'سجّلت الدخول برمز استرداد، ولم يتبقَّ لديك أي رمز. '
-                        'أنشئ رموزًا جديدة من صفحة التحقق بخطوتين الآن.')
+                        _('You signed in with a recovery code and have no codes left. Generate new codes from the two-factor page now.'))
             return _offline_session_reset_redirect()
         if attempts == TOTP_MAX_ATTEMPTS:
             cache.touch(key, TOTP_LOCK_SECONDS)
-        messages.error(request, 'رمز التحقق غير صحيح أو سبق استخدامه.')
+        messages.error(request, _('The verification code is incorrect or has already been used.'))
     return render(request, 'accounts/two_factor.html')
 
 def _totp_group(secret):
@@ -491,7 +490,7 @@ def two_factor_setup_view(request):
     user = request.user
     eligible = user.is_superuser or user.is_staff or user.role == 'instructor'
     if not eligible and not user.totp_enabled:
-        messages.error(request, 'التحقق بخطوتين متاح للمدرسين والإداريين فقط.')
+        messages.error(request, _('Two-factor authentication is available to teachers and administrators only.'))
         return redirect('accounts:profile')
 
     if request.method == 'POST':
@@ -502,7 +501,7 @@ def two_factor_setup_view(request):
 
         key = _totp_attempt_key(request, user.pk)
         if _totp_count_attempt(key) > TOTP_MAX_ATTEMPTS:
-            messages.error(request, 'محاولات كثيرة خاطئة. حاول مرة أخرى بعد 15 دقيقة.')
+            messages.error(request, _('Too many incorrect attempts. Try again in 15 minutes.'))
             return redirect('accounts:2fa_setup')
         code = request.POST.get('code', '')
 
@@ -512,7 +511,7 @@ def two_factor_setup_view(request):
             if problem:
                 messages.error(request, TOTP_PENDING_RESET_MESSAGE)
             elif step is None:
-                messages.error(request, 'رمز التحقق غير صحيح.')
+                messages.error(request, _('The verification code is incorrect.'))
             else:
                 encrypted = secret_store.encrypt_secret(pending)
                 plain_codes = None
@@ -527,7 +526,7 @@ def two_factor_setup_view(request):
                     request.session.cycle_key()
                     request.session['totp_ok'] = True      # this session just proved the code
                     request.session['new_recovery_codes'] = plain_codes
-                    messages.success(request, 'تم تفعيل التحقق بخطوتين. احفظ رموز الاسترداد الآن.')
+                    messages.success(request, _('Two-factor authentication has been enabled. Save your recovery codes now.'))
                     return redirect('accounts:2fa_recovery_codes')
         elif action == 'disable' and user.totp_enabled:
             stored = user.totp_secret
@@ -537,7 +536,7 @@ def two_factor_setup_view(request):
             else:
                 step = totp.verify(plain, code)
                 if step is None or not _totp_consume_step(user, step):
-                    messages.error(request, 'رمز التحقق غير صحيح أو سبق استخدامه.')
+                    messages.error(request, _('The verification code is incorrect or has already been used.'))
                 else:
                     cache.delete(key)
                     with transaction.atomic():
@@ -547,7 +546,7 @@ def two_factor_setup_view(request):
                         recovery.clear_codes(user)
                     request.session.pop('totp_ok', None)
                     request.session.pop('new_recovery_codes', None)
-                    messages.success(request, 'تم إيقاف التحقق بخطوتين.')
+                    messages.success(request, _('Two-factor authentication has been turned off.'))
         elif action == 'regenerate' and user.totp_enabled:
             # A current TOTP code is required. A recovery code is not six digits,
             # so totp.verify rejects it and nothing is regenerated.
@@ -558,14 +557,14 @@ def two_factor_setup_view(request):
             else:
                 step = totp.verify(plain, code)
                 if step is None or not _totp_consume_step(user, step):
-                    messages.error(request, 'رمز التحقق غير صحيح أو سبق استخدامه.')
+                    messages.error(request, _('The verification code is incorrect or has already been used.'))
                 else:
                     cache.delete(key)
                     _totp_reencrypt_if_legacy(user, stored, plain)
                     plain_codes = recovery.issue_codes(user)
                     request.session['new_recovery_codes'] = plain_codes
                     messages.success(
-                        request, 'تم إنشاء رموز استرداد جديدة وأُبطلت الرموز القديمة كلها.')
+                        request, _('New recovery codes were generated and all the old codes were invalidated.'))
                     return redirect('accounts:2fa_recovery_codes')
         return redirect('accounts:2fa_setup')
 
@@ -623,11 +622,11 @@ def instructor_apply_view(request):
     """Creates a pending application and changes nothing about the account."""
     user = request.user
     if user.is_superuser or user.role == 'instructor':
-        messages.info(request, 'حسابك مدرّس بالفعل.')
+        messages.info(request, _('Your account is already a teacher account.'))
         return redirect('accounts:profile')
     if InstructorApplication.objects.filter(
             user=user, status=InstructorApplication.Status.PENDING).exists():
-        messages.info(request, 'لديك طلب قيد المراجعة بالفعل.')
+        messages.info(request, _('You already have a request under review.'))
         return redirect('accounts:profile')
 
     if request.method == 'POST':
@@ -640,10 +639,10 @@ def instructor_apply_view(request):
                 with transaction.atomic():
                     application.save()
             except IntegrityError:       # a second tab won the race
-                messages.info(request, 'لديك طلب قيد المراجعة بالفعل.')
+                messages.info(request, _('You already have a request under review.'))
 
                 return redirect('accounts:profile')
-            messages.success(request, 'تم إرسال طلبك. ستراجعه الإدارة.')
+            messages.success(request, _('Your request has been sent. The administration will review it.'))
             return redirect('accounts:profile')
     else:
         profile = Profile.objects.filter(user=user).first()
