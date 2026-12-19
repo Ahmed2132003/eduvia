@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static i18n %}
 
-{% block title %}معاينة مجانية - Eduvia{% endblock %}
+{% block title %}{% trans "Free preview" %} - Eduvia{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -164,8 +164,8 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <!-- ═══ HERO ══════════════════════════════════════════════════════ -->
 <section class="hero">
     <div class="hero-eyebrow"><i class="fas fa-play"></i> Free Preview</div>
-    <h1>معاينة مجانية</h1>
-    <p>شوف عينة من محتوى مدرسينا الحقيقي قبل ما تنضم لجروب أي مدرس — من غير أي تسجيل دخول.</p>
+    <h1>{% trans "Free preview" %}</h1>
+    <p>{% trans "See a sample of our teachers' real content before you join any teacher's group - no sign-in needed." %}</p>
 </section>
 
 <!-- ═══ CONTENT ═══════════════════════════════════════════════════ -->
@@ -176,7 +176,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
         {% for item in previews %}
         <div class="preview-card">
             <div class="preview-info">
-                <span class="preview-badge"><i class="fas fa-circle-play"></i> معاينة مجانية</span>
+                <span class="preview-badge"><i class="fas fa-circle-play"></i> {% trans "Free preview" %}</span>
                 <div class="preview-title">{{ item.live_session.title }}</div>
                 <div class="preview-teacher">
                     <i class="fas fa-chalkboard-user"></i>
@@ -191,10 +191,10 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 
             <div class="preview-actions">
                 <a href="{{ item.video_file }}" target="_blank" rel="noopener" class="preview-btn preview-btn-watch">
-                    <i class="fas fa-circle-play"></i> شاهد المعاينة
+                    <i class="fas fa-circle-play"></i> {% trans "Watch the preview" %}
                 </a>
                 <a href="{% url 'groups:join_teacher_community' code=item.live_session.group.join_code %}" class="preview-btn preview-btn-join">
-                    <i class="fas fa-user-plus"></i> انضم للمدرس
+                    <i class="fas fa-user-plus"></i> {% trans "Join the teacher" %}
                 </a>
             </div>
         </div>
@@ -202,14 +202,14 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     </div>
 
     <div class="cta-band">
-        <h2>عجبك اللي شوفته؟</h2>
-        <p>انضم لجروب المدرس اللي عجبك عشان توصل لكل محتواه وحصصه اللايف.</p>
+        <h2>{% trans "Liked what you saw?" %}</h2>
+        <p>{% trans "Join the group of the teacher you liked to get all their content and live sessions." %}</p>
     </div>
     {% else %}
     <div class="empty-state">
         <div class="empty-state-icon"><i class="fas fa-circle-play"></i></div>
-        <h3>مفيش معاينات مجانية دلوقتي</h3>
-        <p>المدرسين لسه ما حطوش أي محتوى كمعاينة مجانية — رجّع تاني قريبًا.</p>
+        <h3>{% trans "No free previews right now" %}</h3>
+        <p>{% trans "Teachers have not added any free preview content yet - check back soon." %}</p>
     </div>
     {% endif %}
 
