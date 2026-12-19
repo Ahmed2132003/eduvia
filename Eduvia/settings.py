@@ -107,7 +107,7 @@ MIDDLEWARE = [
 ROOT_URLCONF = 'Eduvia.urls'
 AUTH_USER_MODEL = 'accounts.User'
 
-LANGUAGE_CODE = 'ar'
+LANGUAGE_CODE = 'en-us'
 USE_I18N = True
 
 LANGUAGES = [

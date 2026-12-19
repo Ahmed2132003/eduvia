@@ -10,7 +10,7 @@ from core.context_processors import language_context
 
 class I18nSettingsTests(TestCase):
     def test_language_defaults(self):
-        self.assertEqual(settings.LANGUAGE_CODE, 'ar')
+        self.assertEqual(settings.LANGUAGE_CODE, 'en-us')
         self.assertEqual([code for code, _ in settings.LANGUAGES], ['ar', 'en'])
         self.assertTrue(settings.USE_I18N)
 
@@ -43,7 +43,7 @@ class SetLanguageTests(TestCase):
         )
         # Django writes the cookie but ignores an unsupported code, so the active language stays put
         self.assertEqual(response.cookies[settings.LANGUAGE_COOKIE_NAME].value, 'fr')
-        self.assertEqual(translation.get_language(), 'ar')
+        self.assertEqual(translation.get_language(), 'en')
 
 
 class LanguageContextProcessorTests(TestCase):

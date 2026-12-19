@@ -1,0 +1,129 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}
+{% url 'home' as home_url %}
+{% url 'courses:courses' as courses_url %}
+{% url 'groups:teacher_dashboard' as groups_url %}
+{% url 'chatbot:chatbot_page' as chatbot_url %}
+{% url 'accounts:profile' as account_url %}
+{% url 'competitions:competition_list' as competitions_url %}
+{% url 'about' as about_url %}
+{% url 'contact_us' as contact_url %}
+{% url 'performance_analysis:dashboard' as performance_url %}
+{% with profile=user.courses_profile %}
+<header class="site-header">
+    <div class="container site-header__inner">
+        <a class="site-logo" href="{{ home_url|default:'/' }}">Eduvia</a>
+
+        <nav class="site-nav" id="site-drawer" aria-label="{% trans 'التنقل الرئيسي' %}">
+            <a href="{{ home_url|default:'/' }}">
+                <i class="fa-solid fa-house fa-fw" aria-hidden="true"></i>
+                <span class="site-nav__text" data-i18n="nav_home">{% trans 'الرئيسية' %}</span>
+            </a>
+            <a href="{{ courses_url|default:'/courses/' }}">
+                <i class="fa-solid fa-book-open fa-fw" aria-hidden="true"></i>
+                <span class="site-nav__text" data-i18n="nav_courses">{% trans 'الكورسات' %}</span>
+            </a>
+            {% if user.is_authenticated and user.role == 'student' %}
+                <a href="{% url 'groups:my_learning_groups' %}">
+                    <i class="fa-solid fa-user-group fa-fw" aria-hidden="true"></i>
+                    <span class="site-nav__text" data-i18n="nav_my_groups">{% trans 'مجموعاتي' %}</span>
+                </a>
+            {% else %}
+                <a href="{{ groups_url|default:'/groups/' }}">
+                    <i class="fa-solid fa-users fa-fw" aria-hidden="true"></i>
+                    <span class="site-nav__text" data-i18n="nav_groups">{% trans 'الجروبات' %}</span>
+                </a>
+            {% endif %}
+            <a href="{{ chatbot_url|default:'/chatbot/' }}">
+                <i class="fa-solid fa-robot fa-fw" aria-hidden="true"></i>
+                <span class="site-nav__text" data-i18n="nav_chatbot">{% trans 'المساعد' %}</span>
+            </a>
+            <a href="{{ competitions_url|default:'/competitions/' }}">
+                <i class="fa-solid fa-trophy fa-fw" aria-hidden="true"></i>
+                <span class="site-nav__text" data-i18n="nav_competitions">{% trans 'المسابقات' %}</span>
+            </a>
+            <a href="{{ performance_url|default:'/performance/dashboard/' }}">
+                <i class="fa-solid fa-chart-line fa-fw" aria-hidden="true"></i>
+                <span class="site-nav__text" data-i18n="nav_performance">{% trans 'الأداء' %}</span>
+            </a>
+            <a href="{{ about_url|default:'/about/' }}">
+                <i class="fa-solid fa-circle-info fa-fw" aria-hidden="true"></i>
+                <span class="site-nav__text" data-i18n="nav_about">{% trans 'من نحن' %}</span>
+            </a>
+            <a href="{{ contact_url|default:'/contact_us/' }}">
+                <i class="fa-solid fa-envelope fa-fw" aria-hidden="true"></i>
+                <span class="site-nav__text" data-i18n="nav_contact">{% trans 'اتصل بنا' %}</span>
+            </a>
+            {% if user.is_authenticated %}
+                {% if user.is_superuser or profile and profile.role == 'instructor' %}
+                    <a href="{% url 'courses:instructor_dashboard' %}">
+                        <i class="fa-solid fa-gauge-high fa-fw" aria-hidden="true"></i>
+                        <span class="site-nav__text" data-i18n="nav_dashboard">{% trans 'لوحة التحكم' %}</span>
+                    </a>
+                {% endif %}
+                {% if PWA_ENABLED %}
+                    <a class="site-nav__link--minor" href="{% url 'courses:offline_library' %}" title="{% if LANGUAGE_CODE == 'en' %}Saved lessons{% else %}الدروس المحفوظة{% endif %}">
+                        <i class="fa-solid fa-bookmark fa-fw" aria-hidden="true"></i>
+                        <span class="site-nav__text">{% if LANGUAGE_CODE == 'en' %}Saved lessons{% else %}الدروس المحفوظة{% endif %}</span>
+                    </a>
+                {% endif %}
+                <a class="site-nav__link--minor site-nav__link--end" href="{{ account_url|default:'/accounts/profile/' }}" title="{% trans 'الحساب' %}">
+                    <i class="fa-solid fa-user fa-fw" aria-hidden="true"></i>
+                    <span class="site-nav__text" data-i18n="nav_profile">{% trans 'الحساب' %}</span>
+                </a>
+                <a class="site-nav__link--minor" href="/accounts/logout/" title="{% trans 'خروج' %}">
+                    <i class="fa-solid fa-right-from-bracket fa-fw icon-flip" aria-hidden="true"></i>
+                    <span class="site-nav__text" data-i18n="nav_logout">{% trans 'خروج' %}</span>
+                </a>
+            {% else %}
+                <a class="site-nav__link--end" href="/accounts/login/">
+                    <i class="fa-solid fa-right-to-bracket fa-fw icon-flip" aria-hidden="true"></i>
+                    <span class="site-nav__text" data-i18n="nav_login">{% trans 'دخول' %}</span>
+                </a>
+            {% endif %}
+        </nav>
+
+        <div class="site-header__actions">
+            {% if user.is_authenticated and profile %}
+                <span class="topbar__coins" title="{% if LANGUAGE_CODE == 'en' %}Coins{% else %}العملات{% endif %}">
+                    <i class="fa-solid fa-coins" aria-hidden="true"></i>
+                    <span class="topbar__sr">{% if LANGUAGE_CODE == 'en' %}Coins{% else %}العملات{% endif %}</span>
+                    <span>{{ profile.coins }}</span>
+                </span>
+            {% endif %}
+
+            <form class="lang-switch" action="{% url 'set_language' %}" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                {% for code, name in LANGUAGES %}
+                    {% if code != LANGUAGE_CODE %}
+                        <button class="btn btn--ghost topbar__lang" type="submit" name="language" value="{{ code }}" lang="{{ code }}">
+                            <i class="fa-solid fa-globe" aria-hidden="true"></i>
+                            <span>{{ name }}</span>
+                        </button>
+                    {% endif %}
+                {% endfor %}
+            </form>
+
+            <button class="btn btn--ghost theme-toggle" type="button" data-theme-toggle aria-pressed="true">
+                <i class="fa-solid fa-moon theme-toggle__icon theme-toggle__icon--dark" aria-hidden="true"></i>
+                <i class="fa-solid fa-sun theme-toggle__icon theme-toggle__icon--light" aria-hidden="true"></i>
+                <span class="theme-toggle__label">{% if LANGUAGE_CODE == 'en' %}Dark mode{% else %}الوضع الداكن{% endif %}</span>
+            </button>
+
+            <button class="btn btn--ghost topbar__toggle" type="button" data-topbar-toggle aria-expanded="false" aria-controls="site-drawer">
+                <i class="fa-solid fa-bars topbar__toggle-open" aria-hidden="true"></i>
+                <i class="fa-solid fa-xmark topbar__toggle-close" aria-hidden="true"></i>
+                <span class="topbar__sr">{% if LANGUAGE_CODE == 'en' %}Menu{% else %}القائمة{% endif %}</span>
+            </button>
+        </div>
+    </div>
+
+    {% if topbar_title %}
+    <div class="site-header__title">
+        <div class="container">
+            <p class="site-header__title-text">{{ topbar_title }}</p>
+        </div>
+    </div>
+    {% endif %}
+</header>
+{% endwith %}

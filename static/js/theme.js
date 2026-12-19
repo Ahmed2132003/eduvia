@@ -78,3 +78,59 @@
         }
     });
 })();
+
+/* Topbar: scrolled state + mobile drawer */
+(function () {
+    'use strict';
+
+    function init() {
+        var header = document.querySelector('.site-header');
+        if (!header) return;
+
+        function onScroll() {
+            header.classList.toggle('is-scrolled', window.scrollY > 8);
+        }
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+
+        var toggle = header.querySelector('[data-topbar-toggle]');
+        var drawer = document.getElementById('site-drawer');
+        if (!toggle || !drawer) return;
+
+        function setOpen(open) {
+            header.classList.toggle('is-open', open);
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        toggle.addEventListener('click', function (e) {
+            var open = toggle.getAttribute('aria-expanded') !== 'true';
+            setOpen(open);
+            // Keyboard activation (detail === 0): move into the drawer so Tab continues from there
+            var first = drawer.querySelector('a');
+            if (open && e.detail === 0 && first) first.focus();
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && header.classList.contains('is-open')) {
+                setOpen(false);
+                toggle.focus();
+            }
+        });
+
+        document.addEventListener('click', function (e) {
+            if (header.classList.contains('is-open') && !header.contains(e.target)) setOpen(false);
+        });
+
+        drawer.addEventListener('click', function (e) {
+            if (e.target.closest('a')) setOpen(false);
+        });
+
+        var desktop = window.matchMedia('(min-width: 87.5em)');
+        var onChange = function (e) { if (e.matches) setOpen(false); };
+        if (desktop.addEventListener) desktop.addEventListener('change', onChange);
+        else desktop.addListener(onChange);
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+})();
