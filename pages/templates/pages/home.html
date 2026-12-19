@@ -6,684 +6,403 @@
 
 {% block extra_css %}
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+/* Layout only. Every colour comes from the shared tokens in app.css. */
+.site-main>.container{max-width:none;padding-inline:0;width:100%}
 
-:root{
-  --bg-base:#080b14;--bg-panel:#0d1120;--bg-card:#131929;
-  --bg-card-2:#1a2236;--bg-hover:#1e2840;
-  --border:rgba(120,130,180,.12);--border-glow:rgba(139,92,246,.25);
-  --violet-400:#a78bfa;--violet-500:#8b5cf6;--violet-600:#7c3aed;
-  --violet-glow:rgba(139,92,246,.18);
-  --gold-400:#fbbf24;--gold-300:#fcd34d;
-  --emerald-400:#34d399;--emerald-500:#10b981;
-  --rose-400:#fb7185;--sky-400:#38bdf8;--sky-500:#0ea5e9;
-  --text-h:#f1f5ff;--text-p:#94a3c4;--text-muted:#5a6585;
-  --accent:var(--violet-500);--accent-d:var(--violet-600);
-  --success:var(--emerald-400);--warning:var(--gold-400);
-  --danger:var(--rose-400);--info:var(--sky-400);
-  --radius-sm:6px;--radius-md:12px;--radius-lg:18px;--radius-xl:24px;
-  --topbar-h:62px;
-  --trans:all .22s cubic-bezier(.4,0,.2,1);
-  --glow:0 0 40px rgba(139,92,246,.15);
-  --font-display:'Syne',sans-serif;
-  --font-body:'DM Sans',sans-serif;
-  --font-arabic:'Cairo',sans-serif;
+.home-page{
+  --home-p:color-mix(in srgb,var(--text) 72%,var(--bg));
+  --home-glow:color-mix(in srgb,var(--academy-accent) 18%,transparent);
+  --home-soft:color-mix(in srgb,var(--academy-accent) 14%,transparent);
+  --home-line:color-mix(in srgb,var(--academy-accent) 38%,transparent);
+  font-family:var(--font-body);
+  color:var(--home-p);
+  overflow-x:clip;
 }
-[data-theme="light"]{
-  --bg-base:#f4f6fc;--bg-panel:#ffffff;--bg-card:#f8faff;
-  --bg-card-2:#eef2fc;--bg-hover:#e8ecf8;
-  --border:rgba(100,110,160,.14);--border-glow:rgba(139,92,246,.3);
-  --text-h:#0f172a;--text-p:#374365;--text-muted:#8896b3;
-  --violet-glow:rgba(139,92,246,.1);--glow:0 0 40px rgba(139,92,246,.08);
-}
-html{scroll-behavior:smooth}
-body{font-family:var(--font-body);background:var(--bg-base);color:var(--text-p);min-height:100vh;overflow-x:hidden;transition:background .35s,color .35s}
-[lang="ar"] body,[lang="ar"] *{font-family:var(--font-arabic),sans-serif!important}
-[lang="ar"]{direction:rtl}
-::-webkit-scrollbar{width:5px}
-::-webkit-scrollbar-track{background:var(--bg-base)}
-::-webkit-scrollbar-thumb{background:var(--bg-card-2);border-radius:99px}
-::-webkit-scrollbar-thumb:hover{background:var(--accent)}
-
-/* ── TOPBAR ── */
-.topbar{
-  position:fixed;top:0;left:0;right:0;z-index:600;
-  height:var(--topbar-h);
-  background:rgba(8,11,20,.88);
-  backdrop-filter:blur(20px) saturate(180%);
-  border-bottom:1px solid var(--border);
-  display:flex;align-items:center;
-  padding:0 24px;gap:16px;
-}
-[data-theme="light"] .topbar{background:rgba(255,255,255,.88)}
-.topbar-logo{
-  font-family:var(--font-display);font-size:22px;font-weight:800;
-  background:linear-gradient(135deg,var(--violet-400),var(--gold-400));
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-  letter-spacing:-.5px;flex-shrink:0;text-decoration:none;
-}
-.topbar-spacer{flex:1}
-.topbar-nav{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}
-.topbar-nav a{
-  font-size:13px;font-weight:500;color:var(--text-muted);
-  text-decoration:none;padding:6px 10px;border-radius:var(--radius-sm);
-  transition:var(--trans);white-space:nowrap;
-}
-.topbar-nav a:hover{color:var(--text-h);background:var(--bg-card)}
-.topbar-nav a.active{color:var(--accent)}
-.topbar-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
-.ctrl-btn{
-  width:36px;height:36px;border-radius:50%;
-  border:1px solid var(--border);background:var(--bg-card);
-  color:var(--text-p);font-size:14px;
-  display:flex;align-items:center;justify-content:center;
-  cursor:pointer;transition:var(--trans);
-}
-.ctrl-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--violet-glow)}
-.tb-btn{
-  display:inline-flex;align-items:center;gap:6px;
-  padding:8px 16px;border-radius:var(--radius-sm);
-  font-size:12px;font-weight:600;cursor:pointer;
-  border:none;text-decoration:none;transition:var(--trans);font-family:inherit;
-}
-.tb-btn-ghost{background:var(--bg-card);color:var(--text-p);border:1px solid var(--border)}
-.tb-btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
-.tb-btn-accent{background:var(--accent);color:#fff}
-.tb-btn-accent:hover{background:var(--accent-d);transform:translateY(-1px)}
-.coins-chip{
-  display:flex;align-items:center;gap:5px;
-  background:var(--bg-card);border:1px solid var(--border);
-  border-radius:99px;padding:4px 12px;
-  font-size:12px;color:var(--warning);font-weight:600;
-}
-.ham-btn{
-  display:none;width:36px;height:36px;border-radius:var(--radius-sm);
-  border:1px solid var(--border);background:var(--bg-card);
-  color:var(--text-p);font-size:16px;
-  align-items:center;justify-content:center;cursor:pointer;
-  transition:var(--trans);
-}
-.ham-btn:hover{border-color:var(--accent);color:var(--accent)}
-
-/* Mobile nav drawer */
-.mobile-nav{
-  display:none;position:fixed;top:var(--topbar-h);left:0;right:0;
-  background:var(--bg-panel);border-bottom:1px solid var(--border);
-  z-index:500;padding:12px;flex-direction:column;gap:4px;
-  box-shadow:0 10px 40px rgba(0,0,0,.4);
-}
-.mobile-nav.open{display:flex}
-.mobile-nav a{
-  font-size:14px;font-weight:500;color:var(--text-p);
-  text-decoration:none;padding:10px 14px;border-radius:var(--radius-sm);
-  transition:var(--trans);display:block;
-}
-.mobile-nav a:hover{background:var(--bg-card);color:var(--accent)}
-
-/* ── MAIN ── */
-main{padding-top:var(--topbar-h)}
-/* الصفحة بترث base.html اللي بيلف المحتوى في .container — الهيرو لازم يبقى بعرض الشاشة */
-.site-main>.container{max-width:none;padding-left:0;padding-right:0;width:100%}
+.home-page .fas,.home-page .far,.home-page .fab{direction:ltr;unicode-bidi:isolate}
+[dir="rtl"] .home-page,[dir="rtl"] .home-page *{letter-spacing:0}
 
 /* ── HERO ── */
-.hero{
-  position:relative;min-height:88vh;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  text-align:center;padding:80px 24px 100px;
-  overflow:hidden;
+.home-hero{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;justify-content:center;text-align:center;
+  padding:clamp(56px,10vw,110px) 20px clamp(48px,8vw,88px);
 }
-.hero-bg{
-  position:absolute;inset:0;z-index:0;
+.home-hero::before{
+  content:"";position:absolute;inset:0;z-index:-2;
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%,rgba(139,92,246,.25),transparent),
-    radial-gradient(ellipse 60% 40% at 80% 80%,rgba(251,191,36,.08),transparent),
-    var(--bg-base);
+    radial-gradient(ellipse 80% 55% at 50% -10%,var(--home-glow),transparent),
+    radial-gradient(ellipse 50% 40% at 85% 95%,var(--home-soft),transparent);
 }
-[data-theme="light"] .hero-bg{
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -10%,rgba(139,92,246,.12),transparent),
-    radial-gradient(ellipse 60% 40% at 80% 80%,rgba(251,191,36,.05),transparent),
-    var(--bg-base);
-}
-.hero-grid{
-  position:absolute;inset:0;z-index:0;
+.home-hero::after{
+  content:"";position:absolute;inset:0;z-index:-1;
   background-image:
     linear-gradient(var(--border) 1px,transparent 1px),
     linear-gradient(90deg,var(--border) 1px,transparent 1px);
-  background-size:60px 60px;
-  mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black 30%,transparent 100%);
+  background-size:56px 56px;
+  -webkit-mask-image:radial-gradient(ellipse 75% 75% at 50% 40%,black 25%,transparent 100%);
+  mask-image:radial-gradient(ellipse 75% 75% at 50% 40%,black 25%,transparent 100%);
 }
-.hero-orb{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none;z-index:0}
-.hero-orb-1{width:600px;height:600px;top:-100px;left:-100px;background:rgba(139,92,246,.12)}
-.hero-orb-2{width:400px;height:400px;bottom:-50px;right:-50px;background:rgba(251,191,36,.07)}
-.hero-inner{position:relative;z-index:1;max-width:780px;margin:0 auto}
-.hero-badge{
-  display:inline-flex;align-items:center;gap:8px;
-  background:var(--violet-glow);border:1px solid var(--border-glow);
-  border-radius:99px;padding:6px 16px;
-  font-size:12px;font-weight:700;color:var(--violet-400);
-  letter-spacing:.5px;text-transform:uppercase;margin-bottom:28px;
-  animation:fadeUp .6s ease both;
+.home-hero-inner{width:100%;max-width:760px;animation:homeFadeUp .6s ease both}
+.home-badge{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  max-width:100%;margin-bottom:26px;padding:6px 16px;
+  background:var(--home-soft);border:1px solid var(--home-line);border-radius:99px;
+  color:var(--academy-accent);font-size:12px;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;
 }
-.hero-badge i{font-size:10px}
-.hero-h1{
-  font-family:var(--font-display);
-  font-size:clamp(36px,6vw,72px);font-weight:800;
-  color:var(--text-h);line-height:1.1;letter-spacing:-1.5px;
-  margin-bottom:20px;
-  animation:fadeUp .7s .1s ease both;
+.home-badge i{font-size:11px}
+.home-h1{
+  font-family:var(--font-display);font-weight:800;
+  font-size:clamp(34px,6.2vw,68px);line-height:1.12;letter-spacing:-.02em;
+  color:var(--text);margin-bottom:20px;overflow-wrap:break-word;
 }
-.hero-h1 span{
-  background:linear-gradient(135deg,var(--violet-400),var(--gold-400));
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+[dir="rtl"] .home-h1{line-height:1.4}
+.home-grad{
+  display:inline-block;max-width:100%;
+  color:var(--academy-accent);
+  background:linear-gradient(135deg,var(--academy-accent),color-mix(in srgb,var(--academy-accent) 55%,var(--text)));
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
 }
-.hero-sub{
-  font-size:18px;color:var(--text-p);line-height:1.65;
-  max-width:560px;margin:0 auto 36px;
-  animation:fadeUp .7s .2s ease both;
+.home-sub{
+  max-width:36em;margin:0 auto 34px;
+  font-size:clamp(16px,2.2vw,18px);line-height:1.7;color:var(--home-p);
 }
-.hero-actions{
-  display:flex;align-items:center;justify-content:center;gap:12px;
-  flex-wrap:wrap;margin-bottom:56px;
-  animation:fadeUp .7s .3s ease both;
+.home-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:48px}
+.home-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:14px 28px;border:1px solid transparent;border-radius:var(--radius-md);
+  font-family:var(--font-display);font-size:15px;font-weight:700;
+  text-decoration:none;cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s,color .2s;
 }
-.btn-primary{
-  padding:14px 32px;border-radius:var(--radius-md);
-  font-size:15px;font-weight:700;cursor:pointer;border:none;
-  background:linear-gradient(135deg,var(--violet-500),var(--accent-d));
-  color:#fff;font-family:var(--font-display);
-  display:inline-flex;align-items:center;gap:8px;
-  transition:var(--trans);position:relative;overflow:hidden;
-  box-shadow:0 4px 20px rgba(139,92,246,.35);text-decoration:none;
+.home-btn-primary{
+  background:linear-gradient(135deg,var(--academy-accent),color-mix(in srgb,var(--academy-accent) 78%,black));
+  color:#fff;box-shadow:0 6px 22px color-mix(in srgb,var(--academy-accent) 35%,transparent);
 }
-.btn-primary::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.1),transparent);border-radius:inherit;pointer-events:none}
-.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(139,92,246,.45)}
-.btn-secondary{
-  padding:14px 32px;border-radius:var(--radius-md);
-  font-size:15px;font-weight:700;cursor:pointer;
-  background:var(--bg-card);color:var(--text-p);
-  border:1px solid var(--border);font-family:var(--font-display);
-  display:inline-flex;align-items:center;gap:8px;
-  transition:var(--trans);text-decoration:none;
-}
-.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.home-btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px color-mix(in srgb,var(--academy-accent) 45%,transparent)}
+.home-btn-secondary{background:var(--surface);border-color:var(--border);color:var(--text)}
+.home-btn-secondary:hover{border-color:var(--academy-accent);color:var(--academy-accent)}
+.home-btn:focus-visible,.home-card:focus-visible,.home-search-btn:focus-visible{outline:2px solid var(--academy-accent);outline-offset:3px}
 
-/* Stats row */
-.hero-stats{display:flex;align-items:center;justify-content:center;gap:40px;flex-wrap:wrap;animation:fadeUp .7s .4s ease both}
-.stat{text-align:center}
-.stat-num{font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--text-h)}
-.stat-num span{color:var(--accent)}
-.stat-lbl{font-size:12px;color:var(--text-muted);margin-top:2px}
-.stat-sep{width:1px;height:40px;background:var(--border)}
+.home-stats{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px 40px}
+.home-stat{text-align:center;min-width:0}
+.home-stat-num{font-family:var(--font-display);font-size:clamp(26px,4vw,32px);font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.home-stat-lbl{margin-top:2px;font-size:13px;color:var(--text-muted)}
+.home-stat-sep{width:1px;height:40px;background:var(--border)}
 
 /* ── SEARCH ── */
-.search-section{padding:0 24px 60px;max-width:700px;margin:0 auto}
-.search-wrap{
-  background:var(--bg-card);border:1px solid var(--border);
-  border-radius:var(--radius-xl);padding:6px 6px 6px 20px;
+.home-search{max-width:720px;margin:0 auto;padding:0 20px 24px}
+.home-search-form{
   display:flex;align-items:center;gap:12px;
-  transition:var(--trans);box-shadow:var(--glow);
+  padding:6px;padding-inline-start:20px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);
+  transition:border-color .2s,box-shadow .2s;
 }
-.search-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,.12),var(--glow)}
-.search-wrap i{color:var(--text-muted);font-size:15px;flex-shrink:0}
-.search-inp{flex:1;background:none;border:none;outline:none;font-size:15px;font-family:var(--font-body);color:var(--text-h);caret-color:var(--accent)}
-.search-inp::placeholder{color:var(--text-muted)}
-.search-btn{
-  padding:10px 22px;border-radius:var(--radius-lg);
-  background:var(--accent);color:#fff;border:none;
-  font-size:13px;font-weight:700;cursor:pointer;
-  font-family:inherit;transition:var(--trans);
-  display:flex;align-items:center;gap:6px;
+.home-search-form:focus-within{border-color:var(--academy-accent);box-shadow:0 0 0 3px var(--home-soft)}
+.home-search-form>i{color:var(--text-muted);font-size:15px;flex-shrink:0}
+.home-search-inp{
+  flex:1;min-width:0;background:transparent;border:0;outline:0;
+  font:inherit;font-size:15px;color:var(--text);caret-color:var(--academy-accent);
 }
-.search-btn:hover{background:var(--accent-d)}
-
-/* ── SECTION HEADERS ── */
-.section-header{text-align:center;margin-bottom:48px;padding:0 24px}
-.section-eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
-.section-h2{font-family:var(--font-display);font-size:clamp(26px,4vw,42px);font-weight:800;color:var(--text-h);letter-spacing:-.5px;margin-bottom:10px}
-.section-sub{font-size:16px;color:var(--text-muted);max-width:520px;margin:0 auto}
+.home-search-inp::placeholder{color:var(--text-muted)}
+.home-search-btn{
+  flex-shrink:0;display:inline-flex;align-items:center;gap:6px;
+  padding:10px 20px;border:0;border-radius:var(--radius-lg);
+  background:var(--academy-accent);color:#fff;
+  font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:filter .2s;
+}
+.home-search-btn:hover{filter:brightness(1.1)}
 
 /* ── CARDS ── */
-.cards-section{padding:80px 24px;max-width:1280px;margin:0 auto}
-.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px}
-
-/* ═══════════════════════════════════════════════════
-   CARD — key fix: position:relative + z-index stack
-   ═══════════════════════════════════════════════════ */
-.card{
-  background:var(--bg-card);border:1px solid var(--border);
-  border-radius:var(--radius-xl);overflow:hidden;
-  transition:var(--trans);
-  /* CRITICAL: isolate stacking context so ::before never blocks children */
-  isolation:isolate;
-  animation:cardReveal .5s cubic-bezier(.34,1.56,.64,1) both;
+.home-cards{max-width:1240px;margin:0 auto;padding:56px 20px 88px}
+.home-section-head{text-align:center;margin-bottom:40px}
+.home-eyebrow{
+  display:inline-flex;align-items:center;gap:6px;margin-bottom:12px;
+  font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--academy-accent);
 }
-.card:hover{
-  border-color:var(--border-glow);
-  transform:translateY(-6px);
-  box-shadow:0 20px 60px rgba(0,0,0,.3),var(--glow);
+.home-h2{
+  font-family:var(--font-display);font-weight:800;
+  font-size:clamp(26px,4vw,40px);letter-spacing:-.01em;line-height:1.2;
+  color:var(--text);margin-bottom:10px;overflow-wrap:break-word;
 }
-.card-img{width:100%;height:200px;object-fit:cover;display:block;transition:transform .4s ease}
-.card:hover .card-img{transform:scale(1.04)}
-.card-img-wrap{overflow:hidden;position:relative}
-.card-img-overlay{
-  position:absolute;inset:0;
-  background:linear-gradient(to bottom,transparent 50%,rgba(8,11,20,.85));
-  /* pointer-events:none so it NEVER blocks clicks on the card body */
-  pointer-events:none;
+[dir="rtl"] .home-h2{line-height:1.45}
+.home-section-sub{max-width:34em;margin:0 auto;font-size:16px;line-height:1.6;color:var(--text-muted)}
+
+.home-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px}
+.home-card{
+  display:flex;flex-direction:column;min-width:0;padding:24px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);
+  color:inherit;text-decoration:none;
+  transition:transform .22s,border-color .22s,box-shadow .22s;
 }
-[data-theme="light"] .card-img-overlay{
-  background:linear-gradient(to bottom,transparent 50%,rgba(244,246,252,.7));
+.home-card:hover{transform:translateY(-4px);border-color:var(--home-line);box-shadow:0 16px 40px var(--home-glow)}
+.home-card-icon{
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  width:44px;height:44px;margin-bottom:16px;font-size:18px;
+  background:var(--home-soft);border:1px solid var(--home-line);
+  border-radius:var(--radius-md);color:var(--academy-accent);
 }
-.card-body{
-  padding:22px 22px 24px;
-  /* ensure card body is above the ::before glow border */
-  position:relative;
-  z-index:1;
+.home-card-title{font-family:var(--font-display);font-size:18px;font-weight:700;line-height:1.3;color:var(--text);margin-bottom:8px}
+[dir="rtl"] .home-card-title{line-height:1.5}
+.home-card-desc{flex:1;margin-bottom:18px;font-size:14px;line-height:1.7;color:var(--home-p)}
+.home-card-link{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--academy-accent)}
+.home-arrow{font-size:11px;transition:transform .2s}
+.home-card:hover .home-arrow{transform:translateX(3px)}
+[dir="rtl"] .home-arrow{transform:scaleX(-1)}
+[dir="rtl"] .home-card:hover .home-arrow{transform:scaleX(-1) translateX(3px)}
+[dir="rtl"] .home-btn .home-arrow,[dir="rtl"] .home-search-btn .home-arrow{transform:scaleX(-1)}
+
+@keyframes homeFadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){
+  .home-page *,.home-page *::before,.home-page *::after{animation:none!important;transition:none!important}
 }
-.card-icon{
-  width:40px;height:40px;border-radius:var(--radius-md);
-  display:flex;align-items:center;justify-content:center;
-  font-size:16px;margin-bottom:14px;flex-shrink:0;
-  background:var(--violet-glow);color:var(--violet-400);
-  border:1px solid var(--border-glow);
+@media (max-width:640px){
+  .home-actions .home-btn{flex:1 1 100%}
+  .home-stats{gap:16px 28px}
+  .home-cards{padding-top:40px}
 }
-.card-title{font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--text-h);margin-bottom:8px;line-height:1.3}
-.card-desc{font-size:14px;color:var(--text-p);line-height:1.7;margin-bottom:20px}
-.card-btn{
-  display:inline-flex;align-items:center;gap:7px;
-  padding:9px 20px;border-radius:var(--radius-md);
-  font-size:13px;font-weight:600;text-decoration:none;
-  background:var(--bg-card-2);color:var(--text-p);
-  border:1px solid var(--border);transition:var(--trans);
-  /* CRITICAL: ensure button is clickable above everything */
-  position:relative;
-  z-index:2;
-}
-.card-btn:hover{background:var(--violet-glow);border-color:var(--border-glow);color:var(--violet-400)}
-.card-btn i{font-size:11px;transition:transform .2s}
-.card-btn:hover i{transform:translateX(3px)}
-[lang="ar"] .card-btn:hover i{transform:translateX(-3px)}
-
-/* Card color variants */
-.card.gold .card-icon{background:rgba(251,191,36,.1);color:var(--gold-400);border-color:rgba(251,191,36,.25)}
-.card.sky  .card-icon{background:rgba(56,189,248,.1);color:var(--sky-400);border-color:rgba(56,189,248,.25)}
-.card.emerald .card-icon{background:rgba(52,211,153,.1);color:var(--emerald-400);border-color:rgba(52,211,153,.25)}
-.card.rose .card-icon{background:rgba(251,113,133,.1);color:var(--rose-400);border-color:rgba(251,113,133,.2)}
-
-/* Animated border glow on hover — pointer-events:none so it NEVER blocks clicks */
-.card::before{
-  content:'';position:absolute;inset:0;border-radius:var(--radius-xl);
-  border:1.5px solid transparent;
-  background:linear-gradient(135deg,var(--violet-500),var(--gold-400)) border-box;
-  -webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);
-  -webkit-mask-composite:destination-out;mask-composite:exclude;
-  opacity:0;transition:opacity .3s;
-  pointer-events:none; /* ← THE KEY FIX: pseudo-element never intercepts clicks */
-  z-index:0;
-}
-.card:hover::before{opacity:1}
-
-/* Stagger delays */
-.card:nth-child(1){animation-delay:.05s}.card:nth-child(2){animation-delay:.1s}
-.card:nth-child(3){animation-delay:.15s}.card:nth-child(4){animation-delay:.2s}
-.card:nth-child(5){animation-delay:.25s}.card:nth-child(6){animation-delay:.3s}
-.card:nth-child(7){animation-delay:.35s}.card:nth-child(8){animation-delay:.4s}
-.card:nth-child(9){animation-delay:.45s}.card:nth-child(10){animation-delay:.5s}
-.card:nth-child(11){animation-delay:.55s}
-
-/* ── FOOTER ── */
-footer{background:var(--bg-panel);border-top:1px solid var(--border);padding:40px 24px;text-align:center}
-.footer-inner{max-width:1280px;margin:0 auto}
-.footer-logo{font-family:var(--font-display);font-size:24px;font-weight:800;background:linear-gradient(135deg,var(--violet-400),var(--gold-400));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:16px;display:inline-block}
-.footer-links{display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;margin-bottom:20px}
-.footer-links a{font-size:13px;color:var(--text-muted);text-decoration:none;transition:var(--trans)}
-.footer-links a:hover{color:var(--accent)}
-.footer-socials{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:24px}
-.social-btn{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:14px;text-decoration:none;transition:var(--trans)}
-.social-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--violet-glow)}
-.footer-divider{width:100%;height:1px;background:var(--border);margin-bottom:20px}
-.footer-copy{font-size:12px;color:var(--text-muted);line-height:1.7}
-.footer-copy strong{color:var(--violet-400)}
-
-/* ── TOAST ── */
-.toast-wrap{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9998;display:flex;flex-direction:column;gap:8px;pointer-events:none}
-.toast{padding:12px 20px;border-radius:var(--radius-md);font-size:13px;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,.4);animation:toastIn .3s ease;pointer-events:auto;display:flex;align-items:center;gap:8px;min-width:220px}
-.toast-info{background:rgba(139,92,246,.12);color:var(--violet-400);border:1px solid rgba(139,92,246,.25)}
-
-/* ── ANIMATIONS ── */
-@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-@keyframes cardReveal{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-
-/* ── RESPONSIVE ── */
-@media(max-width:960px){.topbar-nav{display:none}.ham-btn{display:flex}.topbar{padding:0 16px;gap:10px}.hero-stats .stat-sep{display:none}.hero-stats{gap:20px}}
-@media(max-width:640px){.cards-grid{grid-template-columns:1fr}.hero-h1{letter-spacing:-.5px}.hero-stats{flex-wrap:wrap;gap:16px}.stat-sep{display:none!important}.hero{min-height:70vh}}
 </style>
 {% endblock %}
 
 {% block content %}
+<div class="home-page">
 
-  <!-- ── HERO ── -->
-  <section class="hero">
-    <div class="hero-bg"></div>
-    <div class="hero-grid"></div>
-    <div class="hero-orb hero-orb-1"></div>
-    <div class="hero-orb hero-orb-2"></div>
-    <div class="hero-inner">
-      <div class="hero-badge">
+  <!-- HERO -->
+  <section class="home-hero">
+    <div class="home-hero-inner">
+      <div class="home-badge">
         <i class="fas fa-bolt"></i>
         <span data-i18n="hero_badge">AI-Powered Learning Platform</span>
       </div>
-      <h1 class="hero-h1">
+      <h1 class="home-h1">
         <span data-i18n="hero_title_1">Unlock Your Potential</span><br>
-        <span data-i18n="hero_title_2">with <span>Eduvia</span></span>
+        <span class="home-grad" data-i18n="hero_title_2">with Eduvia</span>
       </h1>
-      <p class="hero-sub" data-i18n="hero_sub">Expert-led courses, collaborative projects, and intelligent tools — everything you need to accelerate your learning journey.</p>
-      <div class="hero-actions">
-        <a href="/accounts/register/" class="btn-primary">
+      <p class="home-sub" data-i18n="hero_sub">Expert-led courses, collaborative projects, and intelligent tools — everything you need to accelerate your learning journey.</p>
+      <div class="home-actions">
+        <a href="/accounts/register/" class="home-btn home-btn-primary">
           <i class="fas fa-rocket"></i>
           <span data-i18n="hero_cta">Start Learning Free</span>
         </a>
-        <a href="/courses/" class="btn-secondary">
+        <a href="/courses/" class="home-btn home-btn-secondary">
           <i class="fas fa-play-circle"></i>
           <span data-i18n="hero_browse">Browse Courses</span>
         </a>
       </div>
-      <div class="hero-stats">
-        <div class="stat">
-          <div class="stat-num">{{ course_count }}</div>
-          <div class="stat-lbl" data-i18n="stat_courses">Courses</div>
+      <div class="home-stats">
+        <div class="home-stat">
+          <div class="home-stat-num">{{ course_count }}</div>
+          <div class="home-stat-lbl" data-i18n="stat_courses">Courses</div>
         </div>
-        <div class="stat-sep"></div>
-        <div class="stat">
-          <div class="stat-num">{{ student_count }}</div>
-          <div class="stat-lbl" data-i18n="stat_students">Students</div>
+        <div class="home-stat-sep" aria-hidden="true"></div>
+        <div class="home-stat">
+          <div class="home-stat-num">{{ student_count }}</div>
+          <div class="home-stat-lbl" data-i18n="stat_students">Students</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ── SEARCH ── -->
-  <div class="search-section">
-    <form method="get" action="{% url 'courses:search_courses' %}" class="search-wrap">
+  <!-- SEARCH -->
+  <div class="home-search">
+    <form method="get" action="{% url 'courses:search_courses' %}" class="home-search-form">
       <i class="fas fa-search"></i>
-      <input class="search-inp" type="text" name="q"
+      <input class="home-search-inp" type="text" name="q"
              data-i18n-placeholder="search_placeholder"
              placeholder="Search for a course, skill, or topic…">
-      <button type="submit" class="search-btn">
-        <i class="fas fa-arrow-right"></i>
+      <button type="submit" class="home-search-btn">
+        <i class="fas fa-arrow-right home-arrow"></i>
         <span data-i18n="search_btn">Search</span>
       </button>
     </form>
   </div>
 
-  <!-- ── CARDS ── -->
-  <section class="cards-section">
-    <div class="section-header">
-      <div class="section-eyebrow"><i class="fas fa-th-large"></i> <span data-i18n="explore_label">Explore</span></div>
-      <h2 class="section-h2" data-i18n="explore_title">Everything You Need to Succeed</h2>
-      <p class="section-sub" data-i18n="explore_sub">Discover all the tools and features Eduvia has to offer.</p>
+  <!-- CARDS -->
+  <section class="home-cards">
+    <div class="home-section-head">
+      <div class="home-eyebrow"><i class="fas fa-th-large"></i> <span data-i18n="explore_label">Explore</span></div>
+      <h2 class="home-h2" data-i18n="explore_title">Everything You Need to Succeed</h2>
+      <p class="home-section-sub" data-i18n="explore_sub">Discover all the tools and features Eduvia has to offer.</p>
     </div>
 
-    <div class="cards-grid">
+    <div class="home-grid">
 
-      <div class="card">
-        <div class="card-img-wrap">
-          <img class="card-img" src="https://i.postimg.cc/26YgDhWr/course-page1.jpg" alt="Courses" loading="lazy">
-          <div class="card-img-overlay"></div>
-        </div>
-        <div class="card-body">
-          <div class="card-icon"><i class="fas fa-graduation-cap"></i></div>
-          <h3 class="card-title" data-i18n="card_courses_title">Courses</h3>
-          <p class="card-desc" data-i18n="card_courses_desc">Explore a wide range of expert-led courses. Apply easily and start learning with sequential lectures, evaluations, and community comments.</p>
-          <a href="/courses/" class="card-btn"><span data-i18n="card_courses_btn">Browse Courses</span> <i class="fas fa-arrow-right"></i></a>
-        </div>
-      </div>
+      <a href="/courses/" class="home-card">
+        <div class="home-card-icon"><i class="fas fa-graduation-cap"></i></div>
+        <h3 class="home-card-title" data-i18n="card_courses_title">Courses</h3>
+        <p class="home-card-desc" data-i18n="card_courses_desc">Explore a wide range of expert-led courses. Apply easily and start learning with sequential lectures, evaluations, and community comments.</p>
+        <span class="home-card-link"><span data-i18n="card_courses_btn">Browse Courses</span> <i class="fas fa-arrow-right home-arrow"></i></span>
+      </a>
 
-      <div class="card sky">
-        <div class="card-img-wrap">
-          <img class="card-img" src="https://i.postimg.cc/sx6L7LNg/projects.jpg" alt="Projects" loading="lazy">
-          <div class="card-img-overlay"></div>
-        </div>
-        <div class="card-body">
-          <div class="card-icon"><i class="fas fa-project-diagram"></i></div>
-          <h3 class="card-title" data-i18n="card_projects_title">Collaborative Projects</h3>
-          <p class="card-desc" data-i18n="card_projects_desc">Join collaboration rooms, create tasks, and share files with your team effortlessly using our advanced project system.</p>
-          <a href="{% url 'projects:project_list' %}" class="card-btn"><span data-i18n="card_projects_btn">Browse Projects</span> <i class="fas fa-arrow-right"></i></a>
-        </div>
-      </div>
+      <a href="{% url 'projects:project_list' %}" class="home-card">
+        <div class="home-card-icon"><i class="fas fa-project-diagram"></i></div>
+        <h3 class="home-card-title" data-i18n="card_projects_title">Collaborative Projects</h3>
+        <p class="home-card-desc" data-i18n="card_projects_desc">Join collaboration rooms, create tasks, and share files with your team effortlessly using our advanced project system.</p>
+        <span class="home-card-link"><span data-i18n="card_projects_btn">Browse Projects</span> <i class="fas fa-arrow-right home-arrow"></i></span>
+      </a>
 
-      <div class="card gold">
-        <div class="card-img-wrap">
-          <img class="card-img" src="https://i.postimg.cc/MpjLfdbz/analisis.jpg" alt="Analytics" loading="lazy">
-          <div class="card-img-overlay"></div>
-        </div>
-        <div class="card-body">
-          <div class="card-icon"><i class="fas fa-chart-line"></i></div>
-          <h3 class="card-title" data-i18n="card_performance_title">Performance Insights</h3>
-          <p class="card-desc" data-i18n="card_performance_desc">Track your progress, analyze project metrics, and optimize your performance with our powerful analytics tools.</p>
-          <a href="{% url 'performance_analysis:dashboard' %}" class="card-btn"><span data-i18n="card_performance_btn">Explore Analytics</span> <i class="fas fa-arrow-right"></i></a>
-        </div>
-      </div>
+      <a href="{% url 'performance_analysis:dashboard' %}" class="home-card">
+        <div class="home-card-icon"><i class="fas fa-chart-line"></i></div>
+        <h3 class="home-card-title" data-i18n="card_performance_title">Performance Insights</h3>
+        <p class="home-card-desc" data-i18n="card_performance_desc">Track your progress, analyze project metrics, and optimize your performance with our powerful analytics tools.</p>
+        <span class="home-card-link"><span data-i18n="card_performance_btn">Explore Analytics</span> <i class="fas fa-arrow-right home-arrow"></i></span>
+      </a>
 
-      <div class="card emerald">
-        <div class="card-img-wrap">
-          <img class="card-img" src="https://i.postimg.cc/rpXP1xQx/room.jpg" alt="Rooms" loading="lazy">
-          <div class="card-img-overlay"></div>
-        </div>
-        <div class="card-body">
-          <div class="card-icon"><i class="fas fa-users"></i></div>
-          <h3 class="card-title" data-i18n="card_rooms_title">Collaboration Rooms</h3>
-          <p class="card-desc" data-i18n="card_rooms_desc">Join dynamic rooms to work on tasks, share files, and connect with your team seamlessly in real-time.</p>
-          <a href="{% url 'projects:room_list' %}" class="card-btn"><span data-i18n="card_rooms_btn">Browse Rooms</span> <i class="fas fa-arrow-right"></i></a>
-        </div>
-      </div>
+      <a href="{% url 'projects:room_list' %}" class="home-card">
+        <div class="home-card-icon"><i class="fas fa-users"></i></div>
+        <h3 class="home-card-title" data-i18n="card_rooms_title">Collaboration Rooms</h3>
+        <p class="home-card-desc" data-i18n="card_rooms_desc">Join dynamic rooms to work on tasks, share files, and connect with your team seamlessly in real-time.</p>
+        <span class="home-card-link"><span data-i18n="card_rooms_btn">Browse Rooms</span> <i class="fas fa-arrow-right home-arrow"></i></span>
+      </a>
 
-      <div class="card sky">
-        <div class="card-img-wrap">
-          <img class="card-img" src="https://i.postimg.cc/j5R39KVj/chat-eduvia2.jpg" alt="Chatbot" loading="lazy">
-          <div class="card-img-overlay"></div>
-        </div>
-        <div class="card-body">
-          <div class="card-icon"><i class="fas fa-robot"></i></div>
-          <h3 class="card-title" data-i18n="card_chatbot_title">AI Chatbot</h3>
-          <p class="card-desc" data-i18n="card_chatbot_desc">Our intelligent chatbot assists with course queries, platform navigation, and subjects like English, programming, and mathematics.</p>
-          <a href="/chatbot/" class="card-btn"><span data-i18n="card_chatbot_btn">Open Chatbot</span> <i class="fas fa-arrow-right"></i></a>
-        </div>
-      </div>
+      <a href="/chatbot/" class="home-card">
+        <div class="home-card-icon"><i class="fas fa-robot"></i></div>
+        <h3 class="home-card-title" data-i18n="card_chatbot_title">AI Chatbot</h3>
+        <p class="home-card-desc" data-i18n="card_chatbot_desc">Our intelligent chatbot assists with course queries, platform navigation, and subjects like English, programming, and mathematics.</p>
+        <span class="home-card-link"><span data-i18n="card_chatbot_btn">Open Chatbot</span> <i class="fas fa-arrow-right home-arrow"></i></span>
+      </a>
 
-      <div class="card">
-        <div class="card-img-wrap">
-          <img class="card-img" src="https://i.postimg.cc/nzTSf5ZG/about-us1.jpg" alt="About Us" loading="lazy">
-          <div class="card-img-overlay"></div>
-        </div>
-        <div class="card-body">
-          <div class="card-icon"><i class="fas fa-info-circle"></i></div>
-          <h3 class="card-title" data-i18n="card_about_title">About Us</h3>
-          <p class="card-desc" data-i18n="card_about_desc">Learn about Eduvia's mission and how we empower learners worldwide with quality, AI-integrated education.</p>
-          <a href="/about/" class="card-btn"><span data-i18n="card_about_btn">Learn More</span> <i class="fas fa-arrow-right"></i></a>
-        </div>
-      </div>
+      <a href="/about/" class="home-card">
+        <div class="home-card-icon"><i class="fas fa-info-circle"></i></div>
+        <h3 class="home-card-title" data-i18n="card_about_title">About Us</h3>
+        <p class="home-card-desc" data-i18n="card_about_desc">Learn about Eduvia's mission and how we empower learners worldwide with quality, AI-integrated education.</p>
+        <span class="home-card-link"><span data-i18n="card_about_btn">Learn More</span> <i class="fas fa-arrow-right home-arrow"></i></span>
+      </a>
 
-      <div class="card gold">
-        <div class="card-img-wrap">
-          <img class="card-img" src="https://i.postimg.cc/BQjYRMz2/skils.jpg" alt="Skills" loading="lazy">
-          <div class="card-img-overlay"></div>
-        </div>
-        <div class="card-body">
-          <div class="card-icon"><i class="fas fa-star"></i></div>
-          <h3 class="card-title" data-i18n="card_skills_title">Skills Market</h3>
-          <p class="card-desc" data-i18n="card_skills_desc">Explore and enhance your skills through our Skills Market. Offer or acquire skills to boost your learning journey.</p>
-          <a href="{% url 'skills_market:skills_list' %}" class="card-btn"><span data-i18n="card_skills_btn">Browse Skills</span> <i class="fas fa-arrow-right"></i></a>
-        </div>
-      </div>
+      <a href="{% url 'skills_market:skills_list' %}" class="home-card">
+        <div class="home-card-icon"><i class="fas fa-star"></i></div>
+        <h3 class="home-card-title" data-i18n="card_skills_title">Skills Market</h3>
+        <p class="home-card-desc" data-i18n="card_skills_desc">Explore and enhance your skills through our Skills Market. Offer or acquire skills to boost your learning journey.</p>
+        <span class="home-card-link"><span data-i18n="card_skills_btn">Browse Skills</span> <i class="fas fa-arrow-right home-arrow"></i></span>
+      </a>
 
-      <div class="card emerald">
-        <div class="card-img-wrap">
-          <img class="card-img" src="https://i.postimg.cc/L8fy8h2X/skils1.jpg" alt="Services" loading="lazy">
-          <div class="card-img-overlay"></div>
-        </div>
-        <div class="card-body">
-          <div class="card-icon"><i class="fas fa-briefcase"></i></div>
-          <h3 class="card-title" data-i18n="card_services_title">Services</h3>
-          <p class="card-desc" data-i18n="card_services_desc">Discover a variety of services in our Skills Market. Find or offer services to support your educational goals.</p>
-          <a href="{% url 'skills_market:services_list' %}" class="card-btn"><span data-i18n="card_services_btn">Browse Services</span> <i class="fas fa-arrow-right"></i></a>
-        </div>
-      </div>
+      <a href="{% url 'skills_market:services_list' %}" class="home-card">
+        <div class="home-card-icon"><i class="fas fa-briefcase"></i></div>
+        <h3 class="home-card-title" data-i18n="card_services_title">Services</h3>
+        <p class="home-card-desc" data-i18n="card_services_desc">Discover a variety of services in our Skills Market. Find or offer services to support your educational goals.</p>
+        <span class="home-card-link"><span data-i18n="card_services_btn">Browse Services</span> <i class="fas fa-arrow-right home-arrow"></i></span>
+      </a>
 
-      <div class="card rose">
-        <div class="card-img-wrap">
-          <img class="card-img" src="https://i.postimg.cc/8CmtL3Fg/contact-us1.jpg" alt="Contact" loading="lazy">
-          <div class="card-img-overlay"></div>
-        </div>
-        <div class="card-body">
-          <div class="card-icon"><i class="fas fa-envelope"></i></div>
-          <h3 class="card-title" data-i18n="card_contact_title">Contact Us</h3>
-          <p class="card-desc" data-i18n="card_contact_desc">Reach out to our team for support, inquiries, or feedback. We're always here to help you succeed.</p>
-          <a href="/contact_us/" class="card-btn"><span data-i18n="card_contact_btn">Get in Touch</span> <i class="fas fa-arrow-right"></i></a>
-        </div>
-      </div>
+      <a href="/contact_us/" class="home-card">
+        <div class="home-card-icon"><i class="fas fa-envelope"></i></div>
+        <h3 class="home-card-title" data-i18n="card_contact_title">Contact Us</h3>
+        <p class="home-card-desc" data-i18n="card_contact_desc">Reach out to our team for support, inquiries, or feedback. We're always here to help you succeed.</p>
+        <span class="home-card-link"><span data-i18n="card_contact_btn">Get in Touch</span> <i class="fas fa-arrow-right home-arrow"></i></span>
+      </a>
 
-      <div class="card">
-        <div class="card-img-wrap">
-          <img class="card-img" src="https://i.postimg.cc/1X2H91dw/mentor1.jpg" alt="Mentor" loading="lazy">
-          <div class="card-img-overlay"></div>
-        </div>
-        <div class="card-body">
-          <div class="card-icon"><i class="fas fa-chalkboard-teacher"></i></div>
-          <h3 class="card-title" data-i18n="card_mentor_title">Mentor Dashboard</h3>
-          <p class="card-desc" data-i18n="card_mentor_desc">Manage your mentees, groups, and mentorship activities seamlessly with our dedicated Mentor Dashboard.</p>
-          <a href="{% url 'mentorship:mentor_dashboard' %}" class="card-btn"><span data-i18n="card_mentor_btn">Open Dashboard</span> <i class="fas fa-arrow-right"></i></a>
-        </div>
-      </div>
+      <a href="{% url 'mentorship:mentor_dashboard' %}" class="home-card">
+        <div class="home-card-icon"><i class="fas fa-chalkboard-teacher"></i></div>
+        <h3 class="home-card-title" data-i18n="card_mentor_title">Mentor Dashboard</h3>
+        <p class="home-card-desc" data-i18n="card_mentor_desc">Manage your mentees, groups, and mentorship activities seamlessly with our dedicated Mentor Dashboard.</p>
+        <span class="home-card-link"><span data-i18n="card_mentor_btn">Open Dashboard</span> <i class="fas fa-arrow-right home-arrow"></i></span>
+      </a>
 
-      <div class="card sky">
-        <div class="card-img-wrap">
-          <img class="card-img" src="https://i.postimg.cc/FHtZ8m3Q/workshops3.jpg" alt="Live Sessions" loading="lazy">
-          <div class="card-img-overlay"></div>
-        </div>
-        <div class="card-body">
-          <div class="card-icon"><i class="fas fa-broadcast-tower"></i></div>
-          <h3 class="card-title" data-i18n="card_live_title">Live Sessions</h3>
-          <p class="card-desc" data-i18n="card_live_desc">Join interactive live sessions with expert instructors to enhance your learning experience in real-time.</p>
-          <a href="{% url 'workshops:live_session_list' %}" class="card-btn"><span data-i18n="card_live_btn">Join Live</span> <i class="fas fa-arrow-right"></i></a>
-        </div>
-      </div>
+      <a href="{% url 'workshops:live_session_list' %}" class="home-card">
+        <div class="home-card-icon"><i class="fas fa-broadcast-tower"></i></div>
+        <h3 class="home-card-title" data-i18n="card_live_title">Live Sessions</h3>
+        <p class="home-card-desc" data-i18n="card_live_desc">Join interactive live sessions with expert instructors to enhance your learning experience in real-time.</p>
+        <span class="home-card-link"><span data-i18n="card_live_btn">Join Live</span> <i class="fas fa-arrow-right home-arrow"></i></span>
+      </a>
 
     </div>
   </section>
 
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-const I18N = {
-  en:{
-    page_title:'Eduvia Platform — Learn Without Limits',
-    nav_home:'Home',nav_courses:'Courses',nav_chatbot:'Chatbot',
-    nav_competitions:'Competitions',nav_performance:'Performance',
-    nav_about:'About Us',nav_contact:'Contact',nav_dashboard:'Dashboard',
-    nav_groups_dashboard:'Groups Dashboard',nav_my_groups:'My Groups',
-    nav_profile:'Profile',nav_logout:'Logout',nav_login:'Login',
-    hero_badge:'AI-Powered Learning Platform',
-    hero_title_1:'Unlock Your Potential',hero_title_2:'with Eduvia',
-    hero_sub:'Expert-led courses, collaborative projects, and intelligent tools — everything you need to accelerate your learning journey.',
-    hero_cta:'Start Learning Free',hero_browse:'Browse Courses',
-    stat_courses:'Courses',stat_students:'Students',stat_satisfaction:'Satisfaction',
-    search_placeholder:'Search for a course, skill, or topic…',search_btn:'Search',
-    explore_label:'Explore',explore_title:'Everything You Need to Succeed',
-    explore_sub:'Discover all the tools and features Eduvia has to offer.',
-    card_courses_title:'Courses',card_courses_desc:'Explore a wide range of expert-led courses. Apply easily and start learning with sequential lectures, evaluations, and community comments.',card_courses_btn:'Browse Courses',
-    card_projects_title:'Collaborative Projects',card_projects_desc:'Join collaboration rooms, create tasks, and share files with your team effortlessly using our advanced project system.',card_projects_btn:'Browse Projects',
-    card_performance_title:'Performance Insights',card_performance_desc:'Track your progress, analyze project metrics, and optimize your performance with our powerful analytics tools.',card_performance_btn:'Explore Analytics',
-    card_rooms_title:'Collaboration Rooms',card_rooms_desc:'Join dynamic rooms to work on tasks, share files, and connect with your team seamlessly in real-time.',card_rooms_btn:'Browse Rooms',
-    card_chatbot_title:'AI Chatbot',card_chatbot_desc:'Our intelligent chatbot assists with course queries, platform navigation, and subjects like English, programming, and mathematics.',card_chatbot_btn:'Open Chatbot',
-    card_about_title:'About Us',card_about_desc:"Learn about Eduvia's mission and how we empower learners worldwide with quality, AI-integrated education.",card_about_btn:'Learn More',
-    card_skills_title:'Skills Market',card_skills_desc:'Explore and enhance your skills through our Skills Market. Offer or acquire skills to boost your learning journey.',card_skills_btn:'Browse Skills',
-    card_services_title:'Services',card_services_desc:'Discover a variety of services in our Skills Market. Find or offer services to support your educational goals.',card_services_btn:'Browse Services',
-    card_contact_title:'Contact Us',card_contact_desc:"Reach out to our team for support, inquiries, or feedback. We're always here to help you succeed.",card_contact_btn:'Get in Touch',
-    card_mentor_title:'Mentor Dashboard',card_mentor_desc:'Manage your mentees, groups, and mentorship activities seamlessly with our dedicated Mentor Dashboard.',card_mentor_btn:'Open Dashboard',
-    card_live_title:'Live Sessions',card_live_desc:'Join interactive live sessions with expert instructors to enhance your learning experience in real-time.',card_live_btn:'Join Live',
-    footer_copy:'This platform was produced by',footer_and:'and Engineer',
-  },
-  ar:{
-    page_title:'منصة Eduvia — تعلم بلا حدود',
-    nav_home:'الرئيسية',nav_courses:'الكورسات',nav_chatbot:'المساعد الذكي',
-    nav_competitions:'المسابقات',nav_performance:'الأداء',
-    nav_about:'من نحن',nav_contact:'تواصل معنا',nav_dashboard:'لوحة التحكم',
-    nav_groups_dashboard:'لوحة تحكم الجروبات',nav_my_groups:'جروباتي',
-    nav_profile:'الملف الشخصي',nav_logout:'تسجيل الخروج',nav_login:'تسجيل الدخول',
-    hero_badge:'منصة تعلم مدعومة بالذكاء الاصطناعي',
-    hero_title_1:'أطلق إمكاناتك',hero_title_2:'مع Eduvia',
-    hero_sub:'كورسات بإشراف خبراء، مشاريع تعاونية، وأدوات ذكية — كل ما تحتاجه لتسريع رحلة التعلم.',
-    hero_cta:'ابدأ التعلم مجاناً',hero_browse:'استعرض الكورسات',
-    stat_courses:'كورس',stat_students:'طالب',stat_satisfaction:'رضا',
-    search_placeholder:'ابحث عن كورس أو مهارة أو موضوع…',search_btn:'بحث',
-    explore_label:'استكشف',explore_title:'كل ما تحتاجه للنجاح',
-    explore_sub:'اكتشف جميع الأدوات والميزات التي تقدمها Eduvia.',
-    card_courses_title:'الكورسات',card_courses_desc:'استكشف مجموعة واسعة من الكورسات المتميزة.',card_courses_btn:'استعرض الكورسات',
-    card_projects_title:'المشاريع التعاونية',card_projects_desc:'انضم إلى غرف التعاون، أنشئ مهام، وشارك الملفات مع فريقك.',card_projects_btn:'استعرض المشاريع',
-    card_performance_title:'تحليلات الأداء',card_performance_desc:'تتبع تقدمك وحسّن أدائك باستخدام أدوات التحليل القوية.',card_performance_btn:'استكشف التحليلات',
-    card_rooms_title:'غرف التعاون',card_rooms_desc:'انضم إلى غرف التعاون للعمل على المهام ومشاركة الملفات.',card_rooms_btn:'استعرض الغرف',
-    card_chatbot_title:'المساعد الذكي',card_chatbot_desc:'مساعدنا الذكي يساعدك في استفسارات الكورسات والمواد.',card_chatbot_btn:'افتح المساعد',
-    card_about_title:'من نحن',card_about_desc:'تعرف على مهمة Eduvia وكيف نُمكّن المتعلمين.',card_about_btn:'اعرف المزيد',
-    card_skills_title:'سوق المهارات',card_skills_desc:'استكشف وطوّر مهاراتك من خلال سوق المهارات.',card_skills_btn:'استعرض المهارات',
-    card_services_title:'الخدمات',card_services_desc:'اكتشف مجموعة متنوعة من الخدمات في سوق المهارات.',card_services_btn:'استعرض الخدمات',
-    card_contact_title:'تواصل معنا',card_contact_desc:'تواصل مع فريقنا للحصول على الدعم أو الاستفسارات.',card_contact_btn:'تواصل الآن',
-    card_mentor_title:'لوحة المرشد',card_mentor_desc:'أدر المتدربين وأنشطة الإرشاد من خلال لوحة المرشد.',card_mentor_btn:'افتح اللوحة',
-    card_live_title:'الجلسات المباشرة',card_live_desc:'انضم إلى جلسات مباشرة تفاعلية مع مدربين متخصصين.',card_live_btn:'انضم الآن',
-    footer_copy:'هذه المنصة من إنتاج',footer_and:'والمهندس',
+/* Page copy only. Theme, language switching and the drawer belong to the shared topbar.
+   Markup is English; Arabic is applied whenever <html lang> starts with "ar",
+   on load and again whenever the shared language button changes it. */
+(function () {
+  var AR = {
+    title: 'Eduvia - تعلّم البرمجة والرياضيات واللغة الإنجليزية',
+    hero_badge: 'منصة تعلّم مدعومة بالذكاء الاصطناعي',
+    hero_title_1: 'أطلق إمكاناتك',
+    hero_title_2: 'مع Eduvia',
+    hero_sub: 'كورسات يقدمها خبراء، ومشاريع تعاونية، وأدوات ذكية — كل ما تحتاجه لتسريع رحلة تعلّمك.',
+    hero_cta: 'ابدأ التعلم مجاناً',
+    hero_browse: 'استعرض الكورسات',
+    stat_courses: 'الكورسات',
+    stat_students: 'الطلاب',
+    search_placeholder: 'ابحث عن كورس أو مهارة أو موضوع…',
+    search_btn: 'بحث',
+    explore_label: 'استكشف',
+    explore_title: 'كل ما تحتاجه للنجاح',
+    explore_sub: 'اكتشف كل الأدوات والميزات التي تقدمها Eduvia.',
+    card_courses_title: 'الكورسات',
+    card_courses_desc: 'استكشف مجموعة واسعة من الكورسات التي يقدمها خبراء. سجّل بسهولة وابدأ التعلم عبر محاضرات متسلسلة وتقييمات وتعليقات المجتمع.',
+    card_courses_btn: 'استعرض الكورسات',
+    card_projects_title: 'المشاريع التعاونية',
+    card_projects_desc: 'انضم إلى غرف التعاون وأنشئ المهام وشارك الملفات مع فريقك بسهولة عبر نظام المشاريع المتقدم.',
+    card_projects_btn: 'استعرض المشاريع',
+    card_performance_title: 'تحليلات الأداء',
+    card_performance_desc: 'تابع تقدمك وحلّل مقاييس المشاريع وحسّن أداءك بأدوات التحليل القوية.',
+    card_performance_btn: 'استكشف التحليلات',
+    card_rooms_title: 'غرف التعاون',
+    card_rooms_desc: 'انضم إلى غرف نشطة للعمل على المهام ومشاركة الملفات والتواصل مع فريقك في الوقت الفعلي.',
+    card_rooms_btn: 'استعرض الغرف',
+    card_chatbot_title: 'المساعد الذكي',
+    card_chatbot_desc: 'مساعدنا الذكي يجيب عن استفسارات الكورسات ويساعدك في التنقل داخل المنصة وفي مواد مثل الإنجليزية والبرمجة والرياضيات.',
+    card_chatbot_btn: 'افتح المساعد',
+    card_about_title: 'من نحن',
+    card_about_desc: 'تعرّف على رسالة Eduvia وكيف نمكّن المتعلمين حول العالم بتعليم عالي الجودة مدعوم بالذكاء الاصطناعي.',
+    card_about_btn: 'اعرف المزيد',
+    card_skills_title: 'سوق المهارات',
+    card_skills_desc: 'استكشف مهاراتك وطوّرها عبر سوق المهارات. اعرض مهارة أو اكتسب مهارة جديدة لدعم رحلة تعلّمك.',
+    card_skills_btn: 'استعرض المهارات',
+    card_services_title: 'الخدمات',
+    card_services_desc: 'اكتشف مجموعة متنوعة من الخدمات في سوق المهارات. ابحث عن خدمة أو قدّمها لدعم أهدافك التعليمية.',
+    card_services_btn: 'استعرض الخدمات',
+    card_contact_title: 'تواصل معنا',
+    card_contact_desc: 'تواصل مع فريقنا للدعم أو الاستفسارات أو الملاحظات. نحن هنا دائماً لمساعدتك على النجاح.',
+    card_contact_btn: 'تواصل الآن',
+    card_mentor_title: 'لوحة المرشد',
+    card_mentor_desc: 'أدر المتدربين والمجموعات وأنشطة الإرشاد بسهولة من خلال لوحة المرشد المخصصة.',
+    card_mentor_btn: 'افتح اللوحة',
+    card_live_title: 'الجلسات المباشرة',
+    card_live_desc: 'انضم إلى جلسات مباشرة تفاعلية مع مدربين خبراء لتعزيز تجربة تعلّمك لحظة بلحظة.',
+    card_live_btn: 'انضم الآن'
+  };
+
+  var root = document.documentElement;
+  var EN = {};
+  var titleEN = document.title;
+
+  function init() {
+    var scope = '.home-page ';
+    document.querySelectorAll(scope + '[data-i18n]').forEach(function (el) {
+      EN[el.getAttribute('data-i18n')] = el.textContent;
+    });
+    document.querySelectorAll(scope + '[data-i18n-placeholder]').forEach(function (el) {
+      EN[el.getAttribute('data-i18n-placeholder')] = el.getAttribute('placeholder');
+    });
+
+    function apply() {
+      var ar = (root.getAttribute('lang') || 'en').toLowerCase().indexOf('ar') === 0;
+      var dict = ar ? AR : EN;
+      var dir = ar ? 'rtl' : 'ltr';
+      if (root.getAttribute('dir') !== dir) root.setAttribute('dir', dir);
+      document.querySelectorAll(scope + '[data-i18n]').forEach(function (el) {
+        var v = dict[el.getAttribute('data-i18n')];
+        if (v != null) el.textContent = v;
+      });
+      document.querySelectorAll(scope + '[data-i18n-placeholder]').forEach(function (el) {
+        var v = dict[el.getAttribute('data-i18n-placeholder')];
+        if (v != null) el.setAttribute('placeholder', v);
+      });
+      document.title = ar ? AR.title : titleEN;
+    }
+
+    apply();
+    new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['lang'] });
   }
-};
 
-if (!document.documentElement.id) document.documentElement.id = 'html-root';
-document.querySelectorAll('.site-header [data-i18n]').forEach(el => el.removeAttribute('data-i18n'));
-
-let currentLang = document.documentElement.lang.startsWith('en') ? 'en' : 'ar';
-
-function applyLang(lang) {
-  currentLang = lang;
-  const root = document.getElementById('html-root');
-  root.setAttribute('lang', lang);
-  root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const key = el.getAttribute('data-i18n');
-    if (I18N[lang]?.[key]) el.textContent = I18N[lang][key];
-  });
-  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-    const key = el.getAttribute('data-i18n-placeholder');
-    if (I18N[lang]?.[key]) el.placeholder = I18N[lang][key];
-  });
-  if (I18N[lang]?.page_title) document.title = I18N[lang].page_title;
-  localStorage.setItem('lang', lang);
-}
-function toggleLang() { applyLang(currentLang === 'en' ? 'ar' : 'en'); }
-
-function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  const themeIcon = document.getElementById('theme-icon');
-  if (themeIcon) themeIcon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
-  localStorage.setItem('theme', theme);
-}
-function toggleTheme() {
-  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-}
-
-function toggleMobileNav() {
-  document.getElementById('mobile-nav')?.classList.toggle('open');
-}
-document.addEventListener('click', e => {
-  const nav = document.getElementById('mobile-nav');
-  const btn = document.getElementById('ham-btn');
-  if (nav && btn && !nav.contains(e.target) && !btn.contains(e.target)) {
-    nav.classList.remove('open');
-  }
-});
-
-document.addEventListener('DOMContentLoaded', () => {
-  applyTheme(localStorage.getItem('theme') || 'dark');
-  applyLang(document.documentElement.lang.startsWith('en') ? 'en' : 'ar');
-});
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
 </script>
 {% endblock %}
+
+{% block footer %}{% include "partials/_footer.html" with variant="full" %}{% endblock %}
