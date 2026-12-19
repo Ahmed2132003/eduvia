@@ -1280,6 +1280,7 @@ class InstructorApplicationTests(TestCase):
 
 
     def test_profile_section_states(self):
+        self.client.cookies['django_language'] = 'ar'  # asserts the Arabic copy
         profile_url = reverse('accounts:profile')
         self.assertContains(self.client.get(profile_url), 'قدّم طلب الانضمام كمدرّس')
         pending = self.application()

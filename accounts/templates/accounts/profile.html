@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block title %}User Profile — Eduvia{% endblock %}
 
@@ -710,10 +710,10 @@ body {
 {% if user.role == 'instructor' or user.is_staff or user.is_superuser or user.totp_enabled %}
 <section class="two-factor-card" data-testid="two-factor-card" aria-labelledby="two-factor-title"
          style="max-width:40rem;margin:1.5rem auto;padding:1rem;border:1px solid var(--border,#e2e8f0);border-radius:.75rem;background:var(--surface,#fff)">
-  <h2 id="two-factor-title" style="font-size:1.15rem;margin:0 0 .5rem">التحقق بخطوتين</h2>
-  <p>الحالة: <strong>{% if user.totp_enabled %}مفعّل{% else %}غير مفعّل{% endif %}</strong></p>
-  <p style="color:var(--text-muted,#64748b);font-size:.9rem">يضيف رمزًا من تطبيق المصادقة على هاتفك إلى كلمة المرور، وهو اختياري.</p>
-  <p><a href="{% url 'accounts:2fa_setup' %}">{% if user.totp_enabled %}إدارة التحقق بخطوتين{% else %}تفعيل التحقق بخطوتين{% endif %}</a></p>
+  <h2 id="two-factor-title" style="font-size:1.15rem;margin:0 0 .5rem">{% trans "Two-step verification" %}</h2>
+  <p>{% trans "Status:" %} <strong>{% if user.totp_enabled %}{% trans "Enabled" %}{% else %}{% trans "Not enabled" %}{% endif %}</strong></p>
+  <p style="color:var(--text-muted,#64748b);font-size:.9rem">{% trans "Adds a code from an authenticator app on your phone to your password. It is optional." %}</p>
+  <p><a href="{% url 'accounts:2fa_setup' %}">{% if user.totp_enabled %}{% trans "Manage two-step verification" %}{% else %}{% trans "Turn on two-step verification" %}{% endif %}</a></p>
 </section>
 {% endif %}
 {% endif %}
@@ -721,16 +721,16 @@ body {
 {% with latest=user.instructor_applications.first %}
 <section class="instructor-application" data-testid="instructor-application" aria-labelledby="instructor-application-title"
          style="max-width:40rem;margin:1.5rem auto;padding:1rem;border:1px solid var(--border,#e2e8f0);border-radius:.75rem;background:var(--surface,#fff)">
-  <h2 id="instructor-application-title" style="font-size:1.15rem;margin:0 0 .5rem">الانضمام كمدرّس</h2>
+  <h2 id="instructor-application-title" style="font-size:1.15rem;margin:0 0 .5rem">{% trans "Join as an instructor" %}</h2>
   {% if latest and latest.status == 'pending' %}
-  <p>طلبك قيد المراجعة من الإدارة. تاريخ الإرسال: <bdi>{{ latest.submitted_at|date:"j F Y" }}</bdi>.</p>
+  <p>{% trans "Your application is being reviewed by the admins." %} {% trans "Date submitted:" %} <bdi>{{ latest.submitted_at|date:"j F Y" }}</bdi>.</p>
   {% elif latest and latest.status == 'rejected' %}
-  <p>تم رفض طلبك.</p>
-  {% if latest.decision_note %}<p>ملاحظة الإدارة: <bdi>{{ latest.decision_note }}</bdi></p>{% endif %}
-  <p><a href="{% url 'accounts:instructor_apply' %}">قدّم طلبًا جديدًا</a></p>
+  <p>{% trans "Your application was rejected." %}</p>
+  {% if latest.decision_note %}<p>{% trans "Admin note:" %} <bdi>{{ latest.decision_note }}</bdi></p>{% endif %}
+  <p><a href="{% url 'accounts:instructor_apply' %}">{% trans "Submit a new application" %}</a></p>
   {% else %}
-  <p style="color:var(--text-muted,#64748b);font-size:.9rem">لست مدرّسًا حاليًا. يمكنك تقديم طلب تراجعه الإدارة.</p>
-  <p><a href="{% url 'accounts:instructor_apply' %}">قدّم طلب الانضمام كمدرّس</a></p>
+  <p style="color:var(--text-muted,#64748b);font-size:.9rem">{% trans "You are not an instructor at the moment. You can submit an application and the admins will review it." %}</p>
+  <p><a href="{% url 'accounts:instructor_apply' %}">{% trans "Apply to join as an instructor" %}</a></p>
   {% endif %}
 </section>
 {% endwith %}
@@ -741,32 +741,32 @@ body {
 {% parent_invite_info user as pinfo %}
 <section class="parent-invite" data-testid="parent-invite" aria-labelledby="parent-invite-title"
          style="max-width:40rem;margin:1.5rem auto;padding:1rem;border:1px solid var(--border,#e2e8f0);border-radius:.75rem;background:var(--surface,#fff)">
-  <h2 id="parent-invite-title" style="font-size:1.15rem;margin:0 0 .5rem">ربط ولي الأمر</h2>
-  <p style="color:var(--text-muted,#64748b);font-size:.9rem">يستطيع ولي الأمر متابعة الجلسات والدرجات والتقدم بعد إدخال رمز الدعوة في صفحة الربط. الرمز يُستخدم مرة واحدة وصالح لمدة سبعة أيام.</p>
+  <h2 id="parent-invite-title" style="font-size:1.15rem;margin:0 0 .5rem">{% trans "Link a parent" %}</h2>
+  <p style="color:var(--text-muted,#64748b);font-size:.9rem">{% trans "A parent can follow sessions, grades and progress after entering the invite code on the linking page. The code can be used once and is valid for seven days." %}</p>
   {% if pinfo.parents %}
-  <p>أولياء الأمور المرتبطون:</p>
+  <p>{% trans "Linked parents:" %}</p>
   <ul style="list-style:none;padding:0;margin:.25rem 0">
   {% for link in pinfo.parents %}
     <li style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;justify-content:space-between;padding:.35rem .35rem;border-top:1px solid var(--border,#e2e8f0)">
       <bdi style="overflow-wrap:anywhere">{{ link.name }}</bdi>
       <form method="post" action="{% url 'parents:revoke' link.id %}" style="margin:0">
         {% csrf_token %}
-        <button type="submit" class="btn">إلغاء الوصول</button>
+        <button type="submit" class="btn">{% trans "Revoke access" %}</button>
       </form>
     </li>
   {% endfor %}
   </ul>
   {% else %}
-  <p>لا يوجد ولي أمر مرتبط بحسابك حاليًا.</p>
+  <p>{% trans "No parent is linked to your account right now." %}</p>
   {% endif %}
   {% if pinfo.code %}
-  <p>رمز الدعوة الحالي: <bdi dir="ltr" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.2rem;letter-spacing:.15em">{{ pinfo.code }}</bdi></p>
+  <p>{% trans "Current invite code:" %} <bdi dir="ltr" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.2rem;letter-spacing:.15em">{{ pinfo.code }}</bdi></p>
   {% endif %}
   <form method="post" action="{% url 'parents:invite' %}">
     {% csrf_token %}
-    <button type="submit" class="btn">{% if pinfo.code %}عرض الرمز الحالي{% else %}إنشاء رمز دعوة{% endif %}</button>
+    <button type="submit" class="btn">{% if pinfo.code %}{% trans "Show current code" %}{% else %}{% trans "Create invite code" %}{% endif %}</button>
   </form>
-  <p><a href="{% url 'parents:link' %}">صفحة ربط ولي الأمر</a></p>
+  <p><a href="{% url 'parents:link' %}">{% trans "Parent linking page" %}</a></p>
 </section>
 {% endif %}
 {% if user.is_authenticated and request.resolver_match.url_name == 'profile' %}
@@ -802,26 +802,26 @@ const I18N = {
     'footer-about': 'About', 'footer-contact': 'Contact',
   },
   ar: {
-    'page-label': 'الملف الشخصي',
-    'role-student': 'طالب', 'role-instructor': 'مدرّس',
-    'nav-home': 'الرئيسية', 'nav-courses': 'الكورسات', 'nav-chatbot': 'المساعد الذكي',
-    'nav-competitions': 'المسابقات', 'nav-performance': 'الأداء',
-    'nav-about': 'عن Eduvia', 'nav-contact': 'تواصل معنا',
-    'nav-dashboard': 'لوحة التحكم', 'nav-profile': 'الملف الشخصي',
-    'nav-messages': 'الرسائل', 'nav-logout': 'تسجيل خروج', 'nav-login': 'تسجيل دخول',
-    'btn-edit': 'تعديل الملف', 'btn-chat': 'محادثة', 'btn-home': 'العودة للرئيسية',
-    'btn-send': 'إرسال رسالة', 'label-file': 'اختر ملفاً',
-    'section-info': 'البيانات الشخصية',
-    'label-username': 'اسم المستخدم', 'label-fullname': 'الاسم الكامل',
-    'label-role': 'الدور', 'label-dob': 'تاريخ الميلاد',
-    'msg-title': 'أرسل رسالة إلى',
-    'quick-access-title': 'وصول سريع',
-    'qa-mycourses-title': 'كورساتي', 'qa-mycourses-desc': 'عرض الكورسات المسجلة ومتابعتها.', 'qa-btn-open': 'فتح',
-    'qa-checkout-title': 'الدفع', 'qa-checkout-desc': 'الاشتراك في كورسات جديدة وإدارة المدفوعات.', 'qa-btn-shop': 'تسوق',
-    'qa-wallet-title': 'محفظة المحاضر', 'qa-wallet-desc': 'تتبع أرباحك وسجل المعاملات.', 'qa-btn-view': 'عرض',
-    'qa-access-title': 'معلومات الوصول', 'qa-access-desc': 'تعرف على شروط الوصول والتسجيل.', 'qa-btn-learn': 'تعلم',
-    'footer-text': '© 2025 Eduvia و creativitycode. جميع الحقوق محفوظة.',
-    'footer-about': 'عن Eduvia', 'footer-contact': 'تواصل معنا',
+    'page-label': '{% filter escapejs %}{% trans 'Profile' %}{% endfilter %}',
+    'role-student': '{% filter escapejs %}{% trans 'Student' %}{% endfilter %}', 'role-instructor': '{% filter escapejs %}{% trans 'Instructor' %}{% endfilter %}',
+    'nav-home': '{% filter escapejs %}{% trans 'Home' %}{% endfilter %}', 'nav-courses': '{% filter escapejs %}{% trans 'Courses' %}{% endfilter %}', 'nav-chatbot': '{% filter escapejs %}{% trans 'AI Assistant' %}{% endfilter %}',
+    'nav-competitions': '{% filter escapejs %}{% trans 'Competitions' %}{% endfilter %}', 'nav-performance': '{% filter escapejs %}{% trans 'Performance' %}{% endfilter %}',
+    'nav-about': '{% filter escapejs %}{% trans 'About Eduvia' %}{% endfilter %}', 'nav-contact': '{% filter escapejs %}{% trans 'Contact us' %}{% endfilter %}',
+    'nav-dashboard': '{% filter escapejs %}{% trans 'Dashboard' %}{% endfilter %}', 'nav-profile': '{% filter escapejs %}{% trans 'Profile' %}{% endfilter %}',
+    'nav-messages': '{% filter escapejs %}{% trans 'Messages' %}{% endfilter %}', 'nav-logout': '{% filter escapejs %}{% trans 'Log out' %}{% endfilter %}', 'nav-login': '{% filter escapejs %}{% trans 'Log in' %}{% endfilter %}',
+    'btn-edit': '{% filter escapejs %}{% trans 'Edit profile' %}{% endfilter %}', 'btn-chat': '{% filter escapejs %}{% trans 'Chat' %}{% endfilter %}', 'btn-home': '{% filter escapejs %}{% trans 'Back to home' %}{% endfilter %}',
+    'btn-send': '{% filter escapejs %}{% trans 'Send message' %}{% endfilter %}', 'label-file': '{% filter escapejs %}{% trans 'Choose a file' %}{% endfilter %}',
+    'section-info': '{% filter escapejs %}{% trans 'Personal information' %}{% endfilter %}',
+    'label-username': '{% filter escapejs %}{% trans 'Username' %}{% endfilter %}', 'label-fullname': '{% filter escapejs %}{% trans 'Full name' %}{% endfilter %}',
+    'label-role': '{% filter escapejs %}{% trans 'Role' %}{% endfilter %}', 'label-dob': '{% filter escapejs %}{% trans 'Date of birth' %}{% endfilter %}',
+    'msg-title': '{% filter escapejs %}{% trans 'Send a message to' %}{% endfilter %}',
+    'quick-access-title': '{% filter escapejs %}{% trans 'Quick access' %}{% endfilter %}',
+    'qa-mycourses-title': '{% filter escapejs %}{% trans 'My courses' %}{% endfilter %}', 'qa-mycourses-desc': '{% filter escapejs %}{% trans 'View and continue your enrolled courses.' %}{% endfilter %}', 'qa-btn-open': '{% filter escapejs %}{% trans 'Open' %}{% endfilter %}',
+    'qa-checkout-title': '{% filter escapejs %}{% trans 'Checkout' %}{% endfilter %}', 'qa-checkout-desc': '{% filter escapejs %}{% trans 'Enroll in new courses and manage payments.' %}{% endfilter %}', 'qa-btn-shop': '{% filter escapejs %}{% trans 'Shop' %}{% endfilter %}',
+    'qa-wallet-title': '{% filter escapejs %}{% trans 'Instructor wallet' %}{% endfilter %}', 'qa-wallet-desc': '{% filter escapejs %}{% trans 'Track your earnings and transaction history.' %}{% endfilter %}', 'qa-btn-view': '{% filter escapejs %}{% trans 'View' %}{% endfilter %}',
+    'qa-access-title': '{% filter escapejs %}{% trans 'Access info' %}{% endfilter %}', 'qa-access-desc': '{% filter escapejs %}{% trans 'Learn about content access and enrollment requirements.' %}{% endfilter %}', 'qa-btn-learn': '{% filter escapejs %}{% trans 'Learn' %}{% endfilter %}',
+    'footer-text': '{% filter escapejs %}{% trans '© 2025 Eduvia and creativitycode. All rights reserved.' %}{% endfilter %}',
+    'footer-about': '{% filter escapejs %}{% trans 'About Eduvia' %}{% endfilter %}', 'footer-contact': '{% filter escapejs %}{% trans 'Contact us' %}{% endfilter %}',
   }
 };
 const currentLang = (document.documentElement.lang || 'en').toLowerCase().startsWith('ar') ? 'ar' : 'en';
