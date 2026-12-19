@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static competition_filters competition_tags i18n %}
+{% load static competition_filters competition_tags i18n l10n %}
 
 {% block title %}{{ competition.title }} | Eduvia{% endblock %}
 
@@ -573,6 +573,9 @@
 .grp .timer-value,
 .grp #timer,
 .grp .time-pill { direction: ltr; unicode-bidi: isolate; }
+.join-fee { margin: 4px 0 10px; font-size: 1rem; color: var(--text-h); font-weight: 700; }
+.join-fee i { color: #fbbf24; }
+.join-fee-note { margin: 0 0 12px; font-size: .85rem; color: var(--text-muted); }
 </style>
 {% endblock %}
 
@@ -710,6 +713,17 @@
           <div class="join-card-icon"><i class="fas fa-rocket"></i></div>
           <h3 data-i18n="join_title">Ready to Compete?</h3>
           <p data-i18n="join_desc">Join this competition to answer questions and earn XP and coins. Test your knowledge and climb the leaderboard!</p>
+          {% if competition.is_paid %}
+          <p class="join-fee">
+            <i class="fas fa-coins"></i>
+            {% trans "Entry fee" %}: <bdi dir="ltr">{{ competition.entry_fee|unlocalize }} {% trans "EGP" %}</bdi>
+          </p>
+          {% if not xpay_ready %}
+          <p class="join-fee-note">
+            <i class="fas fa-circle-info"></i> {% trans "Online payment is not active yet." %}
+          </p>
+          {% endif %}
+          {% endif %}
           <form method="post" action="{% url 'competitions:join_competition' competition.id competition.title|custom_slugify %}">
             {% csrf_token %}
             <button type="submit" class="join-btn">
@@ -723,7 +737,7 @@
         <!-- Progress stats -->
         <div class="progress-stats">
           <div class="stat-box xp">
-            <div class="stat-box-icon">⚡</div>
+            <div class="stat-box-icon"><i class="fas fa-bolt"></i></div>
             <div class="stat-box-val">{{ participant.total_xp }}</div>
             <div class="stat-box-lbl" data-i18n="xp_label">XP Earned</div>
           </div>

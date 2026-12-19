@@ -227,6 +227,25 @@ def fulfill_payment(payment):
                     '',
                 )
         return fulfilled
+    if payment.purpose == Payment.Purpose.COMPETITION:
+        from competitions.models import Competition, Participant
+        competition = Competition.objects.filter(id=payment.object_id).first()
+        if competition is None:
+            return False
+        payment.status = Payment.Status.PAID
+        payment.save()
+        Participant.objects.get_or_create(user=payment.user, competition=competition)
+        ensure_invoice(payment)
+        if not already_paid:
+            safe_notify(
+                payment.user,
+                Notification.Kind.PAYMENT,
+                'تم الدفع بنجاح',
+                f'تم تأكيد دفعك ودخولك مسابقة "{competition.title}".',
+                '',
+            )
+        return True
+
     course = Course.objects.filter(id=payment.object_id).first()
     if course is None:
         return False
@@ -676,7 +695,11 @@ def _process_xpay_event(event, obj):
             Payment.objects.select_for_update()
             .filter(
                 provider_order_id=order_id,
-                purpose__in=[Payment.Purpose.COURSE, Payment.Purpose.GROUP_SUBSCRIPTION],
+                purpose__in=[
+                    Payment.Purpose.COURSE,
+                    Payment.Purpose.GROUP_SUBSCRIPTION,
+                    Payment.Purpose.COMPETITION,
+                ],
             )
             .first()
         )

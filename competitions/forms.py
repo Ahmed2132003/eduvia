@@ -14,9 +14,20 @@ def clean_text(text):
     slugified = slugify(cleaned, allow_unicode=True)
     return slugified if slugified else 'default-title'
 class CompetitionForm(forms.ModelForm):
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from courses.models import Course
+        if user is not None:
+            self.fields['course'].queryset = Course.objects.filter(instructor_user=user)
+        self.fields['course'].required = False
+        self.fields['course'].label = 'دورة الكورس'
+        self.fields['entry_fee'].label = 'رسوم الاشتراك'
+        self.fields['entry_fee'].help_text = 'صفر يعني المسابقة مجانية'
+        self.fields['prize_description'].label = 'وصف الجائزة'
+
     class Meta:
         model = Competition
-        fields = ['title', 'description', 'start_time', 'end_time', 'question_time_limit']
+        fields = ['title', 'description', 'course', 'entry_fee', 'prize_description', 'start_time', 'end_time', 'question_time_limit']
         widgets = {
             'start_time': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
             'end_time': forms.DateTimeInput(attrs={'type': 'datetime-local'}),

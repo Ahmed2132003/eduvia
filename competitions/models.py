@@ -140,11 +140,26 @@ class Competition(models.Model):
     auto_generated = models.BooleanField(
         default=False, help_text='This round was created by the engine, not by hand',
     )
+    course = models.ForeignKey(
+        'courses.Course', null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='competitions',
+        help_text='When set, only students enrolled in this course can see and join',
+    )
+    entry_fee = models.DecimalField(
+        max_digits=8, decimal_places=2, default=0, help_text='Zero means a free competition',
+    )
+    prize_description = models.CharField(max_length=200, blank=True)
+
+    @property
+    def is_paid(self):
+        return self.entry_fee > 0
 
     class Meta:
         unique_together = ('series', 'round_number')
 
     def clean(self):
+        if self.entry_fee is not None and self.entry_fee < 0:
+            raise ValidationError('رسوم الاشتراك لازم تكون صفر أو أكتر.')
         if self.end_time <= self.start_time:
             raise ValidationError("End time must be after start time.")
         if self.question_time_limit <= 0:

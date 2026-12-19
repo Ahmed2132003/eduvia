@@ -28,6 +28,9 @@ from accounts.models import Profile
 from gamification.models import XPEvent
 from gamification.services import level_for_xp, level_title
 from courses.views_certificates import arabic_date, certificate_student_name
+from courses.models import CourseEnrollment
+from payments import xpay
+from payments.models import Payment
 
 from .models import Certificate
 from .prizes import competition_rank
@@ -77,9 +80,29 @@ def _deny_competitions_access(request):
     return redirect('competitions:competition_list')
 
 
+def _is_enrolled_or_owner(user, course):
+    if course is None:
+        return True
+    if not user.is_authenticated:
+        return False
+    if course.instructor_user_id == user.id:
+        return True
+    return CourseEnrollment.objects.filter(user=user, course=course).exists()
+
+
 @login_required
 def competition_list(request):
     competitions = Competition.objects.all()
+    if request.user.is_authenticated:
+        visible = (
+            Q(course__isnull=True)
+            | Q(course__in=CourseEnrollment.objects.filter(
+                user=request.user).values('course_id'))
+            | Q(course__instructor_user=request.user)
+        )
+    else:
+        visible = Q(course__isnull=True)
+    competitions = competitions.filter(visible)
     now = timezone.now()
     logger.info(
         f"Rendering competition_list: now={now}, user={request.user.username}, "
@@ -98,13 +121,16 @@ def create_competition(request):
         raise PermissionDenied("Only instructors can create competitions.")
 
     if request.method == 'POST':
-        form = CompetitionForm(request.POST)
+        form = CompetitionForm(request.POST, user=request.user)
         if form.is_valid():
             competition = form.save(commit=False)
             competition.instructor = request.user
             cleaned_title = clean_text(competition.title)
             if not cleaned_title or cleaned_title == 'default-title':
                 messages.error(request, "العنوان غير صالح.")
+                return render(request, 'competitions/create_competition.html', {'form': form})
+            if competition.entry_fee and competition.entry_fee > 0 and not xpay.is_configured():
+                messages.error(request, 'المسابقات المدفوعة مش متاحة دلوقتي: الدفع أونلاين لسه مش متفعل. اعملها مجانية أو جرّب بعدين.')
                 return render(request, 'competitions/create_competition.html', {'form': form})
             competition.save()
             messages.success(request, "Competition created successfully!")
@@ -116,7 +142,7 @@ def create_competition(request):
         else:
             messages.error(request, form.errors)
     else:
-        form = CompetitionForm()
+        form = CompetitionForm(user=request.user)
 
     return render(request, 'competitions/create_competition.html', {'form': form})
 
@@ -161,6 +187,8 @@ def competition_detail(request, competition_id, competition_title):
         'is_instructor': check_instructor(request.user),
         'questions_with_status': questions_with_status,
         'slugified_competition_title': cleaned_title,
+        'viewer_enrolled': _is_enrolled_or_owner(request.user, competition.course),
+        'xpay_ready': xpay.is_configured(),
     })
 
 
@@ -242,6 +270,43 @@ def join_competition(request, competition_id, competition_title):
             competition_id=competition.id,
             competition_title=cleaned_title
         )
+
+    if not _is_enrolled_or_owner(request.user, competition.course):
+        messages.error(request, 'المسابقة دي لطلبة الكورس بس.')
+        return redirect('competitions:competition_list')
+
+    if competition.is_paid:
+        if not xpay.is_configured():
+            messages.error(request, 'المسابقة دي بمدخل مدفوع والدفع أونلاين لسه مش متفعل، فمش هينفع تنضم دلوقتي.')
+            return redirect(
+                'competitions:competition_detail',
+                competition_id=competition.id,
+                competition_title=cleaned_title,
+            )
+        payment = Payment.objects.create(
+            user=request.user,
+            amount=competition.entry_fee,
+            purpose=Payment.Purpose.COMPETITION,
+            object_id=str(competition.id),
+            provider='xpay',
+        )
+        try:
+            payload = xpay.create_payment(
+                competition.entry_fee, 'EGP', str(payment.id), description=competition.title)
+            payment_link = payload['payment_link']
+        except (xpay.XPayError, KeyError):
+            payment.status = Payment.Status.FAILED
+            payment.save(update_fields=['status'])
+            messages.error(request, 'حصلت مشكلة في بدء الدفع. جرّب تاني بعد شوية.')
+            return redirect(
+                'competitions:competition_detail',
+                competition_id=competition.id,
+                competition_title=cleaned_title,
+            )
+        payment.provider_order_id = str(payload.get('provider_order_id', ''))[:64]
+        payment.raw_response = payload.get('raw_response') or {}
+        payment.save(update_fields=['provider_order_id', 'raw_response'])
+        return redirect(payment_link)
 
     Participant.objects.get_or_create(user=request.user, competition=competition)
     messages.success(request, "You have joined the competition!")

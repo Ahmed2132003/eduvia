@@ -79,6 +79,7 @@ class Payment(models.Model):
     class Purpose(models.TextChoices):
         COURSE = 'course', 'Course'
         GROUP_SUBSCRIPTION = 'group_subscription', 'Group subscription'
+        COMPETITION = 'competition', 'Competition'
 
     class Status(models.TextChoices):
         PENDING = 'pending', 'Pending'
