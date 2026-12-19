@@ -169,8 +169,8 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <!-- ═══ HERO ══════════════════════════════════════════════════════ -->
 <section class="hero">
     <div class="hero-eyebrow"><i class="fas fa-user-group"></i> Join Community</div>
-    <h1>انضم لمجتمع المدرس</h1>
-    <p>اختار الفئة الدراسية المناسبة ليك وانضم لجروب المدرس</p>
+        <h1>{% trans "Join the teacher's community" %}</h1>
+        <p>{% trans "Pick the study level that suits you and join the teacher's group" %}</p>
 </section>
 
 <!-- ═══ CONTENT ═══════════════════════════════════════════════════ -->
@@ -190,7 +190,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     <div class="teacher-card">
         <div class="teacher-avatar"><i class="fas fa-chalkboard-user"></i></div>
         <div class="teacher-info">
-            <div class="teacher-label">المدرس</div>
+                        <div class="teacher-label">{% trans "Teacher" %}</div>
             <div class="teacher-name">{{ teacher.get_full_name|default:teacher.username }}</div>
         </div>
     </div>
@@ -208,21 +208,21 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                 </div>
                 <div class="seats-text {% if row.seats_available <= 0 %}none{% elif row.seats_available <= 5 %}low{% endif %}">
                     {% if row.seats_available <= 0 %}
-                        <i class="fas fa-circle-exclamation"></i> مفيش أماكن متاحة
+                                                <i class="fas fa-circle-exclamation"></i> {% trans "No seats available" %}
                     {% else %}
-                        <i class="fas fa-user-group"></i> {{ row.seats_available }} مكان متاح
+                                                <i class="fas fa-user-group"></i> {% blocktranslate with seats=row.seats_available %}{{ seats }} seats available{% endblocktranslate %}
                     {% endif %}
                 </div>
             </div>
 
             {% if row.already_joined %}
-            <span class="joined-badge"><i class="fas fa-circle-check"></i> منضم بالفعل</span>
+                        <span class="joined-badge"><i class="fas fa-circle-check"></i> {% trans "Already joined" %}</span>
             {% else %}
             <form method="post">
                 {% csrf_token %}
                 <input type="hidden" name="group_id" value="{{ row.group.id }}">
                 <button type="submit" class="join-btn">
-                    <i class="fas fa-user-plus"></i> انضمام
+                                        <i class="fas fa-user-plus"></i> {% trans "Join" %}
                 </button>
             </form>
             {% endif %}
@@ -232,8 +232,9 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     {% else %}
     <div class="empty-state">
         <div class="empty-state-icon"><i class="fas fa-user-group"></i></div>
-        <h3>مفيش أماكن متاحة حاليًا</h3>
-        <p>مفيش فئات متاحة عند المدرس ده دلوقتي، تواصل مع المدرس للمزيد من التفاصيل.</p>
+                <h3>{% trans "No seats available right now" %}</h3>
+                <p>{% trans "This teacher has no levels available right now, contact the teacher for more details." %}</p>
+.po pairs
     </div>
     {% endif %}
 

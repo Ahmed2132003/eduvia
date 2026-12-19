@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/groups/group-tabs.css' %}">
@@ -103,14 +103,14 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
   {% else %}
     <div class="video-empty-state">
       <i class="fas fa-video-slash"></i>
-      <p>فيديو الدرس مش متاح.</p>
+            <p>{% trans "The lesson video is not available." %}</p>
     </div>
   {% endif %}
 </div>
 
 <div class="content-wrap">
     <a href="{% url 'groups:group_lessons_list' group_id=group.id %}" class="breadcrumb-link">
-        <i class="fas fa-arrow-right"></i> رجوع لدروس الجروب
+                <i class="fas fa-arrow-right"></i> {% trans "Back to group lessons" %}
     </a>
 
     {% include 'groups/_group_tabs.html' %}
@@ -119,12 +119,12 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
         {% if not lesson.is_published %}
         <div class="unpublished-badge">
             <i class="fas fa-clock"></i>
-            {% if lesson.publish_at %}الدرس ده مجدول ينزل يوم {{ lesson.publish_at|date:"M d, Y — H:i" }} — إنت شايفه لإنك صاحب الجروب{% else %}الدرس ده لسه مش منشور — إنت شايفه لإنك صاحب الجروب{% endif %}
+                        {% if lesson.publish_at %}{% blocktranslate with publish_date=lesson.publish_at|date:"M d, Y — H:i" %}This lesson is scheduled to be released on {{ publish_date }} — you can see it because you own the group{% endblocktranslate %}{% else %}{% trans "This lesson is not published yet — you can see it because you own the group" %}{% endif %}
         </div>
         {% endif %}
         <h1>{{ lesson.title }}</h1>
         <div class="lesson-meta-line">
-            {% if lesson.video_duration %}<span><i class="fas fa-clock"></i> {{ lesson.video_duration }} دقيقة</span>{% endif %}
+                        {% if lesson.video_duration %}<span><i class="fas fa-clock"></i> {% blocktranslate with minutes=lesson.video_duration %}{{ minutes }} min{% endblocktranslate %}</span>{% endif %}
             <span><i class="fas fa-chalkboard-user"></i> {{ group.teacher.get_full_name|default:group.teacher.username }}</span>
         </div>
         {% if lesson.description %}
