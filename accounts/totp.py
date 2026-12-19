@@ -67,3 +67,15 @@ def verify(secret, code, at=None, window=1):
         if hmac.compare_digest(_code_for_step(key, step), submitted):
             matched = step
     return matched
+
+
+def provisioning_uri(secret, account_name, issuer='Eduvia'):
+    """otpauth:// URI that an authenticator app reads from a QR code."""
+    from urllib.parse import quote
+
+    raw = ''.join(secret.split()).upper()
+    label = '{}:{}'.format(quote(issuer, safe=''), quote(account_name, safe=''))
+    return (
+        'otpauth://totp/{label}?secret={secret}&issuer={issuer}'
+        '&algorithm=SHA1&digits=6&period=30'
+    ).format(label=label, secret=raw, issuer=quote(issuer, safe=''))

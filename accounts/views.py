@@ -20,6 +20,8 @@ import random
 import string
 import time
 
+import segno
+
 import logging
 from django.core.mail import send_mail
 
@@ -569,6 +571,7 @@ def two_factor_setup_view(request):
         return redirect('accounts:2fa_setup')
 
     secret = ''
+    qr_png = ''
     key_missing = not secret_store.key_configured()
     if not user.totp_enabled and not key_missing:
         pending_plain, problem = '', None
@@ -581,9 +584,17 @@ def two_factor_setup_view(request):
                 totp_pending_secret=secret_store.encrypt_secret(pending_plain))
 
         secret = _totp_group(pending_plain)
+        if pending_plain:
+            # The URI is built from the raw secret and only ever lives inside the image.
+            # A PNG data URI, not inline SVG: the SVG renderer rounds the module edges
+            # at this size and the code stops scanning.
+            uri = totp.provisioning_uri(pending_plain, user.get_username())
+            qr_png = segno.make(uri, error='m').png_data_uri(
+                scale=4, border=2, dark='#0f172a', light='#ffffff')
     return render(request, 'accounts/2fa_setup.html', {
         'enabled': user.totp_enabled,
         'secret': secret,
+        'qr_png': qr_png,
         'key_missing': key_missing,
         'recovery_remaining': recovery.remaining(user) if user.totp_enabled else 0,
         'account_name': user.get_username(),
