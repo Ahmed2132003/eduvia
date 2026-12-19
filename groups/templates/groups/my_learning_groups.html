@@ -211,9 +211,9 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <div class="grp">
 <!-- ═══ HERO ══════════════════════════════════════════════════════ -->
 <section class="hero">
-    <div class="hero-eyebrow"><i class="fas fa-layer-group"></i> جروباتي</div>
-    <h1>جروباتي</h1>
-    <p>كل الجروبات اللي إنت منضم فيها، وحالة كل واحد منها</p>
+    <div class="hero-eyebrow"><i class="fas fa-layer-group"></i> {% trans "My groups" %}</div>
+    <h1>{% trans "My groups" %}</h1>
+    <p>{% trans "All the groups you've joined, and the status of each one" %}</p>
 </section>
 
 <!-- ═══ CONTENT ═══════════════════════════════════════════════════ -->
@@ -240,7 +240,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     {% if upcoming_schedule_items %}
     <div class="schedule-widget">
         <div class="schedule-widget-title">
-            <i class="fas fa-calendar-days" style="color:var(--gold-400)"></i> الجدول القادم
+            <i class="fas fa-calendar-days" style="color:var(--gold-400)"></i> {% trans "Upcoming schedule" %}
         </div>
         {% for item in upcoming_schedule_items %}
         <div class="schedule-row">
@@ -253,7 +253,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             </div>
             {% if item.kind == 'live' %}
             <a href="{% url 'groups:join_live_session' session_id=item.obj.id %}" class="sc-btn">
-                <i class="fas fa-info-circle"></i> الميعاد
+                <i class="fas fa-info-circle"></i> {% trans "Time" %}
             </a>
             {% endif %}
         </div>
@@ -284,7 +284,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                          واجبات الجروب ده. -->
                     <a href="{% url 'groups:group_assignments_list' group_id=row.group.id %}" class="pending-assignments-badge">
                         <i class="fas fa-clipboard-list"></i>
-                        {{ row.pending_assignments_count }} واجب{% if row.pending_assignments_count > 1 %}ات{% endif %} محتاج{% if row.pending_assignments_count == 1 %}{% else %}ين{% endif %} تسليم
+                        {% blocktranslate count counter=row.pending_assignments_count %}{{ counter }} assignment needs submission{% plural %}{{ counter }} assignments need submission{% endblocktranslate %}
                     </a>
                     {% endif %}
                 </div>
@@ -297,15 +297,15 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                      (join_live_session)، بدل ما الطالب يعدّي بصفحة الجروب
                      الأول. -->
                 <a href="{% url 'groups:join_live_session' session_id=row.live_session.id %}" class="enter-btn live-now-btn">
-                    <span class="live-now-dot"></span> لايف دلوقتي
+                    <span class="live-now-dot"></span> {% trans "Live now" %}
                 </a>
                 {% endif %}
-                <span class="status-badge status-active"><i class="fas fa-circle-check"></i> نشط</span>
+                <span class="status-badge status-active"><i class="fas fa-circle-check"></i> {% trans "Active" %}</span>
                 <a href="{% url 'groups:group_detail' row.group.id %}" class="enter-btn">
-                    <i class="fas fa-arrow-left"></i> دخول
+                    <i class="fas fa-arrow-left"></i> {% trans "Enter" %}
                 </a>
                 {% else %}
-                <span class="status-badge status-frozen"><i class="fas fa-snowflake"></i> متجمد</span>
+                <span class="status-badge status-frozen"><i class="fas fa-snowflake"></i> {% trans "Frozen" %}</span>
                 {% endif %}
             </div>
         </div>
@@ -314,8 +314,9 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     {% else %}
     <div class="empty-state">
         <div class="empty-state-icon"><i class="fas fa-layer-group"></i></div>
-        <h3>لسه معندكش أي جروب</h3>
-        <p>لما تنضم لجروب مدرس عن طريق رابط الانضمام، هيظهر هنا.</p>
+        <h3>{% trans "You're not in any group yet" %}</h3>
+        <p>{% trans "When you join a teacher's group through a join link, it will show up here." %}</p>
+
     </div>
     {% endif %}
 
