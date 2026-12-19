@@ -1,0 +1,63 @@
+{# templates/admin_panel/group_edit.html #}
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Edit group pricing" %}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .panel-nav { display: flex; gap: 12px; margin-bottom: 20px; }
+  .panel-nav a { padding: 8px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--text-p); text-decoration: none; }
+  .panel-nav a.current { background: var(--violet-500); color: var(--text-h); border-color: var(--violet-500); }
+  .panel-wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px; color: var(--text-p); }
+  .panel-wrap h1 { color: var(--text-h); margin-bottom: 8px; }
+  .panel-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px; }
+  .panel-meta { color: var(--text-muted); margin-bottom: 16px; }
+  .panel-field { margin-bottom: 16px; }
+
+  .panel-field label { display: block; color: var(--text-h); margin-bottom: 6px; }
+  .panel-field input { width: 100%; padding: 8px 12px; background: transparent; color: var(--text-h); border: 1px solid var(--border); border-radius: var(--radius-md); }
+  .panel-hint { color: var(--text-muted); font-size: 0.9em; margin-top: 4px; }
+  .panel-error { color: #ff6b6b; font-size: 0.9em; margin-top: 4px; }
+  .panel-btn { padding: 8px 16px; background: var(--gold-400); color: #000; border: 0; border-radius: var(--radius-md); cursor: pointer; text-decoration: none; display: inline-block; }
+  .panel-link { margin-inline-start: 12px; color: var(--text-muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="panel-wrap">
+  <nav class="panel-nav">
+    <a href="{% url 'admin_panel:group_list' %}" {% if active == 'groups' %}class="current"{% endif %}>{% trans "Groups" %}</a>
+    <a href="{% url 'admin_panel:subscription_list' %}" {% if active == 'subscriptions' %}class="current"{% endif %}>{% trans "Subscriptions" %}</a>
+  </nav>
+
+
+  <h1>{% trans "Edit group pricing" %}</h1>
+  <p class="panel-meta">
+    {{ group.teacher.username }} · {{ group.category }}
+    {% if group.current_plan %}· {% trans "Plan" %}: {{ group.current_plan }}{% endif %}
+  </p>
+
+  <form method="post" class="panel-card">
+    {% csrf_token %}
+
+    <div class="panel-field">
+      <label for="{{ form.monthly_price.id_for_label }}">{% trans "Monthly price" %}</label>
+      {{ form.monthly_price }}
+      <div class="panel-hint">{% trans "Leave blank to use the plan's price." %}</div>
+      {% for error in form.monthly_price.errors %}<div class="panel-error">{{ error }}</div>{% endfor %}
+    </div>
+
+
+    <div class="panel-field">
+      <label for="{{ form.max_students.id_for_label }}">{% trans "Seat capacity" %}</label>
+      {{ form.max_students }}
+      <div class="panel-hint">{% trans "Leave blank to use the plan's capacity." %}</div>
+      {% for error in form.max_students.errors %}<div class="panel-error">{{ error }}</div>{% endfor %}
+    </div>
+
+    <button type="submit" class="panel-btn">{% trans "Save" %}</button>
+    <a class="panel-link" href="{% url 'admin_panel:group_list' %}">{% trans "Cancel" %}</a>
+  </form>
+</div>
+{% endblock %}
