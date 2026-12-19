@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}رفع درس جديد - {{ group.category }} - Eduvia{% endblock %}
+{% block title %}{% blocktranslate with category=group.category %}Upload new lesson - {{ category }} - Eduvia{% endblocktranslate %}{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/groups/group-tabs.css' %}">
@@ -103,9 +103,9 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <div class="grp">
 <div class="tabs-band">
     <a href="{% url 'groups:group_lessons_list' group_id=group.id %}" class="breadcrumb-link">
-        <i class="fas fa-arrow-right"></i> رجوع لدروس الجروب
+                <i class="fas fa-arrow-right"></i> {% trans "Back to group lessons" %}
     </a>
-    <div class="page-title">رفع درس جديد</div>
+        <div class="page-title">{% trans "Upload new lesson" %}</div>
     <div class="page-sub">{{ group.category }} — {{ group.teacher.get_full_name|default:group.teacher.username }}</div>
 
     {% include 'groups/_group_tabs.html' %}
@@ -129,45 +129,45 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             {% csrf_token %}
 
             <div class="field-group">
-                <label class="field-label">عنوان الدرس <span class="req">*</span></label>
+                                <label class="field-label">{% trans "Lesson title" %} <span class="req">*</span></label>
                 <input type="text" name="title" class="field-input" required maxlength="300"
-                       value="{{ form_data.title|default:'' }}" placeholder="مثال: مقدمة في الجبر — الحصة الأولى">
+                                              value="{{ form_data.title|default:'' }}" placeholder="{% filter force_escape %}{% trans "Example: Introduction to Algebra — First session" %}{% endfilter %}">
             </div>
 
             <div class="field-group">
-                <label class="field-label">وصف الدرس</label>
-                <textarea name="description" class="field-textarea" placeholder="وصف مختصر لمحتوى الدرس (اختياري)">{{ form_data.description|default:'' }}</textarea>
+                                <label class="field-label">{% trans "Lesson description" %}</label>
+                                <textarea name="description" class="field-textarea" placeholder="{% filter force_escape %}{% trans "Short description of the lesson content (optional)" %}{% endfilter %}">{{ form_data.description|default:'' }}</textarea>
             </div>
 
             <div class="field-group">
-                <label class="field-label">رابط الفيديو <span class="req">*</span></label>
+                                <label class="field-label">{% trans "Video link" %} <span class="req">*</span></label>
                 <input type="url" name="video_url" class="field-input" required maxlength="500"
-                       value="{{ form_data.video_url|default:'' }}" placeholder="رابط يوتيوب / فيميو / درايف / ملف مباشر">
-                <div class="field-hint">بيدعم روابط YouTube وVimeo وGoogle Drive، أو أي رابط فيديو مباشر تاني.</div>
+                                              value="{{ form_data.video_url|default:'' }}" placeholder="{% filter force_escape %}{% trans "YouTube / Vimeo / Drive / direct file link" %}{% endfilter %}">
+                                <div class="field-hint">{% trans "Supports YouTube, Vimeo and Google Drive links, or any other direct video link." %}</div>
             </div>
 
             <div class="field-row">
                 <div class="field-group">
-                    <label class="field-label">مدة الفيديو (بالدقايق)</label>
+                                        <label class="field-label">{% trans "Video duration (in minutes)" %}</label>
                     <input type="number" name="video_duration" class="field-input" min="0" step="0.5"
-                           value="{{ form_data.video_duration|default:'' }}" placeholder="مثال: 12.5">
+                                                      value="{{ form_data.video_duration|default:'' }}" placeholder="{% filter force_escape %}{% trans "Example: 12.5" %}{% endfilter %}">
                 </div>
                 <div class="field-group">
-                    <label class="field-label">الترتيب</label>
+                                        <label class="field-label">{% trans "Order" %}</label>
                     <input type="number" name="order" class="field-input" min="0" step="1"
                            value="{{ form_data.order|default:'' }}" placeholder="0">
                 </div>
             </div>
 
-            <label class="field-label">النشر</label>
+                        <label class="field-label">{% trans "Publishing" %}</label>
             <div class="publish-grid">
                 <label class="publish-option">
                     <input type="radio" name="publish_choice" value="now" id="publish-now"
                            {% if form_data.publish_choice != 'schedule' %}checked{% endif %}>
                     <div class="publish-card">
                         <i class="fas fa-bolt"></i>
-                        <div class="pc-title">انشر دلوقتي</div>
-                        <div class="pc-sub">الدرس هيبان للطلاب على طول</div>
+                                                <div class="pc-title">{% trans "Publish now" %}</div>
+                                                <div class="pc-sub">{% trans "The lesson will show up for students right away" %}</div>
                     </div>
                 </label>
                 <label class="publish-option">
@@ -175,19 +175,19 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                            {% if form_data.publish_choice == 'schedule' %}checked{% endif %}>
                     <div class="publish-card">
                         <i class="fas fa-calendar-alt"></i>
-                        <div class="pc-title">جدولة لوقت لاحق</div>
-                        <div class="pc-sub">هيتنشر تلقائيًا في الميعاد</div>
+                                                <div class="pc-title">{% trans "Schedule for later" %}</div>
+                                                <div class="pc-sub">{% trans "It will be published automatically at the set time" %}</div>
                     </div>
                 </label>
             </div>
 
             <div class="field-group" id="schedule-field">
-                <label class="field-label">ميعاد النشر</label>
+                                <label class="field-label">{% trans "Publish time" %}</label>
                 <input type="datetime-local" name="publish_at" class="field-input"
                        value="{{ form_data.publish_at|default:'' }}">
             </div>
 
-            <button type="submit" class="submit-btn"><i class="fas fa-upload"></i> رفع الدرس</button>
+                        <button type="submit" class="submit-btn"><i class="fas fa-upload"></i> {% trans "Upload lesson" %}</button>
         </form>
     </div>
 </div>

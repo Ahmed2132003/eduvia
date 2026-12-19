@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static i18n %}
 
-{% block title %}رفع تسجيل اللايف - {{ session.title }} - Eduvia{% endblock %}
+{% block title %}{% blocktranslate with title=session.title %}Upload live recording - {{ title }} - Eduvia{% endblocktranslate %}{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/groups/group-tabs.css' %}">
@@ -99,10 +99,10 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <div class="grp">
 <div class="tabs-band">
     <a href="{% url 'groups:group_detail' group_id=group.id %}" class="breadcrumb-link">
-        <i class="fas fa-arrow-right"></i> رجوع لصفحة الجروب
+                <i class="fas fa-arrow-right"></i> {% trans "Back to group page" %}
     </a>
-    <div class="page-title"><i class="fas fa-upload" style="color:var(--violet-400)"></i> رفع تسجيل اللايف</div>
-    <div class="page-sub">سجّل اللايف بالطريقة اللي تفضّلها (OBS، Zoom Recording، أو أي برنامج آخر) وارفعه هنا بعد ما يخلص.</div>
+        <div class="page-title"><i class="fas fa-upload" style="color:var(--violet-400)"></i> {% trans "Upload live recording" %}</div>
+        <div class="page-sub">{% trans "Record the live session however you prefer (OBS, Zoom Recording, or any other program) and upload it here once it ends." %}</div>
 
     {% include 'groups/_group_tabs.html' %}
 </div>
@@ -125,7 +125,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             <div>
                 <div class="ss-title">{{ session.title }}</div>
                 <div class="ss-time">
-                    {% if session.ended_at %}خلص الساعة {{ session.ended_at|date:"M d, Y — H:i" }}{% endif %}
+                                        {% if session.ended_at %}{% blocktranslate with ended=session.ended_at|date:"M d, Y — H:i" %}Ended at {{ ended }}{% endblocktranslate %}{% endif %}
                 </div>
             </div>
         </div>
@@ -134,8 +134,8 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             {% csrf_token %}
             <div class="upload-zone" id="upload-zone">
                 <div class="upload-zone-icon"><i class="fas fa-film"></i></div>
-                <div class="upload-zone-text">اضغط هنا أو اسحب ملف الفيديو</div>
-                <div class="upload-zone-hint">الصيغ المسموحة: MP4, WebM, MOV</div>
+                                <div class="upload-zone-text">{% trans "Click here or drag the video file" %}</div>
+                                <div class="upload-zone-hint">{% trans "Allowed formats: MP4, WebM, MOV" %}</div>
                 <div class="upload-chosen" id="upload-chosen">
                     <i class="fas fa-circle-check"></i> <span id="upload-chosen-name"></span>
                 </div>
@@ -143,11 +143,11 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             <input type="file" id="recording-file-input" name="recording_file" accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime" required>
 
             <button type="submit" class="submit-btn" id="submit-btn">
-                <i class="fas fa-cloud-upload-alt"></i> ارفع التسجيل
+                                <i class="fas fa-cloud-upload-alt"></i> {% trans "Upload recording" %}
             </button>
         </form>
 
-        <a href="{% url 'groups:group_detail' group_id=group.id %}" class="back-link">إلغاء والرجوع لصفحة الجروب</a>
+                <a href="{% url 'groups:group_detail' group_id=group.id %}" class="back-link">{% trans "Cancel and go back to the group page" %}</a>
     </div>
 </div>
 </div>
@@ -190,7 +190,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     // تحسين UX بسيط بس، مفيش أي فحص فعلي بديل عن الـ view/backend.
     form.addEventListener('submit', () => {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> بيترفع...';
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> {% filter escapejs %}{% trans "Uploading..." %}{% endfilter %}';
     });
 })();
 </script>

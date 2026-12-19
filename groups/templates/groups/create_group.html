@@ -155,7 +155,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <section class="hero">
     <div class="hero-eyebrow"><i class="fas fa-plus"></i> New Group</div>
     <h1>Create Curriculum Group</h1>
-    <p>اختار الفئة الدراسية والباقة المناسبة لجروبك</p>
+        <p>{% trans "Choose the academic level and the plan that suits your group" %}</p>
 </section>
 
 <!-- ═══ FORM ══════════════════════════════════════════════════════ -->
@@ -177,54 +177,54 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             {% csrf_token %}
 
             <div class="form-group">
-                <label class="form-label"><i class="fas fa-earth-africa"></i> الدولة</label>
+                                <label class="form-label"><i class="fas fa-earth-africa"></i> {% trans "Country" %}</label>
                 <div class="select-wrap">
                     <select class="form-select-native" id="country-select">
-                        <option value="">اختار الدولة...</option>
+                                                <option value="">{% trans "Choose country..." %}</option>
                     </select>
                 </div>
             </div>
 
             <div class="form-group">
-                <label class="form-label"><i class="fas fa-school"></i> المرحلة</label>
+                                <label class="form-label"><i class="fas fa-school"></i> {% trans "Stage" %}</label>
                 <div class="select-wrap">
                     <select class="form-select-native" id="stage-select" disabled>
-                        <option value="">اختار الدولة الأول...</option>
+                                                <option value="">{% trans "Choose country first..." %}</option>
                     </select>
                 </div>
             </div>
 
             <div class="form-group">
-                <label class="form-label"><i class="fas fa-graduation-cap"></i> الصف</label>
+                                <label class="form-label"><i class="fas fa-graduation-cap"></i> {% trans "Grade" %}</label>
                 <div class="select-wrap">
                     <select class="form-select-native" id="grade-select" disabled>
-                        <option value="">اختار المرحلة الأول...</option>
+                                                <option value="">{% trans "Choose stage first..." %}</option>
                     </select>
                 </div>
                 <input type="hidden" name="category" id="category-input">
             </div>
 
             <div class="form-group">
-                <label class="form-label"><i class="fas fa-layer-group"></i> باقة السعة</label>
+                                <label class="form-label"><i class="fas fa-layer-group"></i> {% trans "Capacity plan" %}</label>
                 <div class="plans-grid">
                     {% for plan in plans %}
                     <label class="plan-option">
                         <input type="radio" name="plan" value="{{ plan.id }}" {% if forloop.first %}checked{% endif %}>
                         <div class="plan-card">
                             <div class="plan-seats">{{ plan.max_students }}</div>
-                            <div class="plan-price">{{ plan.monthly_price }} جنيه/شهر</div>
+                                                        <div class="plan-price">{% blocktranslate with price=plan.monthly_price %}{{ price }} EGP/month{% endblocktranslate %}</div>
                         </div>
                     </label>
                     {% empty %}
-                    <p class="helper-text">مفيش باقات متاحة دلوقتي، تواصل مع الأدمن.</p>
+                                        <p class="helper-text">{% trans "No plans are available right now, contact the admin." %}</p>
                     {% endfor %}
                 </div>
             </div>
 
             <button type="submit" class="submit-btn" id="submit-btn" disabled>
-                <i class="fas fa-check"></i> إنشاء الجروب
+                                <i class="fas fa-check"></i> {% trans "Create group" %}
             </button>
-            <p class="helper-text">بعد الإنشاء هتحتاج ترفع إثبات الدفع عشان الجروب يتفعّل.</p>
+                        <p class="helper-text">{% trans "After creating the group you'll need to upload proof of payment so it gets activated." %}</p>
         </form>
     </div>
 </div>
@@ -270,7 +270,7 @@ async function fetchOptions(params) {
 async function loadCountries() {
     try {
         const data = await fetchOptions({});
-        countrySelect.innerHTML = '<option value="">اختار الدولة...</option>';
+                countrySelect.innerHTML = '<option value="">{% filter escapejs %}{% trans "Choose country..." %}{% endfilter %}</option>';
         data.options.forEach((country) => {
             const opt = document.createElement('option');
             opt.value = country;
@@ -283,8 +283,8 @@ async function loadCountries() {
 }
 
 countrySelect.addEventListener('change', async () => {
-    resetSelect(stageSelect, 'اختار الدولة الأول...');
-    resetSelect(gradeSelect, 'اختار المرحلة الأول...');
+        resetSelect(stageSelect, '{% filter escapejs %}{% trans "Choose country first..." %}{% endfilter %}');
+    resetSelect(gradeSelect, '{% filter force_escape %}{% trans "Choose the stage first..." %}{% endfilter %}');
     categoryInput.value = '';
     updateSubmitState();
 
@@ -292,7 +292,7 @@ countrySelect.addEventListener('change', async () => {
 
     try {
         const data = await fetchOptions({ country: countrySelect.value });
-        stageSelect.innerHTML = '<option value="">اختار المرحلة...</option>';
+                stageSelect.innerHTML = '<option value="">{% filter escapejs %}{% trans "Choose stage..." %}{% endfilter %}</option>';
         data.options.forEach((stage) => {
             const opt = document.createElement('option');
             opt.value = stage;
@@ -306,7 +306,7 @@ countrySelect.addEventListener('change', async () => {
 });
 
 stageSelect.addEventListener('change', async () => {
-    resetSelect(gradeSelect, 'اختار المرحلة الأول...');
+    resetSelect(gradeSelect, '{% filter force_escape %}{% trans "Choose the stage first..." %}{% endfilter %}');
     categoryInput.value = '';
     updateSubmitState();
 
@@ -314,7 +314,7 @@ stageSelect.addEventListener('change', async () => {
 
     try {
         const data = await fetchOptions({ country: countrySelect.value, stage: stageSelect.value });
-        gradeSelect.innerHTML = '<option value="">اختار الصف...</option>';
+                gradeSelect.innerHTML = '<option value="">{% filter escapejs %}{% trans "Choose grade..." %}{% endfilter %}</option>';
         data.options.forEach((item) => {
             const opt = document.createElement('option');
             opt.value = item.id;
