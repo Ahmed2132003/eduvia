@@ -98,13 +98,13 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <div class="grp">
 <div class="content-wrap">
     <a href="{% url 'groups:group_detail' group_id=group.id %}" class="breadcrumb-link">
-        <i class="fas fa-arrow-right"></i> رجوع لصفحة الجروب
+        <i class="fas fa-arrow-right"></i> {% trans "Back to the group page" %}
     </a>
 
     {% include 'groups/_group_tabs.html' %}
 
-    <div class="page-title"><i class="fas fa-clapperboard" style="color:var(--violet-400)"></i> مكتبة التسجيلات</div>
-    <div class="page-sub">كل تسجيلات اللايف السابقة في {{ group.category }}</div>
+         <div class="page-title"><i class="fas fa-clapperboard" style="color:var(--violet-400)"></i> {% trans "Recordings library" %}</div>
+         <div class="page-sub">{% blocktranslate with category=group.category %}All previous live recordings in {{ category }}{% endblocktranslate %}</div>
 
     {% if messages %}
     <ul class="messages">
@@ -129,7 +129,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                 </div>
             </div>
             <a href="{% url 'groups:watch_group_recording' session_id=rec.id %}" class="sess-btn sess-btn-primary">
-                <i class="fas fa-play-circle"></i> شاهد التسجيل
+                                 <i class="fas fa-play-circle"></i> {% trans "Watch recording" %}
             </a>
         </div>
         {% endfor %}
@@ -137,8 +137,9 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     {% else %}
     <div class="empty-state">
         <div class="empty-icon"><i class="fas fa-video-slash"></i></div>
-        <h3>مفيش تسجيلات لسه</h3>
-        <p>لما المدرس يرفع تسجيل اللايف بعد ما يخلص، هيظهر هنا.</p>
+                 <h3>{% trans "No recordings yet" %}</h3>
+                 <p>{% trans "When the teacher uploads the live recording after it ends, it will show up here." %}</p>
+FILE: groups/templates/groups/group_lessons_list.html
     </div>
     {% endif %}
 </div>

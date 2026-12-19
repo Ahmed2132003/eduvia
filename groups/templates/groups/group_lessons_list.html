@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/groups/group-tabs.css' %}">
@@ -97,7 +97,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <div class="grp">
 <div class="content-wrap">
     <a href="{% url 'groups:group_detail' group_id=group.id %}" class="breadcrumb-link">
-        <i class="fas fa-arrow-right"></i> رجوع لصفحة الجروب
+        <i class="fas fa-arrow-right"></i> {% trans "Back to the group page" %}
     </a>
 
     {% include 'groups/_group_tabs.html' %}
@@ -115,12 +115,12 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 
     <div class="page-head">
         <div>
-            <div class="page-title"><i class="fas fa-book-open"></i> الدروس المسجلة</div>
+                         <div class="page-title"><i class="fas fa-book-open"></i> {% trans "Recorded lessons" %}</div>
             <div class="page-sub">{{ group.category }} — {{ group.teacher.get_full_name|default:group.teacher.username }}</div>
         </div>
         {% if is_owner %}
         <a href="{% url 'groups:upload_group_lesson' group_id=group.id %}" class="upload-btn">
-            <i class="fas fa-plus"></i> رفع درس جديد
+                         <i class="fas fa-plus"></i> {% trans "Upload new lesson" %}
         </a>
         {% endif %}
     </div>
@@ -134,21 +134,21 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             <div class="l-body">
                 <div class="l-title">{{ lesson.title }}</div>
                 <div class="l-meta">
-                    {% if lesson.video_duration %}{{ lesson.video_duration }} دقيقة — {% endif %}
+                                         {% if lesson.video_duration %}{% blocktranslate with duration=lesson.video_duration %}{{ duration }} minutes —{% endblocktranslate %} {% endif %}
                     {% if lesson.is_published %}
-                        اتنشر {{ lesson.created_at|date:"M d, Y" }}
+                                                 {% blocktranslate with published_on=lesson.created_at|date:"M d, Y" %}Published {{ published_on }}{% endblocktranslate %}
                     {% elif lesson.publish_at %}
-                        هتنزل يوم {{ lesson.publish_at|date:"M d, Y — H:i" }}
+                                                 {% blocktranslate with publish_date=lesson.publish_at|date:"M d, Y — H:i" %}Goes live on {{ publish_date }}{% endblocktranslate %}
                     {% else %}
-                        لسه مش منشور
+                                                 {% trans "Not published yet" %}
                     {% endif %}
                 </div>
             </div>
             {% if is_owner %}
                 {% if lesson.is_published %}
-                <span class="lesson-badge published"><i class="fas fa-circle-check"></i> منشور</span>
+                                 <span class="lesson-badge published"><i class="fas fa-circle-check"></i> {% trans "Published" %}</span>
                 {% else %}
-                <span class="lesson-badge scheduled"><i class="fas fa-clock"></i> مجدول</span>
+                                 <span class="lesson-badge scheduled"><i class="fas fa-clock"></i> {% trans "Scheduled" %}</span>
                 {% endif %}
             {% endif %}
         </a>
@@ -157,9 +157,10 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
         <div class="empty-state">
             <i class="fas fa-video-slash"></i>
             {% if is_owner %}
-            <p>لسه مفيش دروس مرفوعة للجروب ده. ابدأ برفع أول درس.</p>
+                         <p>{% trans "There are no lessons uploaded to this group yet. Start by uploading the first lesson." %}</p>
             {% else %}
-            <p>لسه مفيش دروس متاحة في الجروب ده.</p>
+                         <p>{% trans "There are no lessons available in this group yet." %}</p>
+FILE: groups/templates/groups/_todo_row.html
             {% endif %}
         </div>
     {% endif %}
