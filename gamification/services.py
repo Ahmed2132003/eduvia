@@ -69,6 +69,37 @@ def _award_badges(user, reason, streak):
     return new
 
 
+# One level scale shared by every leaderboard (XP needed per level)
+LEVEL_STEP = 250
+LEVEL_TITLES = ('مبتدئ', 'متعلّم', 'متقدّم', 'محترف', 'خبير', 'أسطورة')
+
+
+def _clean_xp(xp):
+    """Coerce None and negatives to 0."""
+    return max(int(xp or 0), 0)
+
+
+def level_for_xp(xp):
+    """Level starting at 1: 0-249 is level 1, 250-499 is level 2, and so on."""
+    return _clean_xp(xp) // LEVEL_STEP + 1
+
+
+def level_title(level):
+    """Arabic title for a level, clamped to the last title for anything beyond the tuple."""
+    index = min(max(int(level or 1), 1), len(LEVEL_TITLES)) - 1
+    return LEVEL_TITLES[index]
+
+
+def xp_to_next_level(xp):
+    """XP still needed for the next level; a full LEVEL_STEP right at a boundary."""
+    return LEVEL_STEP - _clean_xp(xp) % LEVEL_STEP
+
+
+def level_progress_percent(xp):
+    """Progress inside the current level as an int from 0 to 99."""
+    return (_clean_xp(xp) % LEVEL_STEP) * 100 // LEVEL_STEP
+
+
 def award_xp(user, amount, reason, source_key=None):
     """Returns (profile, newly_awarded_badges). Raises ValueError on bad input,
     before anything is written.

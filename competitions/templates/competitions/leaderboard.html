@@ -629,6 +629,7 @@
               <div class="podium-rank-badge">1</div>
             </div>
             <div class="podium-name">{{ participant.user.username }}</div>
+            <div class="podium-level" style="font-size:11px;color:var(--text-muted);margin-top:4px;"><span data-i18n="level">Level</span> <bdi dir="ltr">{{ participant.level }}</bdi> · {{ participant.level_title }}</div>
             <div class="podium-stats">
               <span class="podium-xp"><i class="fas fa-bolt"></i> {{ participant.total_xp }} XP</span>
             </div>
@@ -641,6 +642,7 @@
               <div class="podium-rank-badge">2</div>
             </div>
             <div class="podium-name">{{ participant.user.username }}</div>
+            <div class="podium-level" style="font-size:11px;color:var(--text-muted);margin-top:4px;"><span data-i18n="level">Level</span> <bdi dir="ltr">{{ participant.level }}</bdi> · {{ participant.level_title }}</div>
             <div class="podium-stats">
               <span class="podium-xp"><i class="fas fa-bolt"></i> {{ participant.total_xp }} XP</span>
             </div>
@@ -653,6 +655,7 @@
               <div class="podium-rank-badge">3</div>
             </div>
             <div class="podium-name">{{ participant.user.username }}</div>
+            <div class="podium-level" style="font-size:11px;color:var(--text-muted);margin-top:4px;"><span data-i18n="level">Level</span> <bdi dir="ltr">{{ participant.level }}</bdi> · {{ participant.level_title }}</div>
             <div class="podium-stats">
               <span class="podium-xp"><i class="fas fa-bolt"></i> {{ participant.total_xp }} XP</span>
             </div>
@@ -706,6 +709,7 @@
           <tr>
             <th data-i18n="rank">Rank</th>
             <th data-i18n="student">Student</th>
+            <th data-i18n="level">Level</th>
             <th data-i18n="xp"><i class="fas fa-bolt" style="color:var(--violet-400)"></i> XP</th>
             <th data-i18n="coins"><i class="fas fa-coins" style="color:var(--gold-400)"></i> Coins</th>
           </tr>
@@ -730,12 +734,13 @@
                 {% if participant.user == user %}<span class="u-you" data-i18n="you">You</span>{% endif %}
               </div>
             </td>
+            <td><span class="lvl-val"><span data-i18n="level">Level</span> <bdi dir="ltr">{{ participant.level }}</bdi> · {{ participant.level_title }}</span></td>
             <td><span class="xp-val"><i class="fas fa-bolt"></i> {{ participant.total_xp }}</span></td>
             <td><span class="coins-val"><i class="fas fa-coins"></i> {{ participant.total_coins }}</span></td>
           </tr>
           {% empty %}
           <tr>
-            <td colspan="4">
+            <td colspan="5">
               <div class="lb-empty">
                 <i class="fas fa-users-slash"></i>
                 <span data-i18n="no-participants">No participants yet. Be the first to join!</span>
@@ -757,6 +762,10 @@
       <a href="/competitions/" class="action-btn action-btn-ghost">
         <i class="fas fa-trophy"></i>
         <span data-i18n="all-competitions">All Competitions</span>
+      </a>
+      <a href="{% url 'competitions:public_leaderboard' %}" class="action-btn action-btn-ghost">
+        <i class="fas fa-ranking-star"></i>
+        <span data-i18n="platform-leaderboard">Platform Leaderboard</span>
       </a>
     </div>
 
@@ -811,7 +820,7 @@ const I18N = {
     'participants':'المشاركون','top-xp':'أعلى XP','top-coins':'أعلى عملات',
     'rank':'الترتيب','student':'الطالب','xp':'XP','coins':'عملات',
     'you':'أنت','no-participants':'لا يوجد مشاركون بعد. كن الأول!',
-    'back-competition':'العودة للمسابقة','all-competitions':'كل المسابقات',
+    'back-competition':'العودة للمسابقة','all-competitions':'كل المسابقات','platform-leaderboard':'لوحة المتصدرين العامة','level':'المستوى',
     'cert-title':'شهادة تقدير',
     'cert-sub':'لقد احتللت مكاناً في أفضل 3 — حمّل شهادتك!',
     'download-cert':'تحميل الشهادة','courses':'الكورسات','login':'تسجيل الدخول',

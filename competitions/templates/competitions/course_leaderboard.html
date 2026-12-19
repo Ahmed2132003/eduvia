@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Course leaderboard" %} - {{ course.title }}{% endblock %}
+
+{% block content %}
+<style>
+  .lb-page { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+  .lb-hero { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 32px 20px; text-align: center; margin-bottom: 24px; }
+  .lb-hero h1 { color: var(--text-h); margin: 0 0 8px; }
+  .lb-hero .lb-course { color: var(--violet-500); font-weight: 700; font-size: 1.2rem; margin: 0 0 6px; }
+  .lb-hero p { color: var(--text-p); margin: 0; }
+  /* Podium order (2nd, 1st, 3rd) is fixed left to right regardless of page direction */
+  .podium { display: flex; justify-content: center; align-items: flex-end; gap: 14px; direction: ltr; margin: 8px 0 30px; }
+  .podium-item { flex: 1; max-width: 200px; direction: rtl; text-align: center; position: relative; }
+  .podium-crown { display: block; color: var(--gold-400); font-size: 1rem; margin-bottom: 6px; }
+  .podium-avatar { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 1.15rem; color: #fff; background: linear-gradient(135deg, #64748b, #94a3b8); border: 2px solid rgba(148,163,184,.5); }
+  .podium-rank-1 .podium-avatar { width: 68px; height: 68px; font-size: 1.35rem; background: linear-gradient(135deg, #b45309, var(--gold-400)); border-color: var(--gold-400); }
+  .podium-rank-3 .podium-avatar { background: linear-gradient(135deg, #92400e, #d97706); border-color: #d97706; }
+  .podium-rank-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; margin-top: 8px;
+    border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-h); font-weight: 700; font-size: .8rem; }
+  .podium-rank-1 .podium-rank-badge { background: var(--gold-400); color: #1a1a1a; border-color: var(--gold-400); }
+  .podium-name { color: var(--text-h); font-weight: 700; margin-top: 6px; word-break: break-word; }
+  .podium-level { color: var(--text-muted); font-size: .8rem; margin-top: 2px; }
+  .podium-xp { display: inline-block; margin-top: 6px; padding: 2px 12px; border-radius: 999px; border: 1px solid var(--violet-500); color: var(--violet-500); font-weight: 600; font-size: .85rem; }
+  .podium-block { margin-top: 10px; border-radius: var(--radius-sm) var(--radius-sm) 0 0; border: 1px solid var(--border); border-bottom: none;
+    background: linear-gradient(180deg, rgba(139,92,246,.18), rgba(139,92,246,.04)); height: 60px; }
+  .podium-rank-1 .podium-block { height: 96px; background: linear-gradient(180deg, rgba(251,191,36,.22), rgba(251,191,36,.05)); border-color: rgba(251,191,36,.3); }
+  .podium-rank-2 .podium-block { height: 76px; }
+  .podium-item.is-me .podium-name { color: var(--violet-500); }
+  .lb-table-wrap { overflow-x: auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); }
+  .lb-table { width: 100%; border-collapse: collapse; }
+  .lb-table th { color: var(--text-muted); font-size: .8rem; font-weight: 600; text-align: start; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .lb-table td { color: var(--text-p); padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .lb-table td.lb-name { color: var(--text-h); font-weight: 600; }
+  .lb-table tr.is-me { box-shadow: inset 3px 0 0 var(--violet-500); }
+
+  .lb-table tr.is-me td { color: var(--text-h); }
+  .lvl-chip { display: inline-block; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--emerald-400); color: var(--emerald-400); font-size: .8rem; white-space: nowrap; }
+  .lb-empty { text-align: center; color: var(--text-muted); padding: 40px 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); }
+  .lb-links { margin-top: 20px; text-align: center; }
+  .lb-links a { color: var(--violet-500); }
+</style>
+
+<div class="lb-page">
+  <section class="lb-hero">
+    <h1>{% trans "Course leaderboard" %}</h1>
+    <p class="lb-course">{{ course.title }}</p>
+    <p>{% trans "Students ranked by the XP they earned from this course's lessons." %}</p>
+  </section>
+
+  {% if not has_lessons %}
+    <div class="lb-empty">{% trans "This course has no lessons yet, so there is nothing to rank." %}</div>
+  {% elif not entries %}
+    <div class="lb-empty">{% trans "Nobody has earned XP from this course yet. Finish a lesson to take the first place!" %}</div>
+  {% else %}
+    {% if podium %}
+    <section class="podium">
+      {% for e in podium %}
+      <div class="podium-item podium-rank-{{ e.rank }}{% if e.is_me %} is-me{% endif %}">
+        {% if e.rank == 1 %}<span class="podium-crown"><i class="fas fa-crown"></i></span>{% endif %}
+        <div class="podium-avatar">{{ e.user.username|slice:":1"|upper }}</div>
+        <div class="podium-rank-badge"><bdi dir="ltr">{{ e.rank }}</bdi></div>
+        <div class="podium-name">{{ e.user.get_full_name|default:e.user.username }}</div>
+        <div class="podium-level">{% trans "Level" %} <bdi dir="ltr">{{ e.level }}</bdi> · {{ e.level_title }}</div>
+        <div class="podium-xp"><bdi dir="ltr">{{ e.xp }}</bdi> {% trans "XP" %}</div>
+        <div class="podium-block"></div>
+      </div>
+      {% endfor %}
+    </section>
+
+    {% endif %}
+
+    {% if rows %}
+    <div class="lb-table-wrap">
+      <table class="lb-table">
+        <thead>
+          <tr>
+            <th>{% trans "Rank" %}</th>
+            <th>{% trans "Name" %}</th>
+            <th>{% trans "Level" %}</th>
+            <th>{% trans "XP from this course" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in rows %}
+          <tr class="{% if e.is_me %}is-me{% endif %}">
+            <td><bdi dir="ltr">{{ e.rank }}</bdi></td>
+            <td class="lb-name">{{ e.user.get_full_name|default:e.user.username }}</td>
+            <td><span class="lvl-chip">{% trans "Level" %} <bdi dir="ltr">{{ e.level }}</bdi> · {{ e.level_title }}</span></td>
+            <td><bdi dir="ltr">{{ e.xp }}</bdi></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  {% endif %}
+
+  <div class="lb-links">
+    <a href="{% url 'competitions:public_leaderboard' %}">{% trans "Platform leaderboard" %}</a>
+  </div>
+</div>
+
+{% endblock %}

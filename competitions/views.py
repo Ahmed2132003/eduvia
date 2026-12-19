@@ -22,6 +22,12 @@ from .forms import CompetitionForm
 from django.urls import reverse
 
 from access_control import can_access_competitions, ACCESS_DENIED_MESSAGE
+from django.contrib.auth import get_user_model
+from django.db.models import Q, Sum
+from accounts.models import Profile
+from gamification.models import XPEvent
+from gamification.services import level_for_xp, level_title
+from courses.models import Course, Lesson
 
 logger = logging.getLogger(__name__)
 
@@ -531,6 +537,98 @@ def download_certificate(request, competition_id, competition_title):
     return response
 
 
+LEADERBOARD_SIZE = 50
+MAX_COURSE_LESSON_KEYS = 5000
+
+
+def _level_fields(xp):
+    level = level_for_xp(xp)
+    return level, level_title(level)
+
+
+def _entry(rank, user, xp, coins, viewer):
+    """One leaderboard row with its level on the shared scale."""
+    level, title = _level_fields(getattr(getattr(user, 'profile', None), 'xp', xp))
+    return {
+        'rank': rank, 'user': user, 'xp': xp, 'coins': coins,
+        'level': level, 'level_title': title, 'is_me': user.pk == viewer.pk,
+    }
+
+
+def _podium(entries):
+    """Top three in visual order: second, first, third."""
+    top = entries[:3]
+    return [top[i] for i in (1, 0, 2) if i < len(top)]
+
+
+@login_required
+def public_leaderboard(request):
+    students = Profile.objects.filter(user__role='student', user__is_active=True)
+    ranked = students.select_related('user').order_by('-xp', '-coins', 'user_id')
+    entries = [
+        _entry(rank, p.user, p.xp, p.coins, request.user)
+        for rank, p in enumerate(ranked[:LEADERBOARD_SIZE], start=1)
+    ]
+
+    me = next((e for e in entries if e['is_me']), None)
+    me_outside = False
+    if me is None and getattr(request.user, 'role', None) == 'student':
+        mine = Profile.objects.filter(user=request.user).first()
+        if mine is not None:
+            # Same ordering as above: more XP, then more coins, then lower user id
+            ahead = students.filter(
+                Q(xp__gt=mine.xp)
+                | Q(xp=mine.xp, coins__gt=mine.coins)
+                | Q(xp=mine.xp, coins=mine.coins, user_id__lt=mine.user_id)
+            ).count()
+            me = _entry(ahead + 1, request.user, mine.xp, mine.coins, request.user)
+            me_outside = True
+    return render(request, 'competitions/public_leaderboard.html', {
+        'entries': entries,
+        'podium': _podium(entries),
+        'rows': entries[3:],
+        'me': me,
+        'me_outside': me_outside,
+    })
+
+
+@login_required
+def course_leaderboard(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+    lesson_ids = list(
+        Lesson.objects.filter(section__course=course)
+        .order_by('id').values_list('id', flat=True)[:MAX_COURSE_LESSON_KEYS]
+    )
+    entries = []
+    if lesson_ids:  # no lessons means no query at all
+        keys = [f'lesson:{lesson_id}' for lesson_id in lesson_ids]
+
+        totals = list(
+            XPEvent.objects.filter(
+                reason='lesson', source_key__in=keys,
+                user__role='student', user__is_active=True,
+            )
+            .values('user_id').annotate(xp=Sum('amount')).filter(xp__gt=0)
+            .order_by('-xp', 'user_id')[:LEADERBOARD_SIZE]
+        )
+        User = get_user_model()
+        users = {
+            u.pk: u for u in User.objects.filter(
+                pk__in=[t['user_id'] for t in totals]).select_related('profile')
+        }
+        for rank, row in enumerate(totals, start=1):
+            user = users[row['user_id']]
+            entry = _entry(rank, user, row['xp'], 0, request.user)
+            entries.append(entry)
+    return render(request, 'competitions/course_leaderboard.html', {
+        'course': course,
+        'has_lessons': bool(lesson_ids),
+        'entries': entries,
+        'podium': _podium(entries),
+        'rows': entries[3:],
+    })
+
+
 @login_required
 def leaderboard(request, competition_id, competition_title):
     competition = get_object_or_404(Competition, id=competition_id)
@@ -544,7 +642,14 @@ def leaderboard(request, competition_id, competition_title):
             })
         )
 
-    participants = Participant.objects.filter(competition=competition).order_by('-total_xp')
+    participants = list(
+        Participant.objects.filter(competition=competition)
+        .select_related('user__profile').order_by('-total_xp')
+    )
+    # Overall level on the shared scale, readable as p.level / p.level_title in the template
+    for p in participants:
+        profile = getattr(p.user, 'profile', None)
+        p.level, p.level_title = _level_fields(profile.xp if profile else 0)
 
     return render(request, 'competitions/leaderboard.html', {
         'competition': competition,
