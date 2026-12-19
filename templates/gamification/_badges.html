@@ -1,4 +1,4 @@
-{% load gamification_tags %}
+{% load i18n gamification_tags %}
 {% gamification_summary user as gs %}
 <section class="gm-strip" data-testid="gamification-badges" aria-labelledby="gm-title">
   <style>
@@ -12,21 +12,21 @@
     .gm-chip{padding:.3rem .7rem;border-radius:999px;background:#ede9fe;color:#5b21b6;font-size:.9rem}
     .gm-note{color:var(--text-muted,#64748b);font-size:.9rem;margin:.4rem 0 0}
   </style>
-  <h2 id="gm-title">إنجازاتك</h2>
+  <h2 id="gm-title">{% trans "Your achievements" %}</h2>
   <dl class="gm-stats">
-    <div><dt>السلسلة الحالية بالأيام</dt><dd>{{ gs.current }}</dd></div>
-    <div><dt>أطول سلسلة بالأيام</dt><dd>{{ gs.longest }}</dd></div>
-    <div><dt>مجموع نقاط الخبرة</dt><dd>{{ gs.xp }}</dd></div>
+    <div><dt>{% trans "Current streak (days)" %}</dt><dd>{{ gs.current }}</dd></div>
+    <div><dt>{% trans "Longest streak (days)" %}</dt><dd>{{ gs.longest }}</dd></div>
+    <div><dt>{% trans "Total XP" %}</dt><dd>{{ gs.xp }}</dd></div>
   </dl>
   {% if gs.badges %}
-  <ul class="gm-chips" aria-label="الشارات المكتسبة">
+  <ul class="gm-chips" aria-label="{% filter force_escape %}{% trans "Badges earned" %}{% endfilter %}">
     {% for b in gs.badges %}
     <li class="gm-chip" title="{{ b.description }}"><i class="{{ b.icon }}" aria-hidden="true"></i> {{ b.name_ar }}</li>
     {% endfor %}
   </ul>
   {% endif %}
   {% if not gs.xp and not gs.longest and not gs.badges %}
-  <p class="gm-note">لم تحصل على نقاط بعد. أكمل درسًا لتبدأ سلسلتك.</p>
+  <p class="gm-note">{% trans "You haven't earned any points yet. Complete a lesson to start your streak." %}</p>
   {% endif %}
-  <p class="gm-note">تُمنح الشارات عند إكمال أول درس، وتسليم أول واجب، والحصول على أول شهادة، والنشاط سبعة أيام متتالية.</p>
+  <p class="gm-note">{% trans "Badges are awarded for completing your first lesson, submitting your first assignment, earning your first certificate, and being active for seven days in a row." %}</p>
 </section>

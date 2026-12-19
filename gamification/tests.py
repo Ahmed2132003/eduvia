@@ -300,6 +300,7 @@ class LessonSiteTests(TestCase):
 class InterfaceTests(Base):
     def test_profile_page_shows_the_arabic_strip_with_a_zero_state(self):
         self.client.force_login(self.user)
+        self.client.cookies['django_language'] = 'ar'  # asserts the Arabic copy
         response = self.client.get(reverse('accounts:profile'))
         self.assertContains(response, 'data-testid="gamification-badges"')
         self.assertContains(response, 'السلسلة الحالية بالأيام')
