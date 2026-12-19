@@ -5,349 +5,249 @@
 
 {% block extra_css %}
 <style>
-:where(.curriculum-page, .curriculum-page *, .curriculum-page *::before, .curriculum-page *::after) { box-sizing:border-box; margin:0; padding:0; }
+.curriculum-page,
+.curriculum-page *,
+.curriculum-page *::before,
+.curriculum-page *::after { box-sizing: border-box; }
 
 .curriculum-page {
-/* ═══ HERO ══════════════════════════════════════════════════════════ */
-.course-hero {
-  background: linear-gradient(135deg, #0a0e1a 0%, #0f1628 50%, #0d1a30 100%);
-  border-bottom: 1px solid var(--border);
-  padding: 48px 24px 36px;
-  position: relative; overflow: hidden;
+  --cc-line: color-mix(in srgb, var(--academy-secondary) 22%, transparent);
+  --cc-raise: color-mix(in srgb, var(--academy-text) 5%, var(--academy-card));
+  --cc-hover: color-mix(in srgb, var(--academy-text) 9%, var(--academy-card));
+  --cc-purple: #8b5cf6;
+  --cc-purple-soft: #a78bfa;
+  --cc-purple-glow: rgba(139, 92, 246, .16);
+  background: var(--academy-bg);
+  color: var(--academy-secondary);
+  font-family: 'DM Sans', 'Cairo', sans-serif;
+  display: flow-root;
 }
-.course-hero::before {
-  content: '';
-  position: absolute; top: -80px; right: -80px;
-  width: 400px; height: 400px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(139,92,246,.12), transparent 70%);
-  pointer-events: none;
+.curriculum-page h1,
+.curriculum-page h2,
+.curriculum-page .section-title,
+.curriculum-page .stat-val,
+.curriculum-page .cta-enroll-btn { font-family: 'Syne', 'Cairo', sans-serif; }
+[dir="rtl"] .curriculum-page,
+[dir="rtl"] .curriculum-page h1,
+[dir="rtl"] .curriculum-page h2,
+
+[dir="rtl"] .curriculum-page .section-title,
+[dir="rtl"] .curriculum-page .stat-val,
+[dir="rtl"] .curriculum-page .cta-enroll-btn { font-family: 'Cairo', sans-serif; }
+[dir="rtl"] .curriculum-page * { letter-spacing: 0; }
+
+.site-main:has(.curriculum-page) { margin: 0; padding: 0; background: var(--academy-bg); }
+.site-main > .container:has(> .curriculum-page) { width: 100%; max-width: none; margin: 0; padding: 0; }
+.curriculum-page :focus-visible { outline: 2px solid var(--cc-purple-soft); outline-offset: -2px; }
+
+/* Toolbar */
+.curriculum-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 900px; margin-inline: auto; padding: 12px 16px; }
+.curriculum-page .tool-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 40px; min-height: 40px; padding: 8px 14px;
+  border: 1px solid var(--cc-line); border-radius: 99px;
+  background: var(--academy-card); color: var(--academy-secondary);
+  font: inherit; text-decoration: none; cursor: pointer;
 }
-.course-hero::after {
-  content: '';
-  position: absolute; bottom: -60px; left: 10%;
-  width: 300px; height: 300px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(251,191,36,.06), transparent 70%);
-  pointer-events: none;
+.curriculum-page .tool-btn:hover { border-color: var(--cc-purple); color: var(--academy-text); }
+
+/* Hero */
+.curriculum-page .course-hero {
+  background: var(--academy-hero, var(--academy-panel));
+  border-block: 1px solid var(--cc-line);
+  padding: 48px 16px 36px; position: relative; overflow: hidden;
 }
-&[data-theme="light"] .course-hero {
-  background: linear-gradient(135deg, #1a1040 0%, #0f1628 100%);
+.curriculum-page .course-hero::before {
+  content: ''; position: absolute; top: -80px; inset-inline-end: -80px;
+  width: 400px; height: 400px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, var(--cc-purple-glow), transparent 70%);
 }
-.course-hero-inner { max-width: 900px; margin: 0 auto; position: relative; z-index: 1; }
-.hero-category {
-  display: inline-flex; align-items: center; gap: 6px;
+.curriculum-page .course-hero-inner { max-width: 868px; margin: 0 auto; position: relative; z-index: 1; }
+
+.curriculum-page .hero-category {
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 16px;
+  padding: 4px 12px; border-radius: 99px;
   font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
-  color: var(--violet-400); background: var(--violet-glow);
-  border: 1px solid var(--border-glow);
-  padding: 4px 12px; border-radius: 99px; margin-bottom: 16px;
+  color: var(--cc-purple-soft); background: var(--cc-purple-glow); border: 1px solid rgba(139, 92, 246, .25);
 }
-.course-hero h1 {
-  font-family: var(--font-display);
-  font-size: 32px; font-weight: 800; color: var(--text-h);
-  line-height: 1.2; letter-spacing: -.5px; margin-bottom: 12px;
-}
-.course-hero p { font-size: 15px; color: var(--text-p); max-width: 680px; line-height: 1.75; }
-.hero-meta {
-  display: flex; gap: 20px; margin-top: 20px; flex-wrap: wrap;
-}
-.hero-meta-item {
-  display: flex; align-items: center; gap: 6px;
-  font-size: 13px; color: var(--text-muted);
-}
-.hero-meta-item i { color: var(--violet-400); font-size: 13px; }
-.hero-meta-item strong { color: var(--text-p); }
+.curriculum-page .course-hero h1 { margin: 0 0 12px; font-size: 32px; font-weight: 800; line-height: 1.2; letter-spacing: -.5px; color: var(--academy-text); }
+.curriculum-page .course-hero p { margin: 0; max-width: 680px; font-size: 15px; line-height: 1.75; color: var(--academy-secondary); }
+.curriculum-page .hero-meta { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
+.curriculum-page .hero-meta-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--academy-secondary); }
+.curriculum-page .hero-meta-item i { color: var(--cc-purple-soft); }
+.curriculum-page .hero-meta-item strong { color: var(--academy-text); }
 
-/* ═══ PROGRESS STRIP ════════════════════════════════════════════════ */
-.progress-bar-wrap { height: 4px; background: var(--bg-card-2); border-radius: 99px; overflow: hidden; }
-.progress-bar-fill {
-  height: 100%; border-radius: 99px;
-  background: linear-gradient(90deg, var(--violet-500), var(--gold-400));
-  transition: width .5s ease;
-}
+/* Page body */
+.curriculum-page .page-content { max-width: 868px; margin: 28px auto 0; padding: 0 16px 16px; }
 
-/* ═══ PAGE CONTENT ══════════════════════════════════════════════════ */
-.page-content { max-width: 900px; margin: 28px auto; padding: 0 16px 80px; }
+/* Progress card */
+.curriculum-page .curriculum-stats {
+  margin-block-end: 24px; padding-block-end: 12px; overflow: hidden;
+  background: var(--academy-card); border: 1px solid var(--cc-line); border-radius: 18px;
+}
+.curriculum-page .stats-bar { display: flex; flex-wrap: wrap; }
+.curriculum-page .stat-item {
+  flex: 1; min-width: 120px; padding: 18px 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border-inline-end: 1px solid var(--cc-line); transition: background .22s;
+}
+.curriculum-page .stat-item:last-child { border-inline-end: 0; }
+.curriculum-page .stat-item:hover { background: var(--cc-hover); }
+.curriculum-page .stat-item i { margin-bottom: 2px; font-size: 14px; color: var(--cc-purple-soft); }
+.curriculum-page .stat-val { font-size: 24px; font-weight: 800; color: var(--academy-text); }
+.curriculum-page .stat-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--academy-secondary); }
 
-/* ═══ STATS BAR ═════════════════════════════════════════════════════ */
-.stats-bar {
-  display: flex; gap: 0; flex-wrap: wrap;
-  background: var(--bg-card); border: 1px solid var(--border);
-  border-radius: var(--radius-lg); margin-bottom: 24px;
-  overflow: hidden; box-shadow: var(--glow);
-}
-.stat-item {
-  flex: 1; min-width: 120px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 18px 12px; gap: 4px;
-  border-right: 1px solid var(--border);
-  transition: var(--trans);
-}
-.stat-item:last-child { border-right: none; }
-.stat-item:hover { background: var(--bg-hover); }
-.stat-item .stat-val {
-  font-family: var(--font-display);
-  font-size: 24px; font-weight: 800; color: var(--text-h);
-}
-.stat-item .stat-lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; }
-.stat-item i { font-size: 14px; margin-bottom: 2px; }
-.stat-violet i { color: var(--violet-400); }
-.stat-gold i    { color: var(--gold-400); }
-.stat-emerald i { color: var(--emerald-400); }
-.stat-sky i     { color: var(--sky-400); }
+.curriculum-page .progress-bar-wrap { height: 4px; margin: 10px 16px 0; border-radius: 99px; overflow: hidden; background: var(--cc-raise); }
+.curriculum-page .progress-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--cc-purple), #fbbf24); transition: width .5s ease; }
+[dir="rtl"] .curriculum-page .progress-bar-fill { background: linear-gradient(270deg, var(--cc-purple), #fbbf24); }
 
-/* ═══ CTA CARD ══════════════════════════════════════════════════════ */
-.cta-card {
-  background: linear-gradient(135deg, #1a1040, #0d1120);
-  border: 1px solid rgba(139,92,246,.3);
-  border-radius: var(--radius-xl); padding: 32px;
-  text-align: center; margin-bottom: 28px;
-  position: relative; overflow: hidden;
-  box-shadow: 0 0 60px rgba(139,92,246,.12);
-  animation: cardReveal .5s cubic-bezier(.34,1.56,.64,1) both;
+/* Enrol card */
+.curriculum-page .cta-card {
+  position: relative; overflow: hidden; margin-bottom: 28px; padding: 32px; text-align: center;
+  background: var(--academy-panel); border: 1px solid rgba(139, 92, 246, .3); border-radius: 24px;
+  animation: cardReveal .5s cubic-bezier(.34, 1.56, .64, 1) both;
 }
-.cta-card::before {
-  content: ''; position: absolute; top: -60px; right: -60px;
-  width: 250px; height: 250px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(139,92,246,.15), transparent 70%);
-  pointer-events: none;
+.curriculum-page .cta-card::before {
+  content: ''; position: absolute; top: -60px; inset-inline-end: -60px;
+  width: 250px; height: 250px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, var(--cc-purple-glow), transparent 70%);
 }
-&[data-theme="light"] .cta-card { background: linear-gradient(135deg, #ede9fe, #dbeafe); border-color: rgba(139,92,246,.3); }
-.cta-icon {
-  width: 60px; height: 60px; border-radius: var(--radius-md);
-  background: var(--violet-glow); border: 1px solid var(--border-glow);
+.curriculum-page .cta-card > * { position: relative; }
+.curriculum-page .cta-icon {
+  width: 60px; height: 60px; margin: 0 auto 16px; border-radius: 12px;
   display: flex; align-items: center; justify-content: center;
-  font-size: 26px; color: var(--violet-400); margin: 0 auto 16px;
+  font-size: 26px; color: var(--cc-purple-soft); background: var(--cc-purple-glow); border: 1px solid rgba(139, 92, 246, .25);
 }
-.cta-card h2 {
-  font-family: var(--font-display);
-  font-size: 22px; font-weight: 800; color: var(--text-h); margin-bottom: 8px;
-}
-.cta-card p { font-size: 14px; color: var(--text-p); margin-bottom: 22px; line-height: 1.65; }
-.cta-enroll-btn {
-  display: inline-flex; align-items: center; gap: 10px;
-  padding: 14px 36px; border-radius: var(--radius-md);
-  background: linear-gradient(135deg, var(--violet-500), var(--accent-d));
-  color: #fff; font-size: 15px; font-weight: 700;
-  text-decoration: none; border: none; cursor: pointer;
-  font-family: var(--font-display); transition: var(--trans);
-  box-shadow: 0 4px 24px rgba(139,92,246,.35);
-  position: relative; overflow: hidden;
-}
-.cta-enroll-btn::before {
-  content: ''; position: absolute; inset: 0;
-  background: linear-gradient(135deg, rgba(255,255,255,.12), transparent);
-}
-.cta-enroll-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 40px rgba(139,92,246,.45); }
-
-/* ═══ SECTION CARD ══════════════════════════════════════════════════ */
-.curriculum-section {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  margin-bottom: 12px;
-  overflow: hidden;
-  transition: var(--trans);
-  animation: cardReveal .4s cubic-bezier(.34,1.56,.64,1) both;
-}
-.curriculum-section:hover { border-color: rgba(139,92,246,.2); box-shadow: var(--glow); }
-
-
-
-.section-header {
-  display: flex; align-items: center; gap: 12px;
-  padding: 16px 20px; cursor: pointer; user-select: none;
-  background: var(--bg-card-2);
-  border-bottom: 1px solid var(--border);
-  transition: var(--trans);
-}
-.section-header:hover { background: var(--bg-hover); }
-
-.section-toggle {
-  width: 28px; height: 28px; border-radius: 50%;
-  background: var(--bg-base); border: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0; color: var(--text-muted); font-size: 11px;
-  transition: var(--trans);
-}
-.section-toggle.open { background: var(--violet-glow); border-color: var(--border-glow); color: var(--accent); }
-.section-toggle .chevron { transition: transform .25s; }
-.section-toggle.open .chevron { transform: rotate(180deg); }
-
-.section-folder { color: var(--violet-400); font-size: 13px; }
-.section-title {
-  flex: 1; font-family: var(--font-display);
-  font-size: 14px; font-weight: 700; color: var(--text-h);
-}
-.section-meta-right { display: flex; align-items: center; gap: 10px; }
-.section-pill {
-  font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 99px;
-  background: var(--violet-glow); color: var(--violet-400);
-  border: 1px solid var(--border-glow);
-}
-.section-lesson-count { font-size: 12px; color: var(--text-muted); }
-
-/* ═══ LESSON LIST ═══════════════════════════════════════════════════ */
-.lesson-list { list-style: none; }
-
-.lesson-item {
-  display: flex; align-items: center; gap: 12px;
-  padding: 13px 20px;
-  border-bottom: 1px solid rgba(255,255,255,.03);
-  transition: var(--trans); text-decoration: none; color: var(--text-p);
-}
-.lesson-item:last-child { border-bottom: none; }
-.lesson-item:hover { background: var(--bg-hover); }
-.lesson-item.active-lesson { background: var(--violet-glow); }
-
-.lesson-check {
-  width: 20px; height: 20px; border-radius: 50%;
-  border: 2px solid var(--border); flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 9px; transition: var(--trans);
-}
-.lesson-item.completed .lesson-check {
-  border-color: var(--success); background: var(--success); color: #fff;
+.curriculum-page .cta-card h2 { margin: 0 0 8px; font-size: 22px; font-weight: 800; color: var(--academy-text); }
+.curriculum-page .cta-card p { margin: 0 0 22px; font-size: 14px; line-height: 1.65; color: var(--academy-secondary); }
+.curriculum-page .cta-card p.cta-code { margin: 12px 0 0; font-size: .9rem; }
+.curriculum-page .cta-code a { color: var(--cc-purple-soft); }
+.curriculum-page .cta-enroll-btn,
+.curriculum-page .nav-btn.primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  border: 0; border-radius: 12px; color: #fff; font-weight: 700; text-decoration: none; cursor: pointer;
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+  box-shadow: 0 4px 24px rgba(139, 92, 246, .35); transition: transform .22s, box-shadow .22s;
 }
 
-.lesson-type-icon { font-size: 14px; flex-shrink: 0; width: 20px; text-align: center; }
-.lesson-type-icon.video   { color: var(--sky-400); }
-.lesson-type-icon.text    { color: var(--violet-400); }
-.lesson-type-icon.article { color: var(--gold-400); }
+.curriculum-page .cta-enroll-btn { padding: 14px 36px; font-size: 15px; }
+.curriculum-page .cta-enroll-btn:hover,
+.curriculum-page .nav-btn.primary:hover { transform: translateY(-2px); box-shadow: 0 10px 36px rgba(139, 92, 246, .45); }
 
-.lesson-info { flex: 1; min-width: 0; }
-.lesson-name { font-size: 13px; font-weight: 500; color: var(--text-p); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lesson-item:hover .lesson-name { color: var(--text-h); }
-.lesson-sub {
-  display: flex; gap: 8px; align-items: center; margin-top: 3px;
-  font-size: 11px; color: var(--text-muted);
+/* Sections */
+.curriculum-page .curriculum-section {
+  margin-bottom: 12px; overflow: hidden;
+  background: var(--academy-card); border: 1px solid var(--cc-line); border-radius: 18px;
+  transition: border-color .22s;
+  animation: cardReveal .4s cubic-bezier(.34, 1.56, .64, 1) both;
 }
+.curriculum-page .curriculum-section:hover { border-color: rgba(139, 92, 246, .3); }
+.curriculum-page .section-header {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 20px;
+  background: var(--cc-raise); border: 0; border-bottom: 1px solid var(--cc-line);
+  color: inherit; font: inherit; text-align: start; cursor: pointer; user-select: none; transition: background .22s;
+}
+.curriculum-page .section-header:hover { background: var(--cc-hover); }
+.curriculum-page .section-toggle {
+  width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 11px;
+  background: var(--academy-bg); border: 1px solid var(--cc-line); color: var(--academy-secondary); transition: all .22s;
+}
+.curriculum-page .section-toggle.open { background: var(--cc-purple-glow); border-color: rgba(139, 92, 246, .35); color: var(--cc-purple-soft); }
+.curriculum-page .section-toggle .chevron { transition: transform .25s; }
+.curriculum-page .section-toggle.open .chevron { transform: rotate(180deg); }
+.curriculum-page .section-folder { font-size: 13px; color: var(--cc-purple-soft); }
+.curriculum-page .section-title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 700; color: var(--academy-text); }
+.curriculum-page .section-meta-right { display: flex; align-items: center; gap: 10px; }
+.curriculum-page .section-pill {
+  padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 700;
+  color: var(--cc-purple-soft); background: var(--cc-purple-glow); border: 1px solid rgba(139, 92, 246, .25);
 
-.badge-preview {
-  display: inline-flex; align-items: center; gap: 4px;
-  font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
-  background: rgba(52,211,153,.1); color: var(--emerald-400);
-  border: 1px solid rgba(52,211,153,.2);
 }
-.badge-task {
-  display: inline-flex; align-items: center; gap: 4px;
-  font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
-  background: var(--violet-glow); color: var(--violet-400);
-  border: 1px solid var(--border-glow);
-}
+.curriculum-page .section-lesson-count { font-size: 12px; color: var(--academy-secondary); }
 
-.lesson-duration {
-  font-size: 11px; color: var(--text-muted);
-  display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+/* Lessons */
+.curriculum-page .lesson-list { margin: 0; padding: 0; list-style: none; }
+.curriculum-page .lesson-list[hidden] { display: none; }
+.curriculum-page .lesson-item {
+  display: flex; align-items: center; gap: 12px; padding: 13px 20px;
+  border-bottom: 1px solid var(--cc-line); color: var(--academy-secondary); text-decoration: none; transition: background .22s;
 }
-.lock-icon { color: var(--text-muted); font-size: 12px; flex-shrink: 0; opacity: .5; }
-
-/* ═══ EMPTY STATE ═══════════════════════════════════════════════════ */
-.empty-state {
-  text-align: center; padding: 60px 20px;
-  color: var(--text-muted); font-size: 14px;
+.curriculum-page .lesson-item:last-child { border-bottom: 0; }
+.curriculum-page a.lesson-item:hover { background: var(--cc-hover); }
+.curriculum-page .lesson-item.is-locked { cursor: default; }
+.curriculum-page .lesson-check {
+  width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 9px;
+  border: 2px solid var(--cc-line);
 }
-.empty-state i { font-size: 42px; display: block; margin-bottom: 14px; opacity: .2; }
-
-/* ═══ NAV BAR ═══════════════════════════════════════════════════════ */
-.lesson-nav {
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 500;
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 14px 24px;
-  background: rgba(8,11,20,.92);
-  backdrop-filter: blur(20px) saturate(180%);
-  border-top: 1px solid var(--border);
+.curriculum-page .lesson-item.completed .lesson-check { border-color: var(--success, #34d399); background: var(--success, #34d399); color: #fff; }
+.curriculum-page .lesson-type-icon { width: 20px; flex-shrink: 0; font-size: 14px; text-align: center; color: var(--cc-purple-soft); }
+.curriculum-page .lesson-info { flex: 1; min-width: 0; }
+.curriculum-page .lesson-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 500; color: var(--academy-secondary); }
+.curriculum-page a.lesson-item:hover .lesson-name { color: var(--academy-text); }
+.curriculum-page .lesson-sub { display: flex; align-items: center; gap: 8px; margin-top: 3px; font-size: 11px; color: var(--academy-secondary); }
+.curriculum-page .badge-preview,
+.curriculum-page .badge-task {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px;
+  font-size: 10px; font-weight: 700; color: var(--cc-purple-soft); background: var(--cc-purple-glow); border: 1px solid rgba(139, 92, 246, .25);
 }
-&[data-theme="light"] .lesson-nav { background: rgba(255,255,255,.92); }
+.curriculum-page .lesson-duration { display: flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 11px; color: var(--academy-secondary); }
+.curriculum-page .lock-icon { flex-shrink: 0; font-size: 12px; color: var(--academy-secondary); opacity: .6; }
 
-.nav-btn {
-  padding: 10px 20px; border-radius: var(--radius-md);
-  font-size: 13px; font-weight: 600; border: 1px solid var(--border);
-  color: var(--text-muted); background: var(--bg-card);
-  text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
-  transition: var(--trans); cursor: pointer; font-family: inherit;
+
+/* Empty state */
+.curriculum-page .empty-state { padding: 60px 20px; text-align: center; font-size: 14px; color: var(--academy-secondary); }
+.curriculum-page .empty-state i { display: block; margin-bottom: 14px; font-size: 42px; opacity: .3; }
+
+/* Bottom navigation */
+.curriculum-page .lesson-nav {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  max-width: 868px; margin: 0 auto; padding: 16px 0 28px;
 }
-.nav-btn:hover { border-color: var(--accent); color: var(--accent); }
-.nav-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-.nav-btn.primary:hover { background: var(--accent-d); }
+.curriculum-page .nav-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 20px;
+  border: 1px solid var(--cc-line); border-radius: 12px; background: transparent;
+  color: var(--academy-text); font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; transition: all .22s;
+}
+.curriculum-page .nav-btn:hover { border-color: var(--cc-purple); color: var(--cc-purple-soft); }
+.curriculum-page .nav-btn.primary { border: 0; color: #fff; }
+.curriculum-page .nav-btn.primary:hover { color: #fff; }
 
-/* ═══ TOAST ═════════════════════════════════════════════════════════ */
-.toast-wrap {
-  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+/* Toast */
+.curriculum-page .toast-wrap {
+  position: fixed; bottom: 24px; inset-inline-start: 50%; transform: translateX(-50%);
   z-index: 9998; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
 }
-.toast {
-  padding: 12px 20px; border-radius: var(--radius-md); font-size: 13px; font-weight: 600;
-  box-shadow: 0 8px 32px rgba(0,0,0,.4); animation: toastIn .3s ease; pointer-events: auto;
-  display: flex; align-items: center; gap: 8px; min-width: 220px;
+[dir="rtl"] .curriculum-page .toast-wrap { transform: translateX(50%); }
+.curriculum-page .toast {
+  display: flex; align-items: center; gap: 8px; min-width: 220px; padding: 12px 20px;
+  border-radius: 12px; font-size: 13px; font-weight: 600; pointer-events: auto;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, .4); animation: toastIn .3s ease;
 }
+.curriculum-page .toast-success { background: rgba(52, 211, 153, .15); color: #34d399; border: 1px solid rgba(52, 211, 153, .3); }
+.curriculum-page .toast-info { background: rgba(139, 92, 246, .12); color: var(--cc-purple-soft); border: 1px solid rgba(139, 92, 246, .25); }
 
-.toast-success { background: rgba(52,211,153,.15); color: var(--emerald-400); border: 1px solid rgba(52,211,153,.3); }
-.toast-info    { background: rgba(139,92,246,.12); color: var(--violet-400); border: 1px solid rgba(139,92,246,.25); }
-}
-@keyframes cardReveal {
-  from { opacity: 0; transform: translateY(16px) scale(.98); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
+
+@keyframes cardReveal { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
-.curriculum-page {
-  --bg-base:var(--academy-bg,#080b14); --bg-panel:var(--academy-panel,#0d1120);
-  --bg-card:var(--academy-card,#131929); --bg-card-2:#1a2236; --bg-hover:#1e2840;
-  --text-h:var(--academy-text,#f1f5ff); --text-p:var(--academy-secondary,#94a3c4); --text-muted:#8b95b5;
-  --border:rgba(120,130,180,.12); --border-glow:rgba(139,92,246,.25);
-  --violet-400:#a78bfa; --violet-500:#8b5cf6; --violet-glow:rgba(139,92,246,.18);
-  --gold-400:#fbbf24; --emerald-400:#34d399; --sky-400:#38bdf8;
-  --accent:var(--violet-500); --accent-d:#7c3aed; --success:var(--emerald-400);
-  --radius-sm:6px; --radius-md:12px; --radius-lg:18px; --radius-xl:24px;
-  --trans:all .22s cubic-bezier(.4,0,.2,1); --glow:0 0 40px rgba(139,92,246,.15);
-  --font-display:'Syne','Cairo',sans-serif; --font-body:'DM Sans','Cairo',sans-serif;
-  background:var(--bg-base); color:var(--text-p); font-family:var(--font-body);
-  display:flow-root;
+@media (prefers-reduced-motion: reduce) {
+  .curriculum-page .cta-card, .curriculum-page .curriculum-section, .curriculum-page .toast { animation: none; }
 }
-.curriculum-page[data-theme="light"] {
-  --bg-base:#f4f6fc; --bg-panel:#fff; --bg-card:#f8faff; --bg-card-2:#eef2fc; --bg-hover:#e8ecf8;
-  --text-h:#0f172a; --text-p:#374365; --text-muted:#63708f; --border:rgba(100,110,160,.14);
-  --border-glow:rgba(139,92,246,.3); --violet-glow:rgba(139,92,246,.1); --glow:0 0 40px rgba(139,92,246,.08);
-}
-[dir="rtl"] .curriculum-page { --font-display:'Cairo',sans-serif; --font-body:'Cairo',sans-serif; }
-[dir="rtl"] .curriculum-page * { letter-spacing:0; }
 
-.site-main:has(.curriculum-page) { margin:0; padding:0; background:var(--academy-bg,#080b14); }
-.site-main > .container:has(> .curriculum-page) { width:100%; max-width:none; margin:0; padding:0; }
-.shared-site-footer { margin-top:0; background:var(--academy-panel,#0d1120); color:var(--academy-secondary,#94a3c4); }
-.shared-site-footer .footer-links a,
-.shared-site-footer .footer-socials a { color:var(--academy-text,#f1f5ff); }
-
-.curriculum-toolbar { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; max-width:900px; margin-inline:auto; padding:12px 16px; }
-.curriculum-page .tool-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:40px; min-height:40px; padding:8px 14px; border:1px solid var(--border); border-radius:99px; background:var(--bg-card); color:var(--text-p); font:inherit; text-decoration:none; cursor:pointer; }
-.curriculum-page :focus-visible { outline:2px solid var(--violet-400); outline-offset:-2px; }
-
-.curriculum-page .course-hero { background:var(--academy-hero,linear-gradient(135deg,#0a0e1a,#0f1628 50%,#0d1a30)); padding-inline:16px; --text-h:#f1f5ff; --text-p:#94a3c4; --text-muted:#8b95b5; }
-.curriculum-page .course-hero-inner { max-width:868px; }
-[dir="rtl"] .curriculum-page .progress-bar-fill { background:linear-gradient(270deg,var(--violet-500),var(--gold-400)); }
-.curriculum-page .curriculum-stats { display:grid; gap:1px; margin-block-end:28px; padding-block-end:12px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; }
-.curriculum-page .curriculum-stats .stats-bar { border:0; border-radius:0; box-shadow:none; margin:0; }
-.curriculum-page .curriculum-stats .progress-bar-wrap { margin:10px 16px 0; }
-.curriculum-page .page-content { margin-block:28px 0; padding-bottom:16px; }
-.curriculum-page .stat-item { border-right:0; border-inline-end:1px solid var(--border); }
-.curriculum-page .stat-item:last-child { border-inline-end:0; }
-.curriculum-page button.section-header { width:100%; border-width:0 0 1px; font:inherit; color:inherit; text-align:start; }
-.curriculum-page .lesson-list[hidden] { display:none; }
-.curriculum-page .section-title { min-width:0; overflow-wrap:anywhere; }
-.curriculum-page .lesson-nav { position:static; flex-wrap:wrap; gap:12px; max-width:868px; margin:0 auto; padding:16px 0 28px; background:transparent; backdrop-filter:none; }
-.curriculum-page .toast-wrap { bottom:24px; }
-
-@media (max-width:900px) { .curriculum-page .lesson-nav { margin-inline:16px; } }
-@media (max-width:640px) {
-  .curriculum-page .course-hero h1 { font-size:22px; }
-  .curriculum-page .hero-meta { gap:12px; }
-  .curriculum-page .stats-bar { display:grid; grid-template-columns:1fr 1fr; }
-  .curriculum-page .stat-item { min-width:0; border-bottom:1px solid var(--border); }
-  .curriculum-page .stat-item:nth-child(2n) { border-inline-end:0; }
+@media (max-width: 900px) { .curriculum-page .lesson-nav { margin-inline: 16px; } }
+@media (max-width: 640px) {
+  .curriculum-page .course-hero h1 { font-size: 22px; }
+  .curriculum-page .hero-meta { gap: 12px; }
+  .curriculum-page .stats-bar { display: grid; grid-template-columns: 1fr 1fr; }
+  .curriculum-page .stat-item { min-width: 0; border-bottom: 1px solid var(--cc-line); }
+  .curriculum-page .stat-item:nth-child(2n) { border-inline-end: 0; }
   .curriculum-page .section-header,
-  .curriculum-page .lesson-item { gap:8px; padding-inline:12px; }
-  .curriculum-page .section-folder { display:none; }
-  .curriculum-page .section-meta-right { flex-direction:column; align-items:flex-end; gap:4px; }
-  .curriculum-page .nav-btn { flex:1; justify-content:center; }
+  .curriculum-page .lesson-item { gap: 8px; padding-inline: 12px; }
+  .curriculum-page .section-folder { display: none; }
+  .curriculum-page .section-meta-right { flex-direction: column; align-items: flex-end; gap: 4px; }
+  .curriculum-page .nav-btn { flex: 1; }
+  .curriculum-page .cta-card { padding: 24px 16px; }
 }
 </style>
 {% endblock %}
@@ -361,6 +261,7 @@
   {% if is_owner %}
   <a href="{% url 'courses:curriculum_builder' course_id=course.id course_slug=course_slug %}" class="tool-btn">
     <i class="fas fa-edit" aria-hidden="true"></i> {% trans "Edit Curriculum" %}
+
   </a>
   {% endif %}
 </div>
@@ -369,14 +270,14 @@
 <div class="course-hero">
   <div class="course-hero-inner">
     <div class="hero-category">
-      <i class="fas fa-tag"></i>
+      <i class="fas fa-tag" aria-hidden="true"></i>
       {% trans course.get_category_display|default:course.category %}
     </div>
     <h1><bdi>{{ course.title }}</bdi></h1>
     <p><bdi>{{ course.description|truncatewords:40 }}</bdi></p>
     <div class="hero-meta">
       <div class="hero-meta-item">
-        <i class="fas fa-user-tie"></i>
+        <i class="fas fa-user-tie" aria-hidden="true"></i>
         <strong><bdi>{{ course.instructor }}</bdi></strong>
       </div>
     </div>
@@ -389,23 +290,24 @@
   <div class="curriculum-stats">
   <div class="stats-bar">
     <div class="stat-item stat-violet">
-      <i class="fas fa-layer-group"></i>
+      <i class="fas fa-layer-group" aria-hidden="true"></i>
       <span class="stat-val"><bdi>{{ sections_data|length }}</bdi></span>
       <span class="stat-lbl">{% trans "Sections" %}</span>
     </div>
+
     <div class="stat-item stat-sky">
-      <i class="fas fa-play-circle"></i>
+      <i class="fas fa-play-circle" aria-hidden="true"></i>
       <span class="stat-val"><bdi>{{ total_lessons }}</bdi></span>
       <span class="stat-lbl">{% trans "Lessons" %}</span>
     </div>
     {% if is_enrolled %}
     <div class="stat-item stat-emerald">
-      <i class="fas fa-check-circle"></i>
+      <i class="fas fa-check-circle" aria-hidden="true"></i>
       <span class="stat-val"><bdi>{{ completed_count }}</bdi></span>
       <span class="stat-lbl">{% trans "Completed" %}</span>
     </div>
     <div class="stat-item stat-gold">
-      <i class="fas fa-trophy"></i>
+      <i class="fas fa-trophy" aria-hidden="true"></i>
       <span class="stat-val"><bdi dir="ltr">{{ progress_pct }}%</bdi></span>
       <span class="stat-lbl">{% trans "Progress" %}</span>
     </div>
@@ -420,17 +322,19 @@
 
   <!-- CTA for unenrolled -->
   {% if not is_enrolled %}
+  {% trans "EGP" as currency %}
   <div class="cta-card">
-    <div class="cta-icon"><i class="fas fa-lock-open"></i></div>
+    <div class="cta-icon"><i class="fas fa-lock-open" aria-hidden="true"></i></div>
     <h2>{% trans "Enroll to Access All Lessons" %}</h2>
-    <p>{% trans "Get full access to all lessons and start learning today." %}<br>{% trans "Lessons" %}: <bdi>{{ total_lessons }}</bdi> · {% trans "Sections" %}: <bdi>{{ sections_data|length }}</bdi></p>
+    <p>{% trans "Get full access to all lessons and start learning today." %}<br>{% blocktranslate with lessons=total_lessons sections=sections_data|length %}Lessons: <bdi>{{ lessons }}</bdi> · Sections: <bdi>{{ sections }}</bdi>{% endblocktranslate %}</p>
+
     <a href="{% course_checkout_url course %}" class="cta-enroll-btn">
-      <i class="fas fa-bolt"></i>
-      {% trans "Enroll Now" %}: {% if course.price %}<bdi>{{ course.price }} {% trans "EGP" %}</bdi>{% else %}{% trans "Free" %}{% endif %}
+      <i class="fas fa-bolt" aria-hidden="true"></i>
+      {% if course.price %}{% blocktranslate with price=course.price currency=currency %}Enroll Now: <bdi>{{ price }} {{ currency }}</bdi>{% endblocktranslate %}{% else %}{% blocktranslate %}Enroll Now: Free{% endblocktranslate %}{% endif %}
     </a>
     {% if course.price %}
-    <p style="margin-top:12px;font-size:.9rem;opacity:.85;">
-      <i class="fas fa-key"></i>
+    <p class="cta-code">
+      <i class="fas fa-key" aria-hidden="true"></i>
       <a href="{% url 'marketplace_checkout' %}?course_id={{ course.id }}">{% trans "Have an enrollment code?" %}</a>
     </p>
     {% endif %}
@@ -443,30 +347,31 @@
   <div class="curriculum-section" style="animation-delay:{{ forloop.counter0|add:1|unlocalize }}00ms;">
 
     <button type="button" class="section-header" onclick="toggleSection(this)" aria-expanded="true" aria-controls="section-lessons-{{ forloop.counter }}">
-  <span class="section-toggle open" aria-hidden="true"><i class="fas fa-chevron-down chevron"></i></span>
-  <i class="fas fa-folder section-folder" aria-hidden="true"></i>
-  <span class="section-title">{% trans "Section" %} <bdi>{{ forloop.counter }}</bdi>: <bdi>{{ section.title }}</bdi></span>
-  <span class="section-meta-right">
-    {% if is_enrolled %}<span class="section-pill"><bdi dir="ltr">{{ completed }}/{{ total }}</bdi></span>{% endif %}
-    <span class="section-lesson-count">{% trans "Lessons" %}: <bdi>{{ total }}</bdi></span>
-  </span>
-</button>
+      <span class="section-toggle open" aria-hidden="true"><i class="fas fa-chevron-down chevron"></i></span>
+      <i class="fas fa-folder section-folder" aria-hidden="true"></i>
+      <span class="section-title">{% blocktranslate with number=forloop.counter title=section.title %}Section <bdi>{{ number }}</bdi>: <bdi>{{ title }}</bdi>{% endblocktranslate %}</span>
+      <span class="section-meta-right">
+        {% if is_enrolled %}<span class="section-pill"><bdi dir="ltr">{{ completed }}/{{ total }}</bdi></span>{% endif %}
+        <span class="section-lesson-count">{% blocktranslate with count=total %}Lessons: <bdi>{{ count }}</bdi>{% endblocktranslate %}</span>
+      </span>
+    </button>
 
-<div class="lesson-list" id="section-lessons-{{ forloop.counter }}">
+    <div class="lesson-list" id="section-lessons-{{ forloop.counter }}">
       {% for lesson in lessons %}
       {% if is_enrolled or lesson.is_preview %}
         <a href="{% url 'courses:lesson_view' course_id=course.id course_slug=course_slug lesson_id=lesson.id %}"
-           class="lesson-item {% if lesson.is_completed %}completed{% endif %}" style="display:flex;">
+
+           class="lesson-item {% if lesson.is_completed %}completed{% endif %}">
       {% else %}
-        <div class="lesson-item" style="cursor:default;">
+        <div class="lesson-item is-locked">
       {% endif %}
 
         <div class="lesson-check">
-          {% if lesson.is_completed %}<i class="fas fa-check"></i>{% endif %}
+          {% if lesson.is_completed %}<i class="fas fa-check" aria-hidden="true"></i>{% endif %}
         </div>
 
         <div class="lesson-type-icon {{ lesson.lesson_type }}">
-          <i class="{{ lesson.get_icon }}"></i>
+          <i class="{{ lesson.get_icon }}" aria-hidden="true"></i>
         </div>
 
         <div class="lesson-info">
@@ -476,18 +381,19 @@
           <div class="lesson-sub">
             <span><bdi>{% trans lesson.get_type_label %}</bdi></span>
             {% if lesson.is_preview %}
-              <span class="badge-preview"><i class="fas fa-eye"></i> {% trans "Preview" %}</span>
+              <span class="badge-preview"><i class="fas fa-eye" aria-hidden="true"></i> {% trans "Preview" %}</span>
             {% endif %}
             {% if lesson.task %}
-              <span class="badge-task"><i class="fas fa-tasks"></i> {% trans "Task" %}</span>
+              <span class="badge-task"><i class="fas fa-tasks" aria-hidden="true"></i> {% trans "Task" %}</span>
             {% endif %}
           </div>
         </div>
 
         {% if lesson.lesson_type == 'video' and lesson.video_duration %}
           <span class="lesson-duration">
-            <i class="fas fa-clock"></i> <bdi>{{ lesson.get_duration_display }}</bdi>
+            <i class="fas fa-clock" aria-hidden="true"></i> <bdi>{{ lesson.get_duration_display }}</bdi>
           </span>
+
         {% endif %}
         {% if not is_enrolled and not lesson.is_preview %}
           <span class="lock-icon" role="img" aria-label="{% trans 'Locked' %}"><i class="fas fa-lock"></i></span>
@@ -505,7 +411,7 @@
   {% endwith %}
   {% empty %}
   <div class="empty-state">
-    <i class="fas fa-box-open"></i>
+    <i class="fas fa-box-open" aria-hidden="true"></i>
     <p>{% trans "No curriculum content yet. Check back soon!" %}</p>
   </div>
   {% endfor %}
@@ -515,21 +421,22 @@
 <!-- Bottom Nav Bar -->
 <nav class="lesson-nav" aria-label="{% trans 'Curriculum navigation' %}">
   <a href="{% url 'courses:courses' %}" class="nav-btn">
-    <i class="fas fa-th-large"></i> {% trans "All Courses" %}
+    <i class="fas fa-th-large" aria-hidden="true"></i> {% trans "All Courses" %}
   </a>
   {% if is_enrolled %}
     {% if sections_data %}
       {% with first=sections_data.0.lessons.0 %}
+
         {% if first %}
         <a href="{% url 'courses:lesson_view' course_id=course.id course_slug=course_slug lesson_id=first.id %}" class="nav-btn primary">
-          <i class="fas fa-play"></i> {% trans "Continue" %}
+          <i class="fas fa-play" aria-hidden="true"></i> {% trans "Continue" %}
         </a>
         {% endif %}
       {% endwith %}
     {% endif %}
   {% else %}
     <a href="{% course_checkout_url course %}" class="nav-btn primary">
-      <i class="fas fa-bolt"></i> {% trans "Enroll Now" %}
+      <i class="fas fa-bolt" aria-hidden="true"></i> {% trans "Enroll Now" %}
     </a>
   {% endif %}
 </nav>
@@ -552,6 +459,7 @@ function toggleTheme() {
   applyTheme(document.getElementById('curriculum-page').dataset.theme === 'dark' ? 'light' : 'dark');
 }
 function toggleSection(header) {
+
   const open = header.getAttribute('aria-expanded') === 'true';
   header.closest('.curriculum-section').querySelector('.lesson-list').hidden = open;
   header.querySelector('.section-toggle').classList.toggle('open', !open);
