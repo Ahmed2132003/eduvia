@@ -1,5 +1,7 @@
 
-{% block title %}سياسة الخصوصية | Eduvia{% endblock %}
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Privacy Policy" %} | Eduvia{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -16,45 +18,45 @@
 
 {% block content %}
 <article class="pv-wrap" aria-labelledby="pv-title">
-  <h1 id="pv-title">سياسة الخصوصية</h1>
-  <p>توضح هذه الصفحة بإيجاز ما تحفظه Eduvia عنك، ومن يستطيع رؤيته، ومدة بقائه، وكيف تطلب حذفه.</p>
+  <h1 id="pv-title">{% trans "Privacy Policy" %}</h1>
+  <p>{% trans "This page briefly explains what Eduvia stores about you, who can see it, how long it is kept, and how to ask for it to be deleted." %}</p>
 
-  <h2>ما الذي نحفظه</h2>
+  <h2>{% trans "What we store" %}</h2>
   <ul>
-    <li>اسم الحساب والبريد الإلكتروني، ورقم الهاتف إن أدخلته.</li>
-    <li>تسجيلك في الكورسات.</li>
-    <li>تقدمك في الدروس والفيديوهات.</li>
-    <li>درجات الواجبات وملاحظات المعلم.</li>
-    <li>المدفوعات والفواتير.</li>
-    <li>رسائل المحادثة.</li>
-    <li>سجلات الجلسات المباشرة، وهي تسجل فتح صفحة الجلسة وليست إثبات حضور.</li>
-    <li>إن فعّلت التحقق بخطوتين، يُحفظ مفتاحه السري في قاعدة البيانات.</li>
+    <li>{% trans "Your account name, email address, and phone number if you entered one." %}</li>
+    <li>{% trans "Your course enrollments." %}</li>
+    <li>{% trans "Your progress in lessons and videos." %}</li>
+    <li>{% trans "Assignment grades and teacher feedback." %}</li>
+    <li>{% trans "Payments and invoices." %}</li>
+    <li>{% trans "Chat messages." %}</li>
+    <li>{% trans "Live session logs, which record that you opened the session page and are not proof of attendance." %}</li>
+    <li>{% trans "If you turn on two-step verification, its secret key is stored in the database." %}</li>
   </ul>
 
-  <h2>من يستطيع رؤية بياناتك</h2>
+  <h2>{% trans "Who can see your data" %}</h2>
   <div class="pv-scroll">
     <table>
-      <caption>من يرى ماذا</caption>
-      <thead><tr><th scope="col">الجهة</th><th scope="col">ما تراه</th></tr></thead>
+      <caption>{% trans "Who sees what" %}</caption>
+      <thead><tr><th scope="col">{% trans "Who" %}</th><th scope="col">{% trans "What they see" %}</th></tr></thead>
       <tbody>
-        <tr><th scope="row">أنت</th><td>بياناتك كلها في حسابك.</td></tr>
-        <tr><th scope="row">ولي الأمر المرتبط بحسابك</th><td>إذا كان الربط نشطًا فقط: عدد مرات فتح صفحات الجلسات، والواجبات المُصحَّحة ودرجاتها، وتقدمك في الكورسات، وآخر عشرة إشعارات.</td></tr>
-        <tr><th scope="row">مدرس كورس أنت مسجل فيه</th><td>بيانات تسجيلك وتقدمك وتسليماتك في كورساته.</td></tr>
-        <tr><th scope="row">فريق إدارة المنصة</th><td>بيانات الحسابات والمدفوعات اللازمة لتشغيل المنصة وحل المشكلات.</td></tr>
+        <tr><th scope="row">{% trans "You" %}</th><td>{% trans "All of your data in your account." %}</td></tr>
+        <tr><th scope="row">{% trans "The parent or guardian linked to your account" %}</th><td>{% trans "Only if the link is active: how many times session pages were opened, graded assignments and their grades, your progress in courses, and your last ten notifications." %}</td></tr>
+        <tr><th scope="row">{% trans "A teacher of a course you are enrolled in" %}</th><td>{% trans "Your enrollment, progress, and submissions in their courses." %}</td></tr>
+        <tr><th scope="row">{% trans "The platform administration team" %}</th><td>{% trans "Account and payment data needed to run the platform and resolve problems." %}</td></tr>
       </tbody>
     </table>
   </div>
 
-  <h2>كم تبقى البيانات</h2>
+  <h2>{% trans "How long data is kept" %}</h2>
   <ul>
-    <li>تبقى بيانات التقدم والدرجات ما دام حسابك موجودًا.</li>
-    <li>تُحفظ الفواتير لأغراض المحاسبة.</li>
-    <li>لا يوجد في النظام حذف تلقائي لبقية البيانات بعد مدة محددة، وتبقى ما دام الحساب موجودًا.</li>
-    <li>سجل استخدام أدوات المساعد الذكي يحفظ المستخدم ونوع الميزة وتاريخها فقط دون أي نص، ويُحذف تلقائيًا بعد 90 يومًا افتراضيًا.</li>
+    <li>{% trans "Progress and grade data are kept as long as your account exists." %}</li>
+    <li>{% trans "Invoices are kept for accounting purposes." %}</li>
+    <li>{% trans "The system does not automatically delete the rest of the data after a set period; it is kept as long as the account exists." %}</li>
+    <li>{% trans "The AI assistant tools usage log stores only the user, the feature type, and its date, with no text, and is deleted automatically after 90 days by default." %}</li>
   </ul>
 
-  <h2>كيف تطلب حذف بياناتك</h2>
-  <p>الحذف يتم بطلب إلى الدعم من خلال <a href="{% url 'contact_us' %}">صفحة اتصل بنا</a>. اذكر اسم حسابك وما تريد حذفه. قد نحتفظ بما يلزمنا الاحتفاظ به محاسبيًا، مثل الفواتير.</p>
-  <p class="pv-note">هذه الصفحة عامة ويمكن مشاركتها.</p>
+  <h2>{% trans "How to ask for your data to be deleted" %}</h2>
+  <p>{% trans "Deletion is done by a request to support through the" %} <a href="{% url 'contact_us' %}">{% trans "Contact Us page" %}</a>. {% trans "Give your account name and what you want deleted." %} {% trans "We may keep what we are required to keep for accounting purposes, such as invoices." %}</p>
+  <p class="pv-note">{% trans "This page is public and can be shared." %}</p>
 </article>
 {% endblock %}

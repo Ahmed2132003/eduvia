@@ -949,7 +949,9 @@ class TwoFactorTests(TestCase):
 
 
     def test_privacy_page_is_public_and_arabic(self):
-        response = Client().get(reverse('privacy'))
+        client = Client()
+        client.cookies['django_language'] = 'ar'  # asserts the Arabic copy
+        response = client.get(reverse('privacy'))
         self.assertEqual(response.status_code, 200)
         for text in ('سياسة الخصوصية', 'ما الذي نحفظه', 'كيف تطلب حذف بياناتك'):
             self.assertContains(response, text)
