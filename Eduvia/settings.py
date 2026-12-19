@@ -222,6 +222,20 @@ PWA_RELEASE_ID = config('PWA_RELEASE_ID', default='v1')
 
 DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
 MEDIA_URL = '/media/'
+
+# Video pipeline. ffmpeg/ffprobe must be on PATH unless these point elsewhere.
+# Uploads over VIDEO_MAX_UPLOAD_BYTES or VIDEO_MAX_DURATION seconds are refused,
+# output is capped at VIDEO_MAX_WIDTH x VIDEO_MAX_HEIGHT, and the thumbnail is
+# taken VIDEO_THUMBNAIL_AT_SECONDS into the clip (earlier for short clips).
+FFMPEG_BIN = config('FFMPEG_BIN', default='ffmpeg')
+FFPROBE_BIN = config('FFPROBE_BIN', default='ffprobe')
+VIDEO_PROCESS_TIMEOUT = config('VIDEO_PROCESS_TIMEOUT', default=3600, cast=int)
+VIDEO_MAX_UPLOAD_BYTES = config('VIDEO_MAX_UPLOAD_BYTES', default=524288000, cast=int)
+VIDEO_MAX_DURATION = config('VIDEO_MAX_DURATION', default=7200, cast=int)
+VIDEO_MAX_WIDTH = config('VIDEO_MAX_WIDTH', default=1280, cast=int)
+VIDEO_MAX_HEIGHT = config('VIDEO_MAX_HEIGHT', default=720, cast=int)
+VIDEO_THUMBNAIL_AT_SECONDS = config('VIDEO_THUMBNAIL_AT_SECONDS', default=3, cast=int)
+VIDEO_THUMBNAIL_HEIGHT = config('VIDEO_THUMBNAIL_HEIGHT', default=360, cast=int)
 MEDIA_ROOT = '/data/media'
 
 SESSION_COOKIE_SECURE = config('SESSION_COOKIE_SECURE', default=False, cast=bool)

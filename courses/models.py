@@ -217,6 +217,13 @@ class Video(models.Model):
         upload_to='course_videos/processed/', null=True, blank=True,
         help_text='الملف النهائي بعد المعالجة (بـ watermark) — ده اللي بيتقدّم للطلبة.',
     )
+    # صورة مصغرة بتتولد من المعالجة
+    thumbnail = models.ImageField(
+        upload_to='course_videos/thumbs/',
+        null=True,
+        blank=True,
+        help_text='صورة مصغرة بتتولد من المعالجة.',
+    )
     processing_status = models.CharField(
         max_length=16, choices=PROCESSING_STATUS_CHOICES, default=STATUS_PENDING, db_index=True,
     )

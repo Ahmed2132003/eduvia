@@ -318,6 +318,28 @@ class CourseForm(forms.ModelForm):
         return cleaned_data
 
 class VideoForm(forms.ModelForm):
+    ALLOWED_VIDEO_EXTENSIONS = ('.mp4', '.mov', '.webm', '.m4v')
+
+    def clean_source_file(self):
+        from django.conf import settings
+        from django.core.files.uploadedfile import UploadedFile
+
+        upload = self.cleaned_data.get('source_file')
+        # ملف قديم متخزن مش رفع جديد — بنسيبه زي ما هو
+        if not upload or not isinstance(upload, UploadedFile):
+            return upload
+
+        if not upload.name.lower().endswith(self.ALLOWED_VIDEO_EXTENSIONS):
+            raise forms.ValidationError(
+                'نوع الملف مش مدعوم. الصيغ المسموحة: MP4 أو MOV أو WebM أو M4V.')
+
+        limit = getattr(settings, 'VIDEO_MAX_UPLOAD_BYTES', 524288000)
+        if upload.size > limit:
+            raise forms.ValidationError(
+                'حجم الملف أكبر من المسموح. الحد الأقصى %d ميجابايت.'
+                % (limit // (1024 * 1024)))
+        return upload
+
     # ملاحظة: فيه VideoForm تاني في courses/forms.py — الفيوهات بتستخدم ده، فالحقول لازم هنا كمان
     video_url = forms.URLField(
         required=False, label='Video URL',

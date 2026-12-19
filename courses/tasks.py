@@ -21,8 +21,11 @@ FFMPEG_BIN = getattr(settings, 'FFMPEG_BIN', 'ffmpeg')
 FFPROBE_BIN = getattr(settings, 'FFPROBE_BIN', 'ffprobe')
 PROCESS_TIMEOUT_SECONDS = getattr(settings, 'VIDEO_PROCESS_TIMEOUT', 60 * 60)
 MAX_DURATION_SECONDS = getattr(settings, 'VIDEO_MAX_DURATION', 2 * 60 * 60)
-MAX_WIDTH = getattr(settings, 'VIDEO_MAX_WIDTH', 1920)
-MAX_HEIGHT = getattr(settings, 'VIDEO_MAX_HEIGHT', 1080)
+MAX_WIDTH = getattr(settings, 'VIDEO_MAX_WIDTH', 1280)
+MAX_HEIGHT = getattr(settings, 'VIDEO_MAX_HEIGHT', 720)
+MAX_UPLOAD_BYTES = getattr(settings, 'VIDEO_MAX_UPLOAD_BYTES', 524288000)
+THUMBNAIL_AT_SECONDS = getattr(settings, 'VIDEO_THUMBNAIL_AT_SECONDS', 3)
+THUMBNAIL_HEIGHT = getattr(settings, 'VIDEO_THUMBNAIL_HEIGHT', 360)
 WATERMARK_TEXT = getattr(settings, 'VIDEO_WATERMARK_TEXT', 'Eduvia')
 WATERMARK_OPACITY = getattr(settings, 'VIDEO_WATERMARK_OPACITY', 0.35)
 
@@ -96,6 +99,27 @@ def _watermark_filter(width, height):
     )
 
 
+def _make_thumbnail(ffmpeg, source_path, output_path, at_seconds, height):
+    """صورة مصغرة من إطار واحد — أي فشل هنا بيترمي ProcessingError."""
+    cmd = [
+        ffmpeg, '-ss', str(at_seconds), '-i', source_path,
+        '-frames:v', '1', '-vf', 'scale=-2:%d' % int(height),
+        '-q:v', '4', '-y', output_path,
+    ]
+    try:
+        result = subprocess.run(
+            cmd, capture_output=True, timeout=PROCESS_TIMEOUT_SECONDS, check=False)
+    except subprocess.TimeoutExpired:
+        raise ProcessingError('The thumbnail could not be generated.')
+    except OSError:
+        raise ProcessingError('The thumbnail could not be generated.')
+    if result.returncode != 0:
+        logger.warning('ffmpeg thumbnail failed: %s', result.stderr[-1000:])
+        raise ProcessingError('The thumbnail could not be generated.')
+    if not os.path.exists(output_path) or os.path.getsize(output_path) == 0:
+        raise ProcessingError('The thumbnail could not be generated.')
+
+
 def _run_ffmpeg(ffmpeg, source_path, output_path, watermark_enabled, probe):
     """تحويل واحد: H.264/yuv420p/AAC + faststart، وبـ watermark لو مفعّل."""
     scale = (
@@ -159,6 +183,8 @@ def process_video_watermark(self, video_id, revision):
 
         if not video.source_file:
             raise ProcessingError('There is no uploaded file to process.')
+        if video.source_file.size > MAX_UPLOAD_BYTES:
+            raise ProcessingError('The uploaded file is larger than the allowed limit.')
 
         source_path = os.path.join(tmp_dir, 'source')
         with video.source_file.open('rb') as src, open(source_path, 'wb') as dst:
@@ -181,11 +207,27 @@ def process_video_watermark(self, video_id, revision):
         with open(output_path, 'rb') as fh:
             video.processed_file.save(name.split('/')[-1], File(fh), save=False)
 
+        # R21: صورة مصغرة — فشلها مش سبب لرفض الفيديو، بس بيتسجل
+        thumbnail_name = ''
+        try:
+            thumb_path = os.path.join(tmp_dir, 'thumb.jpg')
+            at_seconds = min(THUMBNAIL_AT_SECONDS, max(1, int(probe['duration'] / 2)))
+            _make_thumbnail(ffmpeg, output_path, thumb_path, at_seconds, THUMBNAIL_HEIGHT)
+            with open(thumb_path, 'rb') as fh:
+                video.thumbnail.save(
+                    'video-%s-%s.jpg' % (video.pk, revision or 'rev'), File(fh), save=False)
+            thumbnail_name = video.thumbnail.name
+        except ProcessingError as exc:
+            logger.warning('Thumbnail skipped for video %s: %s', video_id, exc)
+            thumbnail_name = ''
+
         # النشر بس لو النسخة لسه هي الحالية
         published = Video.objects.filter(
             pk=video_id, processing_revision=revision,
         ).update(
             processed_file=video.processed_file.name,
+            thumbnail=thumbnail_name,
+            source_file='',
             processing_status=Video.STATUS_READY,
             processing_error='',
             processed_at=timezone.now(),
@@ -193,7 +235,14 @@ def process_video_watermark(self, video_id, revision):
         )
         if not published:
             video.processed_file.delete(save=False)
+            if thumbnail_name:
+                video.thumbnail.delete(save=False)
             return 'stale-at-publish'
+        # R21: الملف الأصلي بيتشال بعد ما الناتج اتخزن ونُشر بنجاح بس
+        try:
+            video.source_file.delete(save=False)
+        except Exception:
+            logger.warning('Could not delete the original upload for video %s', video_id)
         return 'ready'
     except ProcessingError as exc:
         Video.objects.filter(pk=video_id, processing_revision=revision).update(
