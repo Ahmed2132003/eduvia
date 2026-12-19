@@ -13,6 +13,7 @@ from accounts.models import User, Profile
 from .forms import RegistrationForm, ProfileForm, MessageForm
 
 from courses.models import UserProfile
+from projects.models import TaskSubmission
 from .models import UserChat, UserMessage
 from skills_market.models import ServiceOrder
 import hashlib
@@ -232,11 +233,15 @@ def profile_view(request, username=None):
     else:
         form = MessageForm()
 
+    accepted = TaskSubmission.objects.filter(student=user, status='accepted')
     return render(request, 'accounts/profile.html', {
         'profile': profile,
         'viewed_user': user,
         'is_own_profile': is_own_profile,
         'form': form,
+        'contributions': accepted.select_related('task__project').order_by('-approved_at')[:20],
+        'contribution_count': accepted.count(),
+        'contributor_certificate': getattr(user, 'contributor_certificate', None),
     })
 
 

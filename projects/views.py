@@ -5,6 +5,7 @@ projects/views.py
 الوصول محمي الآن عبر can_access_projects (كورس نشط آخر 60 يوم).
 """
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -13,6 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.text import slugify
 from django.utils.timezone import now
+import os
 import re
 
 from core.access import can_access, access_denied_message, ACCESS_DENIED_MESSAGE
@@ -51,6 +53,8 @@ from .models import (
     SubmissionRating,
     Task,
     TaskSubmission,
+    ContributorCertificate,
+    maybe_issue_contributor_certificate,
 )
 
 User = get_user_model()
@@ -404,6 +408,7 @@ def approve_submission(request, submission_id):
                 if submission.task.coins_reward > 0:
                     Profile.objects.filter(user=submission.student).update(
                         coins=F('coins') + submission.task.coins_reward)
+                maybe_issue_contributor_certificate(submission.student)
         messages.success(request, 'تمت الموافقة على التقديم!')
         return redirect('projects:project_details',
                         project_id=project.id,
@@ -808,3 +813,113 @@ def invite_user(request, room_id, room_title):
     return render(request, 'projects/invite_user.html', {
         'form': form, 'room': room,
     })
+
+# ---------------------------------------------------------------------------
+# Contributor certificate (PDF)
+# ---------------------------------------------------------------------------
+
+CERT_FONT = 'Helvetica'
+ARABIC_MONTHS = ('يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر')
+
+
+def _register_arabic_font():
+    """Registers the bundled Arabic font for reportlab, once per process."""
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    path = os.path.join(
+        settings.BASE_DIR, 'projects', 'static', 'projects', 'fonts',
+        'NotoSansArabic-Regular.ttf')
+    if not os.path.exists(path):
+        return 'Helvetica'
+    if 'NotoArabic' not in pdfmetrics.getRegisteredFontNames():
+        pdfmetrics.registerFont(TTFont('NotoArabic', path))
+    return 'NotoArabic'
+
+
+def _shape(text):
+    """Shapes Arabic for reportlab; Latin-only strings are left alone."""
+    text = str(text)
+    if not any('\u0600' <= ch <= '\u06ff' for ch in text):
+        return text
+    try:
+        import arabic_reshaper
+        from bidi.algorithm import get_display
+    except ImportError:
+        return text
+    return get_display(arabic_reshaper.reshape(text))
+
+
+@login_required
+def contributor_certificate(request, certificate_number):
+    from io import BytesIO
+    from xml.sax.saxutils import escape
+
+    from django.http import HttpResponse
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.lib.units import inch
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    certificate = get_object_or_404(
+        ContributorCertificate.objects.select_related('user'),
+        certificate_number=certificate_number)
+    if certificate.user != request.user and not request.user.is_staff:
+        messages.error(request, 'الشهادة دي مش بتاعتك.')
+        return redirect('accounts:profile')
+
+    font = _register_arabic_font()
+    name = certificate.user.get_full_name() or certificate.user.username
+    name_font = font if any('\u0600' <= ch <= '\u06ff' for ch in name) else 'Helvetica'
+    issued = certificate.issued_at
+    issue_date = '%d %s %d' % (issued.day, ARABIC_MONTHS[issued.month - 1], issued.year)
+    reference = str(certificate.verify_token)[:8].upper()
+
+    base = getSampleStyleSheet()
+    site_style = ParagraphStyle('site', parent=base['Title'], fontName=font,
+                                fontSize=30, alignment=1, textColor=colors.HexColor('#6d28d9'))
+    title_style = ParagraphStyle('title', parent=base['Title'], fontName=font,
+                                 fontSize=24, alignment=1, spaceAfter=18)
+    name_style = ParagraphStyle('name', parent=base['Normal'], fontName=name_font,
+                                fontSize=20, alignment=1, leading=30)
+    body_style = ParagraphStyle('body', parent=base['Normal'], fontName=font,
+                                fontSize=14, alignment=1, leading=24)
+
+    line = 'أتم %d مساهمة مقبولة وحصل على %d نقطة خبرة' % (
+        certificate.accepted_count, certificate.xp_total)
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=1.2 * inch, bottomMargin=1 * inch)
+    story = [
+        Paragraph('Eduvia', site_style),
+        Spacer(1, 0.3 * inch),
+        Paragraph(escape(_shape('شهادة مساهم')), title_style),
+        Spacer(1, 0.35 * inch),
+        Paragraph(escape(_shape(name)), name_style),
+        Spacer(1, 0.3 * inch),
+        Paragraph(escape(_shape(line)), body_style),
+        Spacer(1, 0.8 * inch),
+    ]
+    details = Table([
+        [certificate.certificate_number, escape(_shape('رقم الشهادة'))],
+        [escape(_shape(issue_date)), escape(_shape('تاريخ الإصدار'))],
+        [reference, escape(_shape('مرجع التحقق'))],
+    ], colWidths=[3 * inch, 2 * inch])
+    details.setStyle(TableStyle([
+        ('FONTNAME', (0, 0), (0, -1), 'Helvetica'),
+        ('FONTNAME', (0, 1), (0, 1), font),   # the issue date carries an Arabic month
+        ('FONTNAME', (1, 0), (1, -1), font),
+        ('FONTSIZE', (0, 0), (-1, -1), 11),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cccccc')),
+        ('TOPPADDING', (0, 0), (-1, -1), 6),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+    ]))
+    story.append(details)
+    doc.build(story)
+
+    response = HttpResponse(buffer.getvalue(), content_type='application/pdf')
+    response['Content-Disposition'] = (
+        'attachment; filename="contributor-certificate-%s.pdf"' % certificate.certificate_number)
+    return response

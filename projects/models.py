@@ -253,3 +253,35 @@ class JoinRequest(models.Model):
     
     def __str__(self):
         return f"{'Invitation' if self.is_invitation else 'Join request'} by {self.user.username} for {self.room.title}"
+
+
+class ContributorCertificate(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='contributor_certificate')
+    certificate_number = models.CharField(max_length=36, unique=True)
+    verify_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    accepted_count = models.PositiveIntegerField(default=0)
+    xp_total = models.PositiveIntegerField(default=0)
+    issued_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Contributor certificate for {self.user.username}"
+
+
+CONTRIBUTOR_THRESHOLD = 3
+
+
+def maybe_issue_contributor_certificate(user):
+    """Issues the contributor certificate once, when accepted submissions reach the threshold."""
+    accepted = TaskSubmission.objects.filter(student=user, status='accepted')
+    count = accepted.count()
+    if count < CONTRIBUTOR_THRESHOLD:
+        return None
+    existing = ContributorCertificate.objects.filter(user=user).first()
+    if existing is not None:
+        return existing
+    xp_total = sum(t.xp_reward for t in Task.objects.filter(submissions__in=accepted).distinct())
+    number = 'CONTRIB-%s' % uuid.uuid4().hex[:8].upper()
+    return ContributorCertificate.objects.create(
+        user=user, certificate_number=number, accepted_count=count, xp_total=xp_total)

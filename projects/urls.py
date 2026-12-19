@@ -24,6 +24,8 @@ urlpatterns = [
     path('tasks/', views.contribution_centre, name='contribution_centre'),
     # طلب تعديل الحل
     path('submission/<int:submission_id>/request-changes/', views.request_changes, name='request_changes'),
+    # شهادة المساهم
+    path('certificate/<str:certificate_number>/', views.contributor_certificate, name='contributor_certificate'),
     # إضافة تعليق على المشروع
     path('project/<int:project_id>/<str:project_title>/comment/', views.add_project_comment, name='add_project_comment'),
     # عرض الحلول المقدمة

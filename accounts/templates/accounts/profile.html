@@ -769,6 +769,45 @@ body {
   <p><a href="{% url 'parents:link' %}">{% trans "Parent linking page" %}</a></p>
 </section>
 {% endif %}
+<section class="contributions-card" data-testid="contributions-card" aria-labelledby="contributions-title"
+         style="max-width:40rem;margin:1.5rem auto;padding:1rem 1.25rem;border:1px solid var(--border,#e2e8f0);border-radius:.75rem;background:var(--bg-card,#fff)">
+  <h2 id="contributions-title" style="font-size:1.15rem;margin:0 0 .75rem;color:var(--text-h,#0f172a)">
+    <i class="fas fa-award" style="color:var(--violet-500,#8b5cf6)"></i>
+    {% trans "Contributions" %}
+    (<bdi dir="ltr">{{ contribution_count }}</bdi>)
+  </h2>
+  {% if contribution_count %}
+  <ul style="list-style:none;margin:0;padding:0">
+    {% for item in contributions %}
+    <li style="padding:.5rem 0;border-top:1px solid var(--border,#e2e8f0)">
+      <div style="color:var(--text-h,#0f172a);font-weight:600">{{ item.task.title }}</div>
+      <div style="color:var(--text-muted,#64748b);font-size:.9rem">
+        {% trans "Project" %}: {{ item.task.project.title }}
+        {% if item.approved_at %}
+        &middot; <bdi dir="ltr">{{ item.approved_at|date:"j F Y" }}</bdi>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p style="margin:0;color:var(--text-muted,#64748b)">{% trans "No accepted contributions yet." %}</p>
+  {% endif %}
+  {% if contributor_certificate %}
+  <div style="margin-top:1rem;padding:.75rem 1rem;border:1px solid var(--border,#e2e8f0);border-radius:.75rem;background:var(--surface,#f8fafc)">
+    <div style="color:var(--text-h,#0f172a);font-weight:600">
+      <i class="fas fa-award" style="color:var(--violet-500,#8b5cf6)"></i>
+      {% trans "Contributor certificate" %}
+    </div>
+    <div style="color:var(--text-muted,#64748b);font-size:.9rem;margin:.25rem 0 .5rem">
+      {% trans "Certificate number" %}: <bdi dir="ltr">{{ contributor_certificate.certificate_number }}</bdi>
+    </div>
+    <a href="{% url 'projects:contributor_certificate' contributor_certificate.certificate_number %}" style="color:var(--violet-500,#8b5cf6)">
+      <i class="fas fa-download"></i> {% trans "Download the certificate" %}
+    </a>
+  </div>
+  {% endif %}
+</section>
 {% if user.is_authenticated and request.resolver_match.url_name == 'profile' %}
 {% include "gamification/_badges.html" %}
 {% endif %}
