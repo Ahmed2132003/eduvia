@@ -186,10 +186,15 @@
 
                     <!-- Image -->
                     <div class="card-img-wrap">
-                        <img src="{{ course.get_image_url }}"
+                        <span class="card-img-fallback" aria-hidden="true"><i class="fa-solid fa-image"></i></span>
+                        {% with cover=course.get_image_url %}
+                        {% if cover and 'via.placeholder.com' not in cover %}
+                        <img src="{{ cover }}"
                              alt="{{ course.title }}"
                              loading="lazy"
-                             onerror="this.src='{% static 'images/default_course.jpg' %}'">
+                             onerror="this.hidden=true">
+                        {% endif %}
+                        {% endwith %}
                         <div class="card-img-overlay"></div>
                         {% if user.is_authenticated and course.id in enrolled_course_ids %}
 

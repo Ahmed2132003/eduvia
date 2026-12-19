@@ -147,4 +147,28 @@
     </div>
     {% endif %}
 </header>
+<script>
+(function () {
+  var more = document.querySelector('[data-nav-more]');
+  if (!more) return;
+  var btn = more.querySelector('[data-nav-more-toggle]');
+  function set(open) {
+    more.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    set(!more.classList.contains('is-open'));
+  });
+  document.addEventListener('click', function (e) {
+    if (!more.contains(e.target)) set(false);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && more.classList.contains('is-open')) { set(false); btn.focus(); }
+  });
+  window.matchMedia('(min-width: 1024px) and (max-width: 1279.98px)')
+    .addEventListener('change', function () { set(false); });
+})();
+</script>
 {% endwith %}

@@ -97,7 +97,7 @@ class Course(models.Model):
             return self.image_file.url
         if self.image:
             return self.image
-        return 'https://via.placeholder.com/300x200?text=No+Image'
+        return ''
 
     def get_slug(self):
         if self.slug:
