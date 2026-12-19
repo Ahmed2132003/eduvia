@@ -103,8 +103,8 @@ def refund_payment(payment, amount, reason):
         locked = Payment.objects.select_for_update().get(pk=payment.pk)
         if locked.status != Payment.Status.PAID:
             raise RefundError('الاسترداد متاح للدفعات المدفوعة فقط')
-        if not locked.paymob_transaction_id:
-            raise RefundError('الدفعة مفيهاش رقم معاملة Paymob')
+        if not locked.provider_transaction_id:
+            raise RefundError('الدفعة مفيهاش رقم معاملة عند مزود الدفع')
         if amount > remaining_amount(locked):
             raise RefundError('المبلغ أكبر من المتاح للاسترداد')
         if locked.purpose == Payment.Purpose.COURSE:

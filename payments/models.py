@@ -29,6 +29,8 @@ class Payment(models.Model):
     provider = models.CharField(max_length=30, default='paymob')
     paymob_order_id = models.CharField(max_length=64, blank=True)
     paymob_transaction_id = models.CharField(max_length=64, blank=True)
+    provider_order_id = models.CharField(max_length=64, blank=True)
+    provider_txn_id = models.CharField(max_length=64, blank=True)
     raw_response = models.JSONField(default=dict, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -39,7 +41,14 @@ class Payment(models.Model):
         indexes = [
             models.Index(fields=['user', 'status'], name='payment_user_status_idx'),
             models.Index(fields=['paymob_order_id'], name='payment_paymob_order_idx'),
+            models.Index(fields=['provider_order_id'], name='payment_provider_order_idx'),
         ]
+
+    @property
+    def provider_transaction_id(self):
+        """Provider-neutral transaction id: the generic column first,
+        then the legacy Paymob column for rows that predate it."""
+        return self.provider_txn_id or self.paymob_transaction_id
 
     def __str__(self):
         return f'{self.id} - {self.amount} {self.currency} ({self.status})'
