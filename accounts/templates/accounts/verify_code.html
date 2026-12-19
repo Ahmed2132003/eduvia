@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block title %}Verify Your Account - Eduvia{% endblock %}
 
@@ -125,16 +125,16 @@ const translations = {
         "footer-copyright":       "© 2025 Eduvia. All rights reserved."
     },
     ar: {
-        "title":                  "تحقق من حسابك - إدوفيا",
-        "heading":                "تحقق من حسابك",
-        "subheading":             "أدخل رمز التحقق المرسل إلى بريدك الإلكتروني.",
-        "button-verify":          "تحقق من الرمز",
-        "button-resend":          "إعادة إرسال الرمز",
-        "footer-text":            "لم تتلق رمزًا؟",
-        "footer-link":            "حاول مرة أخرى",
-        "label-verification_code":"أدخل رمز التحقق",
-        "security-note":          "رمزك صالح لمدة 10 دقائق. لا تشاركه مع أحد.",
-        "footer-copyright":       "© 2025 إدوفيا. جميع الحقوق محفوظة."
+        "title":                  "{% trans "Verify your account - Eduvia" %}",
+        "heading":                "{% trans "Verify your account" %}",
+        "subheading":             "{% trans "Enter the verification code we sent to your email." %}",
+        "button-verify":          "{% trans "Verify code" %}",
+        "button-resend":          "{% trans "Resend code" %}",
+        "footer-text":            "{% trans "Didn't get a code?" %}",
+        "footer-link":            "{% trans "Try again" %}",
+        "label-verification_code":"{% trans "Enter the verification code" %}",
+        "security-note":          "{% trans "Your code is valid for 10 minutes. Don't share it with anyone." %}",
+        "footer-copyright":       "{% trans "© 2025 Eduvia. All rights reserved." %}"
     }
 };
 

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}التحقق بخطوتين{% endblock %}
+{% block title %}{% trans "Two-step verification" %}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -21,61 +22,62 @@
 
 {% block content %}
 <section class="ts-wrap" aria-labelledby="ts-title">
-  <h1 id="ts-title">التحقق بخطوتين</h1>
+  <h1 id="ts-title">{% trans "Two-step verification" %}</h1>
   {% for message in messages %}<p class="ts-msg" role="alert">{{ message }}</p>{% endfor %}
 
   {% if enabled %}
   <div class="ts-card">
-    <p class="ts-status">التحقق بخطوتين مفعّل على حسابك.</p>
-    <h2>إيقاف التحقق بخطوتين</h2>
-    <p class="ts-note">لإيقافه أدخل رمزًا صالحًا حاليًا من تطبيق المصادقة. كل رمز يُقبل مرة واحدة فقط.</p>
+    <p class="ts-status">{% trans "Two-step verification is enabled on your account." %}</p>
+    <h2>{% trans "Disable two-step verification" %}</h2>
+    <p class="ts-note">{% trans "To disable it, enter a code that's currently valid from your authenticator app. Each code can only be used once." %}</p>
     <form method="post" action="{% url 'accounts:2fa_setup' %}">
       {% csrf_token %}
       <input type="hidden" name="action" value="disable">
-      <label for="ts-disable-code">رمز التحقق</label>
+      <label for="ts-disable-code">{% trans "Verification code" %}</label>
       <input id="ts-disable-code" class="ts-input" type="text" name="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required>
-      <button type="submit" class="ts-btn ts-btn--danger">إيقاف التحقق بخطوتين</button>
+      <button type="submit" class="ts-btn ts-btn--danger">{% trans "Disable two-step verification" %}</button>
     </form>
   </div>
   <div class="ts-card">
-    <h2>رموز الاسترداد</h2>
-    <p class="ts-note">لديك {{ recovery_remaining }} رمز استرداد غير مستخدم. تُعرض الرموز مرة واحدة فقط عند إنشائها. لإنشاء رموز جديدة وإبطال القديمة كلها، أدخل رمزًا صالحًا حاليًا من تطبيق المصادقة.</p>
+    <h2>{% trans "Recovery codes" %}</h2>
+    <p class="ts-note">{% blocktranslate %}You have {{ recovery_remaining }} unused recovery code(s). Codes are shown only once, when they are created. To generate new codes and invalidate all the old ones, enter a code that's currently valid from your authenticator app.{% endblocktranslate %}</p>
     <form method="post" action="{% url 'accounts:2fa_setup' %}">
       {% csrf_token %}
       <input type="hidden" name="action" value="regenerate">
-      <label for="ts-regen-code">رمز التحقق</label>
+      <label for="ts-regen-code">{% trans "Verification code" %}</label>
       <input id="ts-regen-code" class="ts-input" type="text" name="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required>
-      <button type="submit" class="ts-btn">إنشاء رموز استرداد جديدة</button>
+      <button type="submit" class="ts-btn">{% trans "Generate new recovery codes" %}</button>
     </form>
-    <p class="ts-note"><a href="{% url 'accounts:2fa_recovery_codes' %}">صفحة رموز الاسترداد</a></p>
+    <p class="ts-note"><a href="{% url 'accounts:2fa_recovery_codes' %}">{% trans "Recovery codes page" %}</a></p>
+# lines 55 and 60 are identical: apply to both occurrences (replace all)
   </div>
   {% else %}
   {% if key_missing %}
   <div class="ts-card" data-testid="totp-key-missing">
-    <p class="ts-status">التحقق بخطوتين غير مفعّل.</p>
-    <p class="ts-msg" role="alert">لا يمكن تفعيل التحقق بخطوتين حاليًا لأن مفتاح التشفير غير مضبوط على الخادم. تواصل مع مسؤول النظام.</p>
+    <p class="ts-status">{% trans "Two-step verification is not enabled." %}</p>
+    <p class="ts-msg" role="alert">{% trans "Two-step verification can't be enabled right now because the server's encryption key isn't configured. Contact your system administrator." %}</p>
   </div>
   {% else %}
   <div class="ts-card">
-    <p class="ts-status">التحقق بخطوتين غير مفعّل.</p>
-    <h2>الخطوة الأولى: أضف المفتاح إلى تطبيق المصادقة</h2>
-    <p class="ts-note">افتح تطبيق مصادقة على هاتفك، واختر إضافة حساب بإدخال مفتاح يدويًا، ثم اكتب المفتاح التالي. النوع: قائم على الوقت، ستة أرقام، ثلاثون ثانية.</p>
-    <p class="ts-note">الحساب: <bdi dir="ltr">{{ account_name }}</bdi> — الجهة: <bdi dir="ltr">Eduvia</bdi></p>
+    <p class="ts-status">{% trans "Two-step verification is not enabled." %}</p>
+    <h2>{% trans "Step 1: Add the key to your authenticator app" %}</h2>
+    <p class="ts-note">{% trans "Open an authenticator app on your phone, choose to add an account by entering a key manually, then type in the key below. Type: time-based, six digits, thirty seconds." %}</p>
+    <p class="ts-note">{% blocktranslate %}Account: <bdi dir="ltr">{{ account_name }}</bdi> — Issuer: <bdi dir="ltr">Eduvia</bdi>{% endblocktranslate %}</p>
     <bdi dir="ltr" class="ts-secret" data-testid="totp-secret">{{ secret }}</bdi>
-    <p class="ts-note">لا تشارك هذا المفتاح مع أحد.</p>
+    <p class="ts-note">{% trans "Don't share this key with anyone." %}</p>
   </div>
   <div class="ts-card">
-    <h2>الخطوة الثانية: أكّد بالرمز</h2>
+    <h2>{% trans "Step 2: Confirm with the code" %}</h2>
     <form method="post" action="{% url 'accounts:2fa_setup' %}">
       {% csrf_token %}
       <input type="hidden" name="action" value="enable">
-      <label for="ts-enable-code">رمز التحقق</label>
+      <label for="ts-enable-code">{% trans "Verification code" %}</label>
       <input id="ts-enable-code" class="ts-input" type="text" name="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required>
-      <button type="submit" class="ts-btn">تفعيل التحقق بخطوتين</button>
+      <button type="submit" class="ts-btn">{% trans "Enable two-step verification" %}</button>
     </form>
   </div>
   {% endif %}
   {% endif %}
-  <p class="ts-note"><a href="{% url 'accounts:profile' %}">العودة إلى الحساب</a></p>
+  <p class="ts-note"><a href="{% url 'accounts:profile' %}">{% trans "Back to account" %}</a></p>
 </section>
 {% endblock %}
