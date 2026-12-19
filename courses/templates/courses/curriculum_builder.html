@@ -977,12 +977,25 @@ async function fetchLegacyVideos() {
 function populateVideoDropdown(videos) {
   const sel=document.getElementById('existing-video-select');
   while(sel.options.length>1)sel.remove(1);
+  const labels={ready:'جاهز',preparing:'بيتجهز',failed:'فشل'};
+  const stateOf=v=>(v.has_source||v.is_ready)?(v.is_ready?'ready':(v.processing_status==='failed'?'failed':'preparing')):'';
   videos.forEach(v=>{
+    const state=stateOf(v);
     const opt=document.createElement('option');
-    opt.value=v.id; opt.textContent=`${v.title}${v.duration?' ('+v.duration+' min)':''}`;
+    opt.value=v.id; opt.textContent=`${v.title}${v.duration?' ('+v.duration+' min)':''}${state?' — '+labels[state]:''}`;
     opt.dataset.url=v.video_url||''; opt.dataset.title=v.title; opt.dataset.duration=v.duration||0;
+    if(state&&state!=='ready')opt.disabled=true;
     sel.appendChild(opt);
   });
+  // R22: تنبيه بسيط لو فيه فيديو لسه بيتجهز أو فشل
+  const oldHint=document.getElementById('videoStateHint');
+  if(oldHint)oldHint.remove();
+  if(Array.from(sel.options).some(o=>o.disabled)){
+    const hint=document.createElement('small');
+    hint.id='videoStateHint'; hint.style.display='block'; hint.style.opacity='0.75';
+    hint.textContent='الفيديوهات اللي لسه بتتجهز أو فشلت مش بتظهر كخيار لحد ما تخلص معالجتها.';
+    sel.insertAdjacentElement('afterend',hint);
+  }
 }
 function onExistingVideoSelected() {
   const sel=document.getElementById('existing-video-select');

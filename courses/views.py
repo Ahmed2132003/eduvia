@@ -1,4 +1,5 @@
 from django.shortcuts import render, get_object_or_404, redirect
+from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse, HttpResponse, HttpResponseForbidden, HttpResponsePermanentRedirect
@@ -1299,10 +1300,52 @@ def videos_json(request, course_id):
     if not is_course_owner(request.user, course):
         return JsonResponse({'error': 'Unauthorized'}, status=403)
  
-    videos_qs = course.videos.order_by('order').values(
-        'id', 'title', 'video_url', 'duration', 'order'
-    )
-    return JsonResponse({'videos': list(videos_qs)})
+    videos = []
+    for row in course.videos.order_by('order').values(
+        'id', 'title', 'video_url', 'duration', 'order',
+        'processing_status', 'processing_error', 'processed_file', 'source_file',
+    ):
+        # R22: بوليانات بس بتطلع للسيرفر — مسارات التخزين تفضل خاصة
+        processed = row.pop('processed_file')
+        source = row.pop('source_file')
+        row['is_ready'] = bool(processed) and row['processing_status'] == 'ready'
+        row['has_source'] = bool(source)
+        videos.append(row)
+    return JsonResponse({'videos': videos})
+
+
+@login_required
+@require_POST
+def video_retry(request, course_id, video_id):
+    """R22: إعادة جدولة معالجة فيديو فشلت (صاحب الكورس أو سوبر يوزر بس)."""
+    from .models import Video
+
+    wants_json = request.headers.get('x-requested-with') == 'XMLHttpRequest'
+    video = get_object_or_404(
+        Video.objects.select_related('course'), id=video_id, course_id=course_id)
+    course = video.course
+    back = redirect('courses:course_videos', course_id=course.id,
+                    course_slug=slugify(clean_text(course.title), allow_unicode=True) or 'default-title')
+
+    if not (request.user.is_superuser or is_course_owner(request.user, course)):
+        if wants_json:
+            return JsonResponse({'error': 'Unauthorized'}, status=403)
+        messages.error(request, 'مش مسموحلك تعيد معالجة الفيديو ده.')
+        return back
+
+    # فيديو pending/processing/ready مالوش دعوة — إعادة المحاولة للفاشل بس
+    if not video.source_file or video.processing_status != Video.STATUS_FAILED:
+        if wants_json:
+            return JsonResponse(
+                {'ok': False, 'reason': 'only-a-failed-upload-can-be-retried'}, status=409)
+        messages.error(request, 'الفيديو ده مش في حالة تسمح بإعادة المحاولة.')
+        return back
+
+    _queue_video_processing(video, video.source_file)
+    if wants_json:
+        return JsonResponse({'ok': True, 'status': 'pending'})
+    messages.success(request, 'الفيديو اتحط في الطابور وهيتعالج تاني.')
+    return back
  
  
 # ─────────────────────────────────────────────────────────────────────────────

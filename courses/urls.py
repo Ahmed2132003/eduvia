@@ -58,6 +58,10 @@ urlpatterns = [
     path('instructor/curriculum/<int:course_id>/videos/json/',
          views.videos_json, name='videos_json'),
 
+    # ── R22: إعادة محاولة معالجة فيديو فاشل ─────────────────────────────────
+    path('instructor/video/<int:course_id>/<int:video_id>/retry/',
+         views.video_retry, name='video_retry'),
+
     # ── Section AJAX ────────────────────────────────────────────────────────
     path('instructor/curriculum/<int:course_id>/section/create/',
          views_curriculum.section_create, name='section_create'),
