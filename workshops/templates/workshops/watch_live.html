@@ -758,12 +758,12 @@
           <div class="meta-cell">
             <div class="meta-cell-icon"><i class="fas fa-chair"></i></div>
             <div class="meta-cell-label" data-i18n="meta_seats">Seats</div>
-            <div class="meta-cell-val">{% if session.is_full %}<span data-i18n="seats_full">Full</span>{% elif session.capacity is not None %}{{ session.seats_taken }} / {{ session.capacity }} <span data-i18n="seats_left">seats</span>{% else %}<span data-i18n="seats_open">Open seats</span>{% endif %}</div>
+            <div class="meta-cell-val">{% if session.is_full %}<span data-i18n="seats_full">Full</span>{% elif session.capacity is not None %}<bdi dir="ltr">{{ session.seats_taken }} / {{ session.capacity }}</bdi> <span data-i18n="seats_left">seats</span>{% else %}<span data-i18n="seats_open">Open seats</span>{% endif %}</div>
           </div>
           <div class="meta-cell">
             <div class="meta-cell-icon"><i class="fas fa-tag"></i></div>
             <div class="meta-cell-label" data-i18n="meta_price">Price</div>
-            <div class="meta-cell-val">{% if session.is_free %}<span data-i18n="price_free">Free</span>{% else %}{{ session.price|floatformat:"-2" }} {{ session.currency }}{% endif %}</div>
+            <div class="meta-cell-val">{% if session.is_free %}<span data-i18n="price_free">Free</span>{% else %}<bdi dir="ltr">{{ session.price|floatformat:"-2" }} {{ session.currency }}</bdi>{% endif %}</div>
           </div>
           <div class="meta-cell">
             <div class="meta-cell-icon"><i class="fas fa-circle" style="color:var(--rose-400);"></i></div>
