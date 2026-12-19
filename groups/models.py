@@ -373,6 +373,8 @@ class GroupLiveSession(models.Model):
     price = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     # عملة السعر
     currency = models.CharField(max_length=8, default='EGP')
+    # يمنع تذكير الـ 30 دقيقة إنه يتبعت مرتين
+    reminder_sent = models.BooleanField(default=False)
 
     @property
     def ends_at(self):

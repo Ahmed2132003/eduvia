@@ -29,7 +29,9 @@ class LiveSession(models.Model):
     # عملة السعر
     currency = models.CharField(max_length=8, default='EGP')
     # الجلسة اتلغت من المدرّس
-    is_canceled = models.BooleanField(default=False)    # Part 13 — نظام جروبات المناهج: لو الجلسة دي تابعة لجروب مدرس معين
+    is_canceled = models.BooleanField(default=False)
+    # يمنع تذكير الـ 30 دقيقة إنه يتبعت مرتين
+    reminder_sent = models.BooleanField(default=False)    # Part 13 — نظام جروبات المناهج: لو الجلسة دي تابعة لجروب مدرس معين
     # (groups.TeacherGroup)، بتبقى خاصة بأعضاء الجروب ده بس (مش عامة في
     # القايمة العادية). null=True/blank=True عشان الجلسات العادية (مش
     # تابعة لأي جروب) تفضل شغالة بالظبط زي ما هي من غير أي تأثير.
@@ -109,6 +111,43 @@ class LiveSeat(models.Model):
 
     def __str__(self):
         return f'{self.user} - {self.session} ({self.status})'
+
+
+# سجل الحضور الحقيقي: فتح الصفحة بيفتح السجل بس، والبقاء في الجلسة هو اللي بيحسب الحضور
+class SessionAttendance(models.Model):
+    session = models.ForeignKey(LiveSession, on_delete=models.CASCADE, related_name='attendances')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='live_attendances')
+    joined_at = models.DateTimeField()
+    last_seen_at = models.DateTimeField()
+    minutes_attended = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('session', 'user')
+        ordering = ['-joined_at']
+
+    def __str__(self):
+        return f'{self.user} - {self.session}'
+
+    def touch(self, now=None):
+        """Refresh last_seen_at and recompute whole minutes attended (capped at the session length)."""
+        from django.utils import timezone
+        now = now or timezone.now()
+        self.last_seen_at = now
+        minutes = max(int((self.last_seen_at - self.joined_at).total_seconds() // 60), 0)
+        duration = self.session.duration_minutes
+        if duration > 0:
+            minutes = min(minutes, duration)
+        self.minutes_attended = minutes
+
+    @property
+    def is_attended(self):
+        duration = self.session.duration_minutes
+        if 0 < duration < 10:
+            # Short session: half of it is enough
+
+            return self.minutes_attended >= duration / 2
+        return self.minutes_attended >= 5
 
 
 class LiveRecording(models.Model):

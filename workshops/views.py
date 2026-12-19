@@ -59,7 +59,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from .models import LiveRecording, LiveSeat, LiveSession
+from .models import LiveRecording, LiveSeat, LiveSession, SessionAttendance
 from .session_kit import summarize
 
 # ---------------------------------------------------------------------------
@@ -411,6 +411,16 @@ def watch_live(request, session_id, slugified_title):
     _grant_group_attendance_xp(request.user, session)
 
     session.participants.add(request.user)
+    # Real attendance: a page load opens or refreshes the record; the instructor never counts
+    if session.instructor_id != request.user.id:
+        now = timezone.now()
+        attendance, _created = SessionAttendance.objects.get_or_create(
+            session=session,
+            user=request.user,
+            defaults={'joined_at': now, 'last_seen_at': now},
+        )
+        attendance.touch(now)
+        attendance.save(update_fields=['last_seen_at', 'minutes_attended'])
 
     return render(request, 'workshops/watch_live.html', {
         'session': session,

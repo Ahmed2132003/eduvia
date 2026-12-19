@@ -63,4 +63,9 @@ app.conf.beat_schedule = {
         'task': 'parents.tasks.send_weekly_parent_reports',
         'schedule': crontab(day_of_week='friday', hour=8, minute=0),
     },
+    # تذكير اللايف: بيشتغل كل 5 دقايق وبيدوّر على جلسات هتبدأ خلال 35 دقيقة عشان محدش يفوته التذكير
+    'send-live-session-reminders': {
+        'task': 'workshops.tasks.send_live_session_reminders',
+        'schedule': crontab(minute='*/5'),
+    },
 }
