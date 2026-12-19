@@ -332,7 +332,9 @@ def start_course_payment(request, course_id):
 
 def _group_subscription_amount(subscription):
     # السعر الشهري للخطة، أو الفرق فقط لو ترقية من خطة أقل وفيه اشتراك فعّال
-    price = subscription.plan.monthly_price
+    group = subscription.group
+    # The group's own monthly price wins; the plan price is only the fallback.
+    price = group.monthly_price if group.monthly_price is not None else subscription.plan.monthly_price
     current = getattr(subscription.group, 'current_plan', None)
     if (
         current is not None

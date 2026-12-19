@@ -50,6 +50,9 @@ class TeacherGroup(models.Model):
         on_delete=models.SET_NULL,
         related_name='groups',
     )
+    # Per-group values; null means "fall back to current_plan".
+    monthly_price = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    max_students = models.PositiveIntegerField(null=True, blank=True)
     name = models.CharField(max_length=200, blank=True)
     is_active = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -88,9 +91,19 @@ class TeacherGroup(models.Model):
 
     @property
     def seats_available(self):
-        if not self.current_plan:
-            return 0
-        return self.current_plan.max_students - self.current_students_count
+        capacity = self.max_students
+        if capacity is None:
+            capacity = self.current_plan.max_students if self.current_plan else 0
+        return max(capacity - self.current_students_count, 0)
+
+    @property
+    def monthly_price_effective(self):
+        from decimal import Decimal
+        if self.monthly_price is not None:
+            return self.monthly_price
+        if self.current_plan:
+            return self.current_plan.monthly_price
+        return Decimal('0')
 
 
 class GroupSubscription(models.Model):
