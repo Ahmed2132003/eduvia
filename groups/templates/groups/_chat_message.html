@@ -6,7 +6,7 @@
         {% if message.sender_id != request.user.id %}
         <div class="chat-sender">
             {{ message.sender.get_full_name|default:message.sender.username }}
-            {% if message.sender_id == message.group.teacher_id %}<span class="chat-sender-badge">مدرس</span>{% endif %}
+                        {% if message.sender_id == message.group.teacher_id %}<span class="chat-sender-badge">{% trans "Teacher" %}</span>{% endif %}
         </div>
         {% endif %}
         {% if message.content %}
@@ -14,14 +14,14 @@
         {% endif %}
         {% if message.message_type == 'image' and message.attachment_image %}
         <a href="{{ message.attachment_image.url }}" target="_blank" rel="noopener">
-            <img src="{{ message.attachment_image.url }}" alt="صورة مرفقة" class="chat-attachment-image">
+                        <img src="{{ message.attachment_image.url }}" alt="{% filter force_escape %}{% trans "Attached image" %}{% endfilter %}" class="chat-attachment-image">
         </a>
         {% elif message.message_type == 'file' and message.attachment_file %}
         <a href="{{ message.attachment_file.url }}" target="_blank" rel="noopener" class="chat-attachment-file">
             <div class="chat-attachment-file-icon"><i class="fas fa-file-arrow-down"></i></div>
             <div class="chat-attachment-file-info">
                 <div class="chat-attachment-file-name">{{ message.attachment_file_name }}</div>
-                <div class="chat-attachment-file-download">اضغط للتحميل</div>
+                                <div class="chat-attachment-file-download">{% trans "Click to download" %}</div>
             </div>
         </a>
         {% endif %}

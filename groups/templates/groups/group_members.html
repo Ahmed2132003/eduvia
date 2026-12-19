@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}أعضاء الجروب - {{ group.category }} - Eduvia{% endblock %}
+{% block title %}{% trans "Group members" %} - {{ group.category }} - Eduvia{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/groups/group-tabs.css' %}">
@@ -85,11 +85,11 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <div class="grp">
 <div class="tabs-band">
     <a href="{% url 'groups:group_detail' group_id=group.id %}" class="breadcrumb-link">
-        <i class="fas fa-arrow-right"></i> رجوع لصفحة الجروب
+                <i class="fas fa-arrow-right"></i> {% trans "Back to group page" %}
     </a>
 
-    <div class="page-title"><i class="fas fa-users"></i> أعضاء الجروب</div>
-    <div class="page-sub">{{ group.category }} — {{ members|length }} عضو منضم</div>
+        <div class="page-title"><i class="fas fa-users"></i> {% trans "Group members" %}</div>
+        <div class="page-sub">{% blocktranslate with category=group.category total=members|length %}{{ category }} — {{ total }} members joined{% endblocktranslate %}</div>
 
     {% include 'groups/_group_tabs.html' %}
 </div>
@@ -114,13 +114,14 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                 <div class="member-name">{{ membership.student.get_full_name|default:membership.student.username }}</div>
                 <div class="member-email">{{ membership.student.email }}</div>
             </div>
-            <span class="member-joined"><i class="fas fa-calendar-check"></i> انضم {{ membership.joined_at|date:"M d, Y" }}</span>
+                        <span class="member-joined"><i class="fas fa-calendar-check"></i> {% blocktranslate with joined=membership.joined_at|date:"M d, Y" %}Joined {{ joined }}{% endblocktranslate %}</span>
         </div>
         {% endfor %}
     {% else %}
         <div class="empty-state">
             <i class="fas fa-user-slash"></i>
-            <p>لسه محدش انضم للجروب ده. شارك رابط الانضمام بتاعك مع طلابك.</p>
+                        <p>{% trans "Nobody has joined this group yet. Share your join link with your students." %}</p>
+.po entries
         </div>
     {% endif %}
 </div>

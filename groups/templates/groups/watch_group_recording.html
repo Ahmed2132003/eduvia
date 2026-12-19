@@ -63,26 +63,26 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <div class="grp">
 <div class="content-wrap">
     <a href="{% url 'groups:group_recordings' group_id=group.id %}" class="breadcrumb-link">
-        <i class="fas fa-arrow-right"></i> رجوع لمكتبة التسجيلات
+                <i class="fas fa-arrow-right"></i> {% trans "Back to recordings library" %}
     </a>
 
     {% include 'groups/_group_tabs.html' %}
 
     <div class="broadcast-header">
         <div class="broadcast-title">{{ session.title }}</div>
-        <span class="recorded-pill"><i class="fas fa-clapperboard"></i> تسجيل</span>
+                <span class="recorded-pill"><i class="fas fa-clapperboard"></i> {% trans "Recording" %}</span>
     </div>
 
     <div class="stage">
         <video class="recorded-video" controls preload="metadata" src="{{ session.recording_file.url }}">
-            متصفحك مش بيدعم تشغيل الفيديو مباشرة —
-            <a href="{{ session.recording_file.url }}">حمّل الفيديو من هنا</a>.
+                        {% trans "Your browser doesn't support playing video directly —" %}
+                        <a href="{{ session.recording_file.url }}">{% trans "Download the video from here" %}</a>.
         </video>
     </div>
 
     <div class="session-meta">
         {% if session.ended_at %}<span><i class="fas fa-calendar-alt"></i> {{ session.ended_at|date:"M d, Y — H:i" }}</span>{% endif %}
-        {% if session.recording_uploaded_at %}<span><i class="fas fa-upload"></i> اترفع {{ session.recording_uploaded_at|date:"M d, Y — H:i" }}</span>{% endif %}
+                {% if session.recording_uploaded_at %}<span><i class="fas fa-upload"></i> {% blocktranslate with uploaded=session.recording_uploaded_at|date:"M d, Y — H:i" %}Uploaded {{ uploaded }}{% endblocktranslate %}</span>{% endif %}
         {% if session.description %}<span><i class="fas fa-align-right"></i> {{ session.description }}</span>{% endif %}
     </div>
 </div>
