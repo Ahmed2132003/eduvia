@@ -68,4 +68,14 @@ app.conf.beat_schedule = {
         'task': 'workshops.tasks.send_live_session_reminders',
         'schedule': crontab(minute='*/5'),
     },
+    # محرّك المسابقات: كل 10 دقايق بيفتح الجولة المستحقة لكل سلسلة نشطة (التحدي الأسبوعي والبطولة الشهرية)
+    'open-due-competition-rounds': {
+        'task': 'competitions.tasks.open_due_series_rounds',
+        'schedule': crontab(minute='*/10'),
+    },
+    # كل 5 دقايق بيقفل أي مسابقة عدّى وقت نهايتها فالتحدي الأسبوعي بيقفل لوحده
+    'close-finished-competitions': {
+        'task': 'competitions.tasks.close_finished_competitions',
+        'schedule': crontab(minute='*/5'),
+    },
 }

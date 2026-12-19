@@ -22,6 +22,103 @@ def clean_text(text):
     slugified = slugify(cleaned, allow_unicode=True)
     return slugified if slugified else 'default-title'
 
+# بنك أسئلة قابل لإعادة الاستخدام في أكتر من مسابقة (فاضي المدرّس = بنك المنصة نفسها)
+class QuestionBank(models.Model):
+    name = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    instructor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='question_banks',
+        help_text="Empty means the platform's own bank",
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+# سؤال داخل البنك؛ بيتنسخ لسؤال حقيقي لما الجولة تتفتح
+class BankQuestion(models.Model):
+    QUESTION_TYPES = [('MCQ', 'Multiple Choice'), ('TEXT', 'Text Answer')]
+    DIFFICULTY_CHOICES = [('easy', 'Easy'), ('medium', 'Medium'), ('hard', 'Hard')]
+
+    bank = models.ForeignKey(QuestionBank, on_delete=models.CASCADE, related_name='questions')
+    text = models.TextField()
+    question_type = models.CharField(max_length=10, choices=QUESTION_TYPES, default='MCQ')
+    choices = models.TextField(blank=True)  # comma-separated, same convention as Question
+    correct_answer = models.CharField(max_length=255)
+    points = models.PositiveIntegerField(default=10)
+    coins = models.PositiveIntegerField(default=10)
+    difficulty = models.CharField(max_length=10, choices=DIFFICULTY_CHOICES, default='medium')
+
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
+
+    def __str__(self):
+        return self.text[:60]
+
+
+# سلسلة مسابقات: التحدي الأسبوعي والبطولة الشهرية، والمحرّك بيفتح جولاتها لوحده
+class CompetitionSeries(models.Model):
+    KIND_CHOICES = [('weekly', 'Weekly challenge'), ('monthly', 'Monthly tournament')]
+
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES, default='weekly')
+    instructor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='competition_series',
+        help_text='Empty means it belongs to the platform, not to a teacher',
+    )
+    question_bank = models.ForeignKey(
+        QuestionBank, null=True, blank=True, on_delete=models.SET_NULL, related_name='series',
+    )
+    questions_per_round = models.PositiveIntegerField(default=10)
+    question_time_limit = models.PositiveIntegerField(default=60, help_text='Seconds per question')
+    round_length_days = models.PositiveIntegerField(default=7)
+    rounds_total = models.PositiveIntegerField(default=1, help_text='A monthly tournament is usually 4')
+    first_round_start = models.DateTimeField()
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.title
+
+    def round_start(self, round_number):
+        from datetime import timedelta
+        return self.first_round_start + timedelta(days=self.round_length_days * (round_number - 1))
+
+    def round_end(self, round_number):
+        from datetime import timedelta
+        return self.first_round_start + timedelta(days=self.round_length_days * round_number)
+
+    def current_round_number(self, now=None):
+        """The round whose window contains now, or None before the start or after the last round."""
+        from datetime import timedelta
+        from django.utils import timezone
+        now = now or timezone.now()
+        if self.round_length_days < 1 or now < self.first_round_start:
+            return None
+        number = int((now - self.first_round_start) // timedelta(days=self.round_length_days)) + 1
+        return number if number <= self.rounds_total else None
+
+    def is_finished(self, now=None):
+        from django.utils import timezone
+        now = now or timezone.now()
+        return now >= self.round_end(self.rounds_total)
+
+
 class Competition(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
@@ -38,6 +135,17 @@ class Competition(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=True)
+    # السلسلة اللي الجولة دي تابعة لها ورقم الجولة (فاضيين لو المسابقة اتعملت بإيد)
+    series = models.ForeignKey(
+        CompetitionSeries, null=True, blank=True, on_delete=models.SET_NULL, related_name='rounds',
+    )
+    round_number = models.PositiveIntegerField(null=True, blank=True)
+    auto_generated = models.BooleanField(
+        default=False, help_text='This round was created by the engine, not by hand',
+    )
+
+    class Meta:
+        unique_together = ('series', 'round_number')
 
     def clean(self):
         if self.end_time <= self.start_time:
