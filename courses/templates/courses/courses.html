@@ -17,10 +17,12 @@
     <style>
 /* Layout only: no palette, every colour comes from the app.css tokens. */
 #course-catalog { --cc-line: color-mix(in srgb, var(--academy-text) 12%, transparent); }
-#course-catalog .course-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 0 16px 12px; }
 #course-catalog .cc-hero { text-align: center; padding: 64px 24px 48px; background: var(--academy-hero, var(--academy-panel)); border-bottom: 1px solid var(--cc-line); }
 #course-catalog .cc-hero h1 { font-family: 'Syne', sans-serif; font-size: clamp(32px, 5vw, 56px); font-weight: 800; line-height: 1.1; color: var(--academy-text); margin: 14px 0 16px; }
 #course-catalog .cc-hero p { max-width: 560px; margin: 0 auto; color: var(--academy-secondary); line-height: 1.65; }
+#course-catalog .cc-hero-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 24px; }
+#course-catalog .cc-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 24px; border-radius: 12px; font-size: 13px; font-weight: 700; text-decoration: none; color: #fff; background: linear-gradient(135deg, var(--academy-accent), color-mix(in srgb, var(--academy-accent) 75%, #000)); }
+#course-catalog .cc-cta:hover { filter: brightness(1.08); }
 #course-catalog .cc-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 32px; margin-top: 32px; }
 #course-catalog .cc-stat-num { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--academy-accent); }
 #course-catalog .cc-stat-lbl { font-size: 11px; letter-spacing: .6px; text-transform: uppercase; color: var(--academy-secondary); }
@@ -28,6 +30,7 @@
 #course-catalog .search-wrap { display: flex; align-items: center; flex: 1; min-width: 0; background: var(--academy-card); border: 1px solid var(--cc-line); border-radius: 12px; overflow: hidden; }
 #course-catalog .search-wrap:focus-within { border-color: var(--academy-accent); }
 #course-catalog .search-wrap i { padding: 0 14px; color: var(--academy-secondary); }
+
 #course-catalog .search-wrap input { flex: 1; min-width: 0; padding: 11px 0; background: transparent; border: 0; outline: 0; color: var(--academy-text); font: inherit; }
 #course-catalog .search-btn { padding: 11px 22px; border: 0; cursor: pointer; font: inherit; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--academy-accent), color-mix(in srgb, var(--academy-accent) 75%, #000)); }
 
@@ -42,8 +45,8 @@
 #course-catalog .courses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 20px; }
 #course-catalog .course-card { display: flex; flex-direction: column; overflow: hidden; background: var(--academy-card); border: 1px solid var(--cc-line); border-radius: 24px; transition: transform .22s, border-color .22s; }
 #course-catalog .course-card:hover { transform: translateY(-4px); border-color: var(--academy-accent); }
-#course-catalog .card-img-wrap { position: relative; overflow: hidden; aspect-ratio: 16 / 9; }
-#course-catalog .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#course-catalog .card-img-wrap { position: relative; overflow: hidden; aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; background: var(--academy-panel); border-bottom: 1px solid var(--cc-line); color: var(--academy-secondary); font-size: 12px; font-weight: 600; }
+#course-catalog .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; background: var(--academy-panel); color: var(--academy-secondary); }
 #course-catalog .card-img-badge { position: absolute; top: 10px; inset-inline-start: 10px; padding: 4px 10px; border-radius: 99px; background: var(--academy-accent); color: #fff; font-size: 10px; font-weight: 800; }
 #course-catalog .card-body { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 18px; }
 #course-catalog .card-category { font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--academy-accent); }
@@ -60,6 +63,7 @@
 #course-catalog .empty-courses { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 64px 24px; text-align: center; color: var(--academy-secondary); }
 #course-catalog .empty-courses-icon { display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; border-radius: 24px; border: 1px solid var(--cc-line); background: var(--academy-card); font-size: 32px; }
 #course-catalog .empty-courses h3 { font-family: 'Syne', sans-serif; font-size: 20px; color: var(--academy-text); }
+
 .toast-wrap { position: fixed; bottom: 24px; inset-inline-start: 50%; transform: translateX(-50%); z-index: 9998; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast-wrap .toast { display: flex; align-items: center; gap: 8px; min-width: 220px; padding: 12px 20px; border-radius: 12px; background: var(--academy-card); color: var(--academy-text); border: 1px solid var(--academy-accent); font-size: 13px; font-weight: 600; pointer-events: auto; }
 [lang="ar"] #course-catalog { font-family: 'Cairo', sans-serif; }
@@ -81,25 +85,6 @@
 <div class="page-wrap" id="course-catalog">
 {% include "courses/_catalog_filters.html" %}
 {% include "courses/_catalog_resume.html" %}
-    <div class="course-tools">
-        {% if user.is_authenticated %}
-            {% if user.courses_profile %}
-            <div class="coins-badge">
-                <i class="fas fa-coins"></i>
-                <span>{{ user.courses_profile.coins }}</span>
-            </div>
-            {% endif %}
-        {% else %}
-            <a href="{% url 'accounts:register' %}" class="tb-btn tb-btn-accent">
-                <i class="fas fa-sign-in-alt"></i>
-                {% trans "Register" %}
-            </a>
-        {% endif %}
-        <button type="button" class="ctrl-btn" id="theme-btn" onclick="toggleTheme()" title="{% trans 'Toggle theme' %}" aria-label="{% trans 'Toggle theme' %}">
-
-            <i class="fas fa-moon" id="theme-icon" aria-hidden="true"></i>
-        </button>
-    </div>
 
     <!-- ── Flash Messages ───────────────────────────────────────────── -->
     {% if messages %}
@@ -111,6 +96,7 @@
                 {% elif 'error' in message.tags %}fa-exclamation-circle
                 {% elif 'warning' in message.tags %}fa-exclamation-triangle
                 {% else %}fa-info-circle{% endif %}"></i>
+
             {{ message }}
         </div>
         {% endfor %}
@@ -129,11 +115,21 @@
         </h1>
         <p>{% trans "Explore a wide range of expert-led courses to enhance your skills and knowledge." %}</p>
 
+        {% if user.is_authenticated %}
+        {% else %}
+        <div class="cc-hero-actions">
+            <a href="{% url 'accounts:register' %}" class="cc-cta">
+                <i class="fas fa-sign-in-alt"></i>
+                {% trans "Register" %}
+            </a>
+        </div>
+        {% endif %}
 
         <div class="hero-stats cc-stats">
             <div class="hero-stat">
                 <div class="hero-stat-num cc-stat-num" data-testid="course-count">{{ courses|length }}</div>
                 <div class="hero-stat-lbl cc-stat-lbl">{% trans "Courses" %}</div>
+
             </div>
             <div class="hero-stat">
                 <div class="hero-stat-num cc-stat-num">∞</div>
@@ -166,6 +162,7 @@
             </button>
             <button type="button" class="filter-chip" onclick="filterCards('new', this)">
                 <i class="fas fa-star" aria-hidden="true"></i> {% trans "New" %}
+
             </button>
         </div>
     </form>
@@ -198,6 +195,7 @@
 
                         <span class="card-img-badge badge-enrolled">
                             <i class="fas fa-check"></i> {% trans "Enrolled" %}
+
                         </span>
                         {% else %}
                         <span class="card-img-badge badge-new">
@@ -230,6 +228,7 @@
                             {% if course.id in enrolled_course_ids %}
 
                             <a href="{% url 'courses:course_details' course.id course.slug %}"
+
                                class="card-btn card-btn-view">
                                 <i class="fas fa-play-circle"></i>
                                 {% trans "View Course" %}
@@ -262,6 +261,7 @@
     </section>
 
 
+
 </div><!-- /page-wrap -->
 
 <div class="toast-wrap" id="toast-wrap"></div>
@@ -270,16 +270,6 @@
 
 {% block extra_js %}
 <script>
-/* ── Theme ───────────────────────────────────────────────────────────── */
-function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  document.getElementById('theme-icon').className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
-  localStorage.setItem('theme', theme);
-}
-function toggleTheme() {
-  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-}
-
 /* ── Filter chips ────────────────────────────────────────────────────── */
 function filterCards(type, chip) {
   document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
@@ -304,13 +294,8 @@ function toast(msg, type = 'info', dur = 3200) {
   const icons = { success:'fa-check-circle', error:'fa-exclamation-circle', info:'fa-info-circle' };
   el.innerHTML = `<i class="fas ${icons[type]||'fa-info-circle'}"></i> ${msg}`;
   wrap.appendChild(el);
+
   setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),350); }, dur);
 }
-
-/* ── Init ────────────────────────────────────────────────────────────── */
-document.addEventListener('DOMContentLoaded', () => {
-  const savedTheme = localStorage.getItem('theme') || 'dark';
-  applyTheme(savedTheme);
-});
 </script>
 {% endblock %}
