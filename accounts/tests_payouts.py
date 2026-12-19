@@ -13,7 +13,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 
-from accounts.models import InstructorPayout
+from accounts.models import InstructorPayout, PayoutPolicy
 from courses.models import Course
 from payments.models import Payment, PaymentEvent
 
@@ -26,6 +26,10 @@ OUT_OF_PERIOD = datetime(2026, 11, 10, 9, 0, tzinfo=dt_tz.utc)
 
 class PayoutReportTests(TestCase):
     def setUp(self):
+        # these tests pin the 70/30 basis, so the policy states it explicitly;
+        # the shipped default is a 20 percent platform commission
+        PayoutPolicy.objects.update_or_create(
+            pk=1, defaults={'commission_percent': Decimal('30')})
         self.a = User.objects.create_user(username='pay-a', role='instructor')
         self.b = User.objects.create_user(username='pay-b', role='instructor')
         self.payer = User.objects.create_user(username='pay-payer')

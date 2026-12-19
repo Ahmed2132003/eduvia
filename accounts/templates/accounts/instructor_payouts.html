@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% load i18n l10n %}
+{% block content %}
+<style>
+  .pay-wrap { max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
+  .pay-title { color: var(--text-h); margin: 0 0 16px; }
+  .pay-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; margin-bottom: 16px; }
+  .pay-filter { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .pay-filter label { color: var(--text-muted); display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+  .pay-filter input { background: transparent; color: var(--text-h); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px; }
+  .pay-btn { background: var(--violet-500); color: #fff; border: 0; border-radius: var(--radius-md); padding: 9px 16px; cursor: pointer; }
+  .pay-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+  .pay-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .pay-fig-label { color: var(--text-muted); font-size: 0.85rem; }
+  .pay-fig-value { color: var(--text-h); font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+  .pay-fig-value--accent { color: var(--violet-500); }
+  .pay-muted { color: var(--text-muted); font-size: 0.9rem; }
+  .pay-table-wrap { overflow-x: auto; }
+  .pay-table { width: 100%; border-collapse: collapse; }
+  .pay-table th, .pay-table td { padding: 10px; border-bottom: 1px solid var(--border); text-align: start; color: var(--text-h); }
+  .pay-table th { color: var(--text-muted); font-weight: 600; font-size: 0.85rem; }
+  .pay-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+  .pay-badge--pending { background: rgba(217, 119, 6, 0.15); color: #b45309; }
+  .pay-badge--approved { background: rgba(124, 58, 237, 0.15); color: var(--violet-500); }
+  .pay-badge--rejected { background: rgba(220, 38, 38, 0.15); color: #dc2626; }
+  .pay-badge--paid { background: rgba(22, 163, 74, 0.15); color: #16a34a; }
+</style>
+
+<div class="pay-wrap">
+  <h1 class="pay-title"><i class="fa-solid fa-wallet"></i> {% trans "مستحقاتي" %}</h1>
+
+  <form method="get" class="pay-card pay-filter">
+
+    <label>{% trans "من" %}
+      <input type="date" name="start" value="{{ start.isoformat }}">
+    </label>
+    <label>{% trans "إلى" %}
+      <input type="date" name="end" value="{{ end.isoformat }}">
+    </label>
+    <button type="submit" class="pay-btn"><i class="fa-solid fa-filter"></i> {% trans "عرض" %}</button>
+  </form>
+
+  <div class="pay-figures">
+    <div class="pay-card">
+      <div class="pay-fig-label"><i class="fa-solid fa-sack-dollar"></i> {% trans "إجمالي الإيرادات" %}</div>
+      <div class="pay-fig-value"><bdi dir="ltr">{{ summary.gross|floatformat:"2u" }}</bdi> EGP</div>
+    </div>
+    <div class="pay-card">
+      <div class="pay-fig-label"><i class="fa-solid fa-rotate-left"></i> {% trans "المبالغ المستردة" %}</div>
+      <div class="pay-fig-value"><bdi dir="ltr">{{ summary.refunds|floatformat:"2u" }}</bdi> EGP</div>
+    </div>
+    <div class="pay-card">
+      <div class="pay-fig-label"><i class="fa-solid fa-scale-balanced"></i> {% trans "الصافي" %}</div>
+      <div class="pay-fig-value"><bdi dir="ltr">{{ summary.net|floatformat:"2u" }}</bdi> EGP</div>
+    </div>
+    <div class="pay-card">
+      <div class="pay-fig-label"><i class="fa-solid fa-hand-holding-dollar"></i> {% trans "حصتك" %} (<bdi dir="ltr">{{ instructor_percent|floatformat:"-2" }}%</bdi>)</div>
+      <div class="pay-fig-value pay-fig-value--accent"><bdi dir="ltr">{{ summary.instructor_share|floatformat:"2u" }}</bdi> EGP</div>
+    </div>
+  </div>
+
+  <p class="pay-muted">
+    <i class="fa-solid fa-building-columns"></i>
+    {% trans "حصة المنصة" %} (<bdi dir="ltr">{{ commission_percent|floatformat:"-2" }}%</bdi>):
+    <bdi dir="ltr">{{ summary.platform_share|floatformat:"2u" }}</bdi> EGP
+
+  </p>
+
+  <div class="pay-card">
+    <h2 class="pay-title"><i class="fa-solid fa-book-open"></i> {% trans "أرباح كل كورس" %}</h2>
+    <div class="pay-table-wrap">
+      <table class="pay-table">
+        <thead>
+          <tr>
+            <th>{% trans "الكورس" %}</th>
+            <th>{% trans "عدد المدفوعات" %}</th>
+            <th>{% trans "الإجمالي" %}</th>
+            <th>{% trans "المستردات" %}</th>
+            <th>{% trans "الصافي" %}</th>
+            <th>{% trans "المستحق لك" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in summary.courses %}
+          <tr>
+            <td>{{ c.course_title }}</td>
+            <td><bdi dir="ltr">{{ c.payments }}</bdi></td>
+            <td><bdi dir="ltr">{{ c.gross|floatformat:"2u" }}</bdi> EGP</td>
+            <td><bdi dir="ltr">{{ c.refunds|floatformat:"2u" }}</bdi> EGP</td>
+            <td><bdi dir="ltr">{{ c.net|floatformat:"2u" }}</bdi> EGP</td>
+            <td><bdi dir="ltr">{{ c.instructor_share|floatformat:"2u" }}</bdi> EGP</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="pay-muted">{% trans "لا توجد إيرادات في هذه الفترة." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <div class="pay-card">
+    <h2 class="pay-title"><i class="fa-solid fa-money-bill-transfer"></i> {% trans "طلب تحويل" %}</h2>
+    <form method="post" action="{% url 'accounts:request_payout' %}">
+      {% csrf_token %}
+      <input type="hidden" name="start" value="{{ start.isoformat }}">
+      <input type="hidden" name="end" value="{{ end.isoformat }}">
+      <p class="pay-muted">
+        {% trans "المبلغ المطلوب لهذه الفترة" %}:
+        <bdi dir="ltr">{{ summary.instructor_share|floatformat:"2u" }}</bdi> EGP
+      </p>
+      {% if has_pending %}
+        <p class="pay-muted"><i class="fa-solid fa-hourglass-half"></i> {% trans "لديك طلب قيد المراجعة بالفعل." %}</p>
+      {% endif %}
+      <button type="submit" class="pay-btn" {% if has_pending or summary.instructor_share <= 0 %}disabled{% endif %}>
+        <i class="fa-solid fa-paper-plane"></i> {% trans "اطلب تحويل" %}
+      </button>
+    </form>
+  </div>
+
+  <div class="pay-card">
+    <h2 class="pay-title"><i class="fa-solid fa-clock-rotate-left"></i> {% trans "طلباتي السابقة" %}</h2>
+    <div class="pay-table-wrap">
+      <table class="pay-table">
+        <thead>
+          <tr>
+            <th>{% trans "تاريخ الطلب" %}</th>
+            <th>{% trans "الفترة" %}</th>
+            <th>{% trans "المبلغ" %}</th>
+            <th>{% trans "الحالة" %}</th>
+          </tr>
+
+        </thead>
+        <tbody>
+          {% for r in payout_requests %}
+          <tr>
+            <td><bdi dir="ltr">{{ r.requested_at|date:"Y-m-d" }}</bdi></td>
+            <td><bdi dir="ltr">{{ r.period_start|date:"Y-m-d" }}</bdi> - <bdi dir="ltr">{{ r.period_end|date:"Y-m-d" }}</bdi></td>
+            <td><bdi dir="ltr">{{ r.amount|floatformat:"2u" }}</bdi> EGP</td>
+            <td>
+              <span class="pay-badge pay-badge--{{ r.status }}">
+                {% if r.status == 'pending' %}<i class="fa-solid fa-hourglass-half"></i> {% trans "قيد المراجعة" %}
+                {% elif r.status == 'approved' %}<i class="fa-solid fa-circle-check"></i> {% trans "تمت الموافقة" %}
+                {% elif r.status == 'rejected' %}<i class="fa-solid fa-circle-xmark"></i> {% trans "مرفوض" %}
+                {% elif r.status == 'paid' %}<i class="fa-solid fa-money-bill-wave"></i> {% trans "تم الدفع" %}
+                {% endif %}
+              </span>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="pay-muted">{% trans "لا توجد طلبات سابقة." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

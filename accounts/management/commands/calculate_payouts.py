@@ -37,7 +37,7 @@ CURRENCY = 'EGP'
 REFUND_EVENT = 'admin_refund'
 CENT = Decimal('0.01')
 MAX_MONEY = Decimal('10000000000')
-INSTRUCTOR_PERCENT = Decimal('70')
+INSTRUCTOR_PERCENT = Decimal('70')  # the printed fallback; the split itself reads the policy
 PLATFORM_PERCENT = Decimal('30')
 
 
@@ -61,9 +61,9 @@ def _refund_amount(payload):
 
 
 def _split(net):
-    instructor = _money(net * INSTRUCTOR_PERCENT / Decimal('100'))
-    platform = _money(net - instructor)
-    return instructor, platform
+    from accounts.models import get_instructor_percent
+    from accounts.payouts import split_net
+    return split_net(net, get_instructor_percent())
 
 
 class Command(BaseCommand):

@@ -165,3 +165,35 @@ class InstructorApplicationAdmin(admin.ModelAdmin):
         done = self._decide(request, queryset, 'rejected', REJECT_NOTE)
         self.message_user(request, 'تم رفض %d طلب، وتجاهل %d طلب غير معلّق.'
                           % (done, total - done), messages.SUCCESS)
+
+
+from django.contrib import admin
+from django.utils import timezone
+
+from accounts.models import PayoutPolicy, PayoutRequest
+
+
+@admin.register(PayoutPolicy)
+class PayoutPolicyAdmin(admin.ModelAdmin):
+    list_display = ('__str__', 'commission_percent', 'updated_at')
+
+    def has_add_permission(self, request):
+        return not PayoutPolicy.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(PayoutRequest)
+class PayoutRequestAdmin(admin.ModelAdmin):
+    list_display = ('instructor', 'amount', 'period_start', 'period_end',
+                    'status', 'requested_at', 'decided_by')
+    list_filter = ('status',)
+    search_fields = ('instructor__username',)
+    readonly_fields = ('requested_at', 'decided_at', 'decided_by')
+
+    def save_model(self, request, obj, form, change):
+        if change and 'status' in form.changed_data and obj.status != PayoutRequest.Status.PENDING:
+            obj.decided_at = timezone.now()
+            obj.decided_by = request.user
+        super().save_model(request, obj, form, change)

@@ -8,6 +8,9 @@ from django.conf.urls.static import static
 app_name = 'accounts'
 
 urlpatterns = [
+    path('payouts/', views.instructor_payouts, name='instructor_payouts'),
+    path('payouts/request/', views.request_payout, name='request_payout'),
+    path('payouts/requests/', views.staff_payout_requests, name='staff_payout_requests'),
     path('register/', views.register_view, name='register'),
     path('login/', views.login_view, name='login'),
     path('login/code/', views.two_factor_code_view, name='2fa_code'),

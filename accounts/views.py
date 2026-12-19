@@ -8,6 +8,8 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
 from django.db import IntegrityError, transaction
 from django.core.cache import cache
+from decimal import Decimal
+
 from django.conf import settings
 from accounts.models import User, Profile
 from .forms import RegistrationForm, ProfileForm, MessageForm
@@ -667,3 +669,121 @@ def instructor_apply_view(request):
             'phone_number': getattr(profile, 'phone_number', '') or '',
         })
     return render(request, 'accounts/instructor_apply.html', {'form': form})
+
+
+import calendar as _calendar
+import datetime as _dt
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from accounts.access import is_instructor
+from accounts.models import PayoutRequest, get_instructor_percent
+from accounts.payouts import instructor_summary
+
+def _parse_day(raw):
+    try:
+        return _dt.datetime.strptime((raw or '').strip(), '%Y-%m-%d').date()
+    except ValueError:
+        return None
+
+
+def _payout_window(data):
+    """(start, end, valid). Falls back to the current month when the input is missing or bad."""
+    now = timezone.now()
+    today = timezone.localtime(now).date() if settings.USE_TZ else now.date()
+    first = today.replace(day=1)
+    last = today.replace(day=_calendar.monthrange(today.year, today.month)[1])
+    start = _parse_day(data.get('start'))
+    end = _parse_day(data.get('end'))
+    if start is None or end is None or start > end:
+        return first, last, False
+    return start, end, True
+
+
+@login_required
+def instructor_payouts(request):
+    if not is_instructor(request.user):
+        raise PermissionDenied
+    start, end, _valid = _payout_window(request.GET)
+    instructor_percent = get_instructor_percent()
+    summary = instructor_summary(request.user, start, end, instructor_percent)
+    payout_requests = PayoutRequest.objects.filter(instructor=request.user)
+    has_pending = payout_requests.filter(status=PayoutRequest.Status.PENDING).exists()
+    return render(request, 'accounts/instructor_payouts.html', {
+        'summary': summary,
+        'start': start,
+
+        'end': end,
+        'instructor_percent': instructor_percent,
+        'commission_percent': Decimal('100') - instructor_percent,
+        'payout_requests': payout_requests,
+        'has_pending': has_pending,
+    })
+
+
+@login_required
+@require_POST
+def request_payout(request):
+    if not is_instructor(request.user):
+        raise PermissionDenied
+    start, end, valid = _payout_window(request.POST)
+    if not valid:
+        messages.error(request, 'الفترة المحددة غير صحيحة.')
+        return redirect('accounts:instructor_payouts')
+    with transaction.atomic():
+        # lock the user row so a double click cannot create two pending requests
+        get_user_model().objects.select_for_update().get(pk=request.user.pk)
+        if PayoutRequest.objects.filter(
+                instructor=request.user, status=PayoutRequest.Status.PENDING).exists():
+            messages.error(request, 'لديك طلب تحويل قيد المراجعة بالفعل.')
+            return redirect('accounts:instructor_payouts')
+        amount = instructor_summary(request.user, start, end)['instructor_share']
+        if amount <= 0:
+            messages.error(request, 'لا يوجد مبلغ مستحق في هذه الفترة.')
+            return redirect('accounts:instructor_payouts')
+        PayoutRequest.objects.create(
+            instructor=request.user, amount=amount,
+            period_start=start, period_end=end,
+            status=PayoutRequest.Status.PENDING,
+
+        )
+    messages.success(request, 'تم إرسال طلب التحويل، وسيتم مراجعته قريبا.')
+    return redirect('%s?start=%s&end=%s' % (
+        reverse('accounts:instructor_payouts'), start.isoformat(), end.isoformat()))
+
+
+@login_required
+def staff_payout_requests(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    if request.method == 'POST':
+        decision = request.POST.get('decision')
+        allowed = (PayoutRequest.Status.APPROVED, PayoutRequest.Status.REJECTED,
+                   PayoutRequest.Status.PAID)
+        try:
+            pk = int(request.POST.get('request_id', ''))
+        except ValueError:
+            pk = None
+        payout = PayoutRequest.objects.filter(pk=pk).first() if pk is not None else None
+        if payout is None or decision not in [s.value for s in allowed]:
+            messages.error(request, 'طلب غير صالح.')
+        else:
+            payout.status = decision
+            payout.decided_at = timezone.now()
+            payout.decided_by = request.user
+            payout.save(update_fields=['status', 'decided_at', 'decided_by'])
+            messages.success(request, 'تم تحديث حالة الطلب.')
+        return redirect('accounts:staff_payout_requests')
+    payout_requests = PayoutRequest.objects.select_related('instructor', 'decided_by')
+    return render(request, 'accounts/staff_payout_requests.html', {
+        'payout_requests': payout_requests,
+    })

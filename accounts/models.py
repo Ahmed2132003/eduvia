@@ -1,5 +1,8 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.db import models
+from decimal import Decimal
+
 from django.conf import settings
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -151,3 +154,63 @@ class InstructorApplication(models.Model):
 
     def __str__(self):
         return 'InstructorApplication(%s, %s)' % (self.user_id, self.status)
+
+
+class PayoutPolicy(models.Model):
+    """The platform commission, set from the admin. One row; the helpers below read it."""
+    commission_percent = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('20'))
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Payout policy'
+        verbose_name_plural = 'Payout policy'
+
+    def __str__(self):
+        return 'Platform %s%% / instructor %s%%' % (
+            self.commission_percent, 100 - self.commission_percent)
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def clean(self):
+        if self.commission_percent is None or not (0 <= self.commission_percent <= 100):
+            raise ValidationError('النسبة لازم تكون بين 0 و 100.')
+
+
+class PayoutRequest(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Pending'
+        APPROVED = 'approved', 'Approved'
+        REJECTED = 'rejected', 'Rejected'
+        PAID = 'paid', 'Paid'
+
+    instructor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='payout_requests')
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    period_start = models.DateField()
+
+    period_end = models.DateField()
+    note = models.CharField(max_length=200, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    requested_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='decided_payout_requests')
+
+    class Meta:
+        ordering = ['-requested_at']
+
+    def __str__(self):
+        return '%s %s (%s)' % (self.instructor.username, self.amount, self.status)
+
+
+def get_commission_percent():
+    """The platform commission, read from the policy row, falling back to 20."""
+    policy = PayoutPolicy.objects.first()
+    if policy is None:
+        return Decimal('20')
+    return policy.commission_percent
+
+
+def get_instructor_percent():
+    """The instructor share: 100 minus the commission."""
+    return Decimal('100') - get_commission_percent()
