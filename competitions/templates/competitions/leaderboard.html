@@ -261,8 +261,8 @@
 .podium-item.rank-3 .podium-avatar { border-color: #b45309; background: linear-gradient(135deg, #92400e, #d97706); box-shadow: 0 8px 24px rgba(217,119,6,.2); }
 
 .podium-crown {
-  position: absolute; top: -16px; left: 50%; transform: translateX(-50%);
-  font-size: 18px; filter: drop-shadow(0 2px 6px rgba(251,191,36,.5));
+  display: block; text-align: center; margin-bottom: 6px;
+  font-size: 15px; color: var(--gold-400); filter: drop-shadow(0 2px 6px rgba(251,191,36,.5));
 }
 .podium-rank-badge {
   width: 24px; height: 24px; border-radius: 50%;
@@ -623,8 +623,8 @@
         {% if forloop.counter <= 3 %}
           {% if forloop.counter == 1 %}
           <div class="podium-item rank-1" style="order:2">
+            <span class="podium-crown"><i class="fas fa-crown"></i></span>
             <div class="podium-avatar">
-              <span class="podium-crown">👑</span>
               {{ participant.user.username|slice:":1"|upper }}
               <div class="podium-rank-badge">1</div>
             </div>
@@ -633,7 +633,7 @@
             <div class="podium-stats">
               <span class="podium-xp"><i class="fas fa-bolt"></i> {{ participant.total_xp }} XP</span>
             </div>
-            <div class="podium-block">🥇</div>
+            <div class="podium-block"><i class="fas fa-trophy"></i></div>
           </div>
           {% elif forloop.counter == 2 %}
           <div class="podium-item rank-2" style="order:1">
@@ -646,7 +646,7 @@
             <div class="podium-stats">
               <span class="podium-xp"><i class="fas fa-bolt"></i> {{ participant.total_xp }} XP</span>
             </div>
-            <div class="podium-block">🥈</div>
+            <div class="podium-block"><i class="fas fa-medal"></i></div>
           </div>
           {% elif forloop.counter == 3 %}
           <div class="podium-item rank-3" style="order:3">
@@ -659,7 +659,7 @@
             <div class="podium-stats">
               <span class="podium-xp"><i class="fas fa-bolt"></i> {{ participant.total_xp }} XP</span>
             </div>
-            <div class="podium-block">🥉</div>
+            <div class="podium-block"><i class="fas fa-medal"></i></div>
           </div>
           {% endif %}
         {% endif %}
@@ -721,9 +721,9 @@
             <td>
               <div class="rank-cell">
                 <span class="rank-num">{{ forloop.counter }}</span>
-                {% if forloop.counter == 1 %}<span class="rank-icon">🥇</span>
-                {% elif forloop.counter == 2 %}<span class="rank-icon">🥈</span>
-                {% elif forloop.counter == 3 %}<span class="rank-icon">🥉</span>
+                {% if forloop.counter == 1 %}<span class="rank-icon"><i class="fas fa-trophy" style="color:var(--gold-400)"></i></span>
+                {% elif forloop.counter == 2 %}<span class="rank-icon"><i class="fas fa-medal" style="color:#94a3b8"></i></span>
+                {% elif forloop.counter == 3 %}<span class="rank-icon"><i class="fas fa-medal" style="color:#d97706"></i></span>
                 {% endif %}
               </div>
             </td>
