@@ -35,6 +35,33 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument('--password', default=DEFAULT_PASSWORD,
                             help='The password for every demo account.')
+        parser.add_argument('--reset', action='store_true',
+                            help='Delete the demo rows from an earlier run first.')
+
+    @staticmethod
+    def _reset(User):
+        """Remove what an earlier run created, newest first."""
+        from competitions.models import Certificate, Competition, Participant
+        from courses.models import Course
+        from groups.models import GroupLiveSession, TeacherGroup
+        from payments.models import Invoice, Payment
+        from projects.models import GraduationProject, Project
+        from workshops.models import LiveSession
+
+        demo_users = User.objects.filter(username__startswith='demo_')
+        demo_payments = Payment.objects.filter(user__in=demo_users)
+        Invoice.objects.filter(payment__in=demo_payments).delete()  # PROTECT on Invoice.payment
+        demo_payments.delete()
+        Certificate.objects.filter(user__in=demo_users).delete()
+        Participant.objects.filter(user__in=demo_users).delete()
+        Competition.objects.filter(title__startswith='Demo ').delete()
+        GroupLiveSession.objects.filter(title__startswith='Demo ').delete()
+        TeacherGroup.objects.filter(name='Demo Group').delete()
+        LiveSession.objects.filter(title__startswith='Demo ').delete()
+        GraduationProject.objects.filter(title__startswith='Demo ').delete()
+        Project.objects.filter(title__startswith='Demo ').delete()
+        Course.objects.filter(slug='demo-round2-course').delete()
+        demo_users.delete()
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -50,7 +77,8 @@ class Command(BaseCommand):
             CurriculumCategory, GroupCapacityPlan, GroupLiveSession,
             GroupMembership, GroupSubscription, TeacherGroup,
         )
-        from payments.models import Coupon, Invoice, Payment, PaymentEvent
+        from payments.invoices import ensure_invoice
+        from payments.models import Coupon, Payment, PaymentEvent
         from projects.models import (
             GraduationProject, Project, Task, TaskSubmission,
             maybe_issue_contributor_certificate,
@@ -60,6 +88,9 @@ class Command(BaseCommand):
         User = get_user_model()
         password = options['password']
         now = timezone.now()
+
+        if options['reset']:
+            self._reset(User)
 
         def demo_user(username, role, full_name):
             account, created = ensure(
@@ -103,7 +134,9 @@ class Command(BaseCommand):
                 {'status': Payment.Status.PAID},
                 user=student2, amount=amount, purpose=Payment.Purpose.COURSE,
                 object_id=str(course.id), provider='paymob')
-            ensure(Invoice, {'total': amount}, payment=payment)
+            # Invoice.number is not set by the model: payments.invoices.ensure_invoice
+            # is the only place that numbers an invoice (INV-000123), so it is reused here.
+            ensure_invoice(payment)
             return payment
 
         first_payment = paid_payment(Decimal('500.00'))
