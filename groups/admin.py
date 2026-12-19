@@ -146,7 +146,7 @@ class PaymentProofAdmin(admin.ModelAdmin):
     # -----------------------------------------------------------------
     # قبول الدفع — بيتفذ فورًا من غير صفحة وسيطة.
     # -----------------------------------------------------------------
-    @admin.action(description='✅ قبول الدفع المحدد وتفعيل الاشتراك')
+    @admin.action(description='قبول الدفع المحدد وتفعيل الاشتراك')
     def accept_payment_action(self, request, queryset):
         accepted = 0
         skipped = 0
@@ -236,7 +236,7 @@ class PaymentProofAdmin(admin.ModelAdmin):
     # -----------------------------------------------------------------
     # رفض الدفع — بيمر على صفحة وسيطة بتطلب سبب الرفض إجباريًا.
     # -----------------------------------------------------------------
-    @admin.action(description='❌ رفض الدفع المحدد (يطلب سبب)')
+    @admin.action(description='رفض الدفع المحدد (يطلب سبب)')
     def reject_payment_action(self, request, queryset):
         # لو الفورم اتبعت (زرار "تأكيد الرفض" في الصفحة الوسيطة)
         if 'apply' in request.POST:
@@ -362,7 +362,7 @@ class GroupChatMessageAdmin(admin.ModelAdmin):
         if obj.message_type == 'image' and obj.attachment_image:
             return '📷 صورة'
         if obj.message_type == 'file' and obj.attachment_file:
-            return f'📎 {obj.attachment_file_name}'
+            return obj.attachment_file_name
         return '—'
     short_content.short_description = 'الرسالة'
 

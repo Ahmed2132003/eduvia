@@ -664,7 +664,7 @@ async function activateCode(courseId, inputId = 'enroll-code') {
       body: JSON.stringify({ code })
     });
     if (r.ok) {
-      toast(currentLang === 'ar' ? '🎉 تم تفعيل الكورس بنجاح!' : '🎉 Course activated successfully!', 'success');
+      toast(currentLang === 'ar' ? 'تم تفعيل الكورس بنجاح!' : 'Course activated successfully!', 'success');
       setTimeout(() => window.location.href = '/courses/', 1500);
       return;
     }

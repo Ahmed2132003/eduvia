@@ -1213,7 +1213,7 @@ async function attemptComplete(auto = false) {
       APP.alreadyComplete = true;
       if (btn) { btn.className = 'complete-btn complete-btn-done'; btn.innerHTML = '<i class="fas fa-check-circle"></i> Completed!'; btn.disabled = true; }
       document.getElementById('prog-hint')?.remove();
-      toast('{% trans "🎉 Lesson completed!" %}', 'success');
+      toast('{% trans "Lesson completed!" %}', 'success');
       spawnConfetti();
       updateSidebarCheck();
     }
@@ -1337,7 +1337,7 @@ async function submitTask() {
         // Auto mark lesson as complete
         await api(APP.urls.progress, { current_time: APP.videoDuration || 0 });
         updateSidebarCheck();
-        toast('{% trans "🎉 Task passed! Next lesson unlocked." %}', 'success');
+        toast('{% trans "Task passed! Next lesson unlocked." %}', 'success');
         spawnConfetti();
         // Highlight MCQ correct/wrong
         if (type === 'mcq' && data.correct_answers) highlightMCQResults(data.correct_answers);
@@ -1386,7 +1386,7 @@ function showTaskResult(score, passed, feedback, type) {
     }, 30);
   }
 
-  if (icon) icon.textContent = passed ? '🎉' : '❌';
+  if (icon) icon.textContent = passed ? '✓' : '✕';
   if (title) title.textContent = passed
     ? '{% trans "Congratulations! Passed!" %}'
     : '{% trans "Not Passed Yet" %}';

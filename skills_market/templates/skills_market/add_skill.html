@@ -585,7 +585,7 @@
                   <label class="level-card">
                     <input type="radio" name="level" value="beginner" required>
                     <div class="level-card-inner">
-                      <span class="level-card-icon">🌱</span>
+                      <span class="level-card-icon"><i class="fas fa-seedling"></i></span>
                       <div class="level-card-name" data-i18n="level_beginner">Beginner</div>
                       <div class="level-card-desc" data-i18n="level_beginner_desc">Just getting started</div>
                     </div>
@@ -603,7 +603,7 @@
                   <label class="level-card">
                     <input type="radio" name="level" value="advanced">
                     <div class="level-card-inner">
-                      <span class="level-card-icon">🔥</span>
+                      <span class="level-card-icon"><i class="fas fa-fire"></i></span>
                       <div class="level-card-name" data-i18n="level_advanced">Advanced</div>
                       <div class="level-card-desc" data-i18n="level_advanced_desc">Expert-level mastery</div>
                     </div>
@@ -656,7 +656,7 @@
           <div class="info-card-title"><i class="fas fa-layer-group"></i> <span data-i18n="level_guide">Level Guide</span></div>
           <div class="level-legend">
             <div class="legend-item">
-              <div class="legend-icon">🌱</div>
+              <div class="legend-icon"><i class="fas fa-seedling"></i></div>
               <div>
                 <div class="legend-title" data-i18n="level_beginner">Beginner</div>
                 <div class="legend-desc" data-i18n="beginner_guide">Learning basics, limited project experience</div>
@@ -670,7 +670,7 @@
               </div>
             </div>
             <div class="legend-item">
-              <div class="legend-icon">🔥</div>
+              <div class="legend-icon"><i class="fas fa-fire"></i></div>
               <div>
                 <div class="legend-title" data-i18n="level_advanced">Advanced</div>
                 <div class="legend-desc" data-i18n="advanced_guide">Deep expertise, can mentor others, complex projects</div>
@@ -827,7 +827,7 @@ function buildLevelPicker() {
   const sel = wrap.querySelector('select');
   if (!sel) return;
 
-  const icons = { beginner:'🌱', intermediate:'⚡', advanced:'🔥' };
+  const icons = { beginner:'<i class="fas fa-seedling"></i>', intermediate:'<i class="fas fa-bolt"></i>', advanced:'<i class="fas fa-fire"></i>' };
   const grid = document.createElement('div');
   grid.className = 'level-grid';
   grid.id = 'level-grid';
@@ -840,7 +840,7 @@ function buildLevelPicker() {
     card.innerHTML = `
       <input type="radio" name="${sel.name}" value="${opt.value}" ${opt.selected ? 'checked' : ''}>
       <div class="level-card-inner">
-        <span class="level-card-icon">${icons[key] || '📌'}</span>
+        <span class="level-card-icon">${icons[key] || '<i class="fas fa-thumbtack"></i>'}</span>
         <div class="level-card-name">${opt.text}</div>
       </div>
       <div class="level-check"><i class="fas fa-check"></i></div>`;

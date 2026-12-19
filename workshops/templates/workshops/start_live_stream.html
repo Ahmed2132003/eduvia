@@ -911,7 +911,7 @@ function initWebRTC() {
       overlayEl.style.display = 'flex';
       stripFill.style.animation = 'none'; stripFill.style.width = '100%';
       stream.getTracks().forEach(track => peerConnection.addTrack(track, stream));
-      toast(currentLang === 'ar' ? '🎥 البث مباشر!' : '🎥 Stream is Live!', 'success');
+      toast(currentLang === 'ar' ? 'البث مباشر!' : 'Stream is Live!', 'success');
     })
     .catch(err => {
       connectingEl.style.display = 'none';
