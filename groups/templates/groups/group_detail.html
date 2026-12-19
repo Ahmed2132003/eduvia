@@ -533,7 +533,7 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
 
         {% if all_group_sessions %}
         <div style="margin-bottom:14px;">
-            <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">جلسات مربوطة بالجروب ده حاليًا:</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">{% trans "Sessions currently linked to this group:" %}</div>
             {% for session in all_group_sessions %}
             <div class="manage-row">
                 <div class="m-title"><strong>{{ session.title }}</strong> — {{ session.start_time|date:"M d, H:i" }}</div>
@@ -541,7 +541,7 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
                     {% csrf_token %}
                     <input type="hidden" name="action" value="detach_session">
                     <input type="hidden" name="session_id" value="{{ session.id }}">
-                    <button type="submit" class="detach-btn">فك الربط</button>
+                    <button type="submit" class="detach-btn">{% trans "Unlink" %}</button>
                 </form>
             </div>
             {% endfor %}
@@ -550,7 +550,7 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
 
         {% if attachable_sessions %}
         <div>
-            <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">جلساتك اللي لسه مش مربوطة بأي جروب:</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">{% trans "Your sessions that aren't linked to any group yet:" %}</div>
             {% for session in attachable_sessions %}
             <div class="manage-row">
                 <div class="m-title"><strong>{{ session.title }}</strong> — {{ session.start_time|date:"M d, H:i" }}</div>
@@ -558,16 +558,17 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
                     {% csrf_token %}
                     <input type="hidden" name="action" value="attach_session">
                     <input type="hidden" name="session_id" value="{{ session.id }}">
-                    <button type="submit" class="attach-btn">ضيفها للجروب ده</button>
+                    <button type="submit" class="attach-btn">{% trans "Add it to this group" %}</button>
                 </form>
             </div>
             {% endfor %}
         </div>
         {% else %}
         <div class="empty-mini">
-            مفيش جلسات لسه من غير جروب. اعمل جلسة جديدة من
-            <a href="{% url 'workshops:create_live_session' %}" style="color:var(--violet-400);">صفحة إنشاء جلسة</a>
-            وهتلاقيها هنا جاهزة تربطها.
+            {% trans "There are no sessions without a group yet. Create a new session from the" %}
+            <a href="{% url 'workshops:create_live_session' %}" style="color:var(--violet-400);">{% trans "create session page" %}</a>
+            {% trans "and you'll find it here, ready to link." %}
+
         </div>
         {% endif %}
     </div>
@@ -579,7 +580,7 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
     <div class="section-block" id="chat-section">
         <div class="chat-section-header">
             <div class="section-title">
-                <i class="fas fa-comments" style="color:var(--violet-400)"></i> الشات الجماعي
+                <i class="fas fa-comments" style="color:var(--violet-400)"></i> {% trans "Group chat" %}
                 <span class="count">({{ chat_messages|length }})</span>
             </div>
             {% if is_owner %}
@@ -589,9 +590,9 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
                 {% csrf_token %}
                 <button type="submit" class="chat-mode-toggle-btn {% if group.chat_mode == 'broadcast_only' %}is-broadcast{% endif %}">
                     {% if group.chat_mode == 'broadcast_only' %}
-                        <i class="fas fa-lock"></i> وضع الإذاعة (اضغط للفتح)
+                        <i class="fas fa-lock"></i> {% trans "Broadcast mode (click to unlock)" %}
                     {% else %}
-                        <i class="fas fa-lock-open"></i> الشات مفتوح (اضغط للقفل)
+                        <i class="fas fa-lock-open"></i> {% trans "Chat is open (click to lock)" %}
                     {% endif %}
                 </button>
             </form>
@@ -602,9 +603,9 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
         <div class="chat-mode-banner">
             <i class="fas fa-bullhorn"></i>
             {% if is_owner %}
-                الشات في وضع الإذاعة — إنت بس اللي هتقدر تبعت رسائل، الطلاب هيقدروا يقروا بس.
+                {% trans "The chat is in broadcast mode — only you can send messages, students can only read." %}
             {% else %}
-                المدرس قافل الشات على وضع الإذاعة دلوقتي — بس هو اللي يقدر يبعت رسائل.
+                {% trans "The teacher has locked the chat in broadcast mode right now — only they can send messages." %}
             {% endif %}
         </div>
         {% endif %}
@@ -620,7 +621,7 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
                         {% if msg.sender_id != request.user.id %}
                         <div class="chat-sender">
                             {{ msg.sender.get_full_name|default:msg.sender.username }}
-                            {% if msg.sender_id == group.teacher_id %}<span class="chat-sender-badge">مدرس</span>{% endif %}
+                            {% if msg.sender_id == group.teacher_id %}<span class="chat-sender-badge">{% trans "Teacher" %}</span>{% endif %}
                         </div>
                         {% endif %}
                         {% if msg.content %}
@@ -628,14 +629,14 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
                         {% endif %}
                         {% if msg.message_type == 'image' and msg.attachment_image %}
                         <a href="{{ msg.attachment_image.url }}" target="_blank" rel="noopener">
-                            <img src="{{ msg.attachment_image.url }}" alt="صورة مرفقة" class="chat-attachment-image">
+                            <img src="{{ msg.attachment_image.url }}" alt="{% trans 'Attached image' as t_attached_image %}{{ t_attached_image|force_escape }}" class="chat-attachment-image">
                         </a>
                         {% elif msg.message_type == 'file' and msg.attachment_file %}
                         <a href="{{ msg.attachment_file.url }}" target="_blank" rel="noopener" class="chat-attachment-file">
                             <div class="chat-attachment-file-icon"><i class="fas fa-file-arrow-down"></i></div>
                             <div class="chat-attachment-file-info">
                                 <div class="chat-attachment-file-name">{{ msg.attachment_file_name }}</div>
-                                <div class="chat-attachment-file-download">اضغط للتحميل</div>
+                                <div class="chat-attachment-file-download">{% trans "Click to download" %}</div>
                             </div>
                         </a>
                         {% endif %}
@@ -644,7 +645,7 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
                 </div>
                 {% endfor %}
             {% else %}
-                <div class="empty-mini">مفيش رسائل لسه في شات الجروب ده. ابدأ المحادثة!</div>
+                <div class="empty-mini">{% trans "No messages yet in this group chat. Start the conversation!" %}</div>
             {% endif %}
         </div>
 
@@ -656,20 +657,21 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
                  مسموح تختار الاتنين مع بعض (نفس الفحص على السيرفر). -->
             <div class="chat-attach-row">
                 <label class="chat-attach-label" for="chat-attach-image">
-                    <i class="fas fa-image"></i> صورة
+                    <i class="fas fa-image"></i> {% trans "Image" %}
                     <input type="file" id="chat-attach-image" name="attachment_image" accept="image/*">
                 </label>
                 <label class="chat-attach-label" for="chat-attach-file">
-                    <i class="fas fa-paperclip"></i> ملف
+                    <i class="fas fa-paperclip"></i> {% trans "File" %}
                     <input type="file" id="chat-attach-file" name="attachment_file">
                 </label>
                 <span class="chat-attach-filename" id="chat-attach-filename"></span>
-                <span class="chat-attach-hint">صورة حتى 5MB، ملف حتى 15MB</span>
+                <span class="chat-attach-hint">{% trans "Image up to 5MB, file up to 15MB" %}</span>
             </div>
             <div class="chat-form-row">
-                <textarea name="content" class="chat-input" placeholder="اكتب رسالتك هنا (اختياري لو مرفق صورة/ملف)..." maxlength="2000"></textarea>
+                <textarea name="content" class="chat-input" placeholder="{% trans 'Write your message here (optional if you attach an image/file)...' as t_chat_placeholder %}{{ t_chat_placeholder|force_escape }}" maxlength="2000"></textarea>
                 <button type="submit" class="sess-btn sess-btn-primary chat-send-btn">
-                    <i class="fas fa-paper-plane"></i> إرسال
+                    <i class="fas fa-paper-plane"></i> {% trans "Send" %}
+
                 </button>
             </div>
         </form>
