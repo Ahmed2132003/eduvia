@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}طلب الانضمام كمدرّس{% endblock %}
+{% block title %}{% load i18n %}{% trans "Apply to join as an instructor" %}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -20,8 +20,8 @@
 {% block content %}
 <section class="ia-wrap" aria-labelledby="ia-title">
   <div class="ia-card">
-    <h1 id="ia-title">طلب الانضمام كمدرّس</h1>
-    <p class="ia-note">ستراجع الإدارة طلبك. لن يتغير نوع حسابك إلا بعد الموافقة عليه.</p>
+    <h1 id="ia-title">{% trans "Apply to join as an instructor" %}</h1>
+    <p class="ia-note">{% trans "The admins will review your request. Your account type will not change until it is approved." %}</p>
     {% for message in messages %}<p class="ia-err" role="alert">{{ message }}</p>{% endfor %}
     <form method="post" action="{% url 'accounts:instructor_apply' %}" novalidate>
       {% csrf_token %}
@@ -33,9 +33,9 @@
         {% if field.errors %}<ul class="ia-err" role="alert">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
       </div>
       {% endfor %}
-      <button type="submit" class="ia-btn">إرسال الطلب</button>
+      <button type="submit" class="ia-btn">{% trans "Submit request" %}</button>
     </form>
-    <p class="ia-note"><a href="{% url 'accounts:profile' %}">العودة إلى الحساب</a></p>
+    <p class="ia-note"><a href="{% url 'accounts:profile' %}">{% trans "Back to account" %}</a></p>
   </div>
 </section>
 {% endblock %}
