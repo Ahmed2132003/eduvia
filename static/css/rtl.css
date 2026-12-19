@@ -48,3 +48,11 @@
     text-align: start;
     unicode-bidi: embed;
 }
+
+/* Design tokens: Cairo leads in RTL (matches the existing body/h1-h3 rule),
+   and the primary-button gradient mirrors so its bright corner stays at the inline start */
+[dir="rtl"] {
+    --font-body: 'Cairo', 'DM Sans', system-ui, sans-serif;
+    --font-display: 'Cairo', 'Syne', system-ui, sans-serif;
+    --btn-angle: 225deg;
+}

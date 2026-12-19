@@ -23,6 +23,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Eduvia">
+    <script src="{% static 'js/theme.js' %}"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
@@ -81,6 +82,12 @@
                     {% endif %}
                 {% endfor %}
             </form>
+
+            <button class="btn btn--ghost theme-toggle" type="button" data-theme-toggle aria-pressed="true">
+                <i class="fa-solid fa-moon theme-toggle__icon theme-toggle__icon--dark" aria-hidden="true"></i>
+                <i class="fa-solid fa-sun theme-toggle__icon theme-toggle__icon--light" aria-hidden="true"></i>
+                <span class="theme-toggle__label">{% if LANGUAGE_CODE == 'en' %}Dark mode{% else %}الوضع الداكن{% endif %}</span>
+            </button>
         </div>
     </header>
 

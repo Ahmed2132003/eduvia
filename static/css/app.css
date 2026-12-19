@@ -1,3 +1,8 @@
+/* ==========================================================================
+   Design tokens
+   ========================================================================== */
+
+/* Theme-independent tokens */
 :root {
     --violet-500: #8b5cf6;
     --violet-600: #7c3aed;
@@ -9,18 +14,84 @@
     --sky-500: #0ea5e9;
     --sky-600: #0284c7;
 
-    --bg: #f8fafc;
-    --surface: #ffffff;
-    --text: #1e293b;
-    --text-muted: #64748b;
-    --border: #e2e8f0;
+    /* Darker steps so white button text reaches AA on filled buttons */
+    --emerald-700: #047857;
+    --emerald-800: #065f46;
+    --rose-700: #be123c;
+    --sky-700: #0369a1;
+    --sky-800: #075985;
 
-    --font-body: 'Cairo', 'DM Sans', system-ui, sans-serif;
+    --font-body: 'DM Sans', 'Cairo', system-ui, sans-serif;
     --font-display: 'Syne', 'Cairo', system-ui, sans-serif;
 
-    --radius: 0.625rem;
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 24px;
+    --radius: var(--radius-md);
+
     --header-height: 4rem;
+
+    /* Gradient direction for .btn--primary; rtl.css mirrors it */
+    --btn-angle: 135deg;
+
+    --academy-accent: #8b5cf6;
+    --academy-action: #6d28d9;
+    --academy-action-hover: #5b21b6;
 }
+
+/* Dark: the default. No data-theme attribute means dark. */
+:root,
+[data-theme="dark"] {
+    color-scheme: dark;
+
+    --academy-bg: #080b14;
+    --academy-panel: #0d1120;
+    --academy-card: #131929;
+    --academy-line: #27314a;
+    --academy-text: #f1f5ff;
+    --academy-secondary: #a5b2cd;
+    --academy-hero: radial-gradient(ellipse at top, #201a3d, var(--academy-panel) 70%);
+
+    --bg: var(--academy-bg);
+    --surface: var(--academy-card);
+    --text: var(--academy-text);
+    --text-muted: var(--academy-secondary);
+    --border: var(--academy-line);
+
+    --border-strong: #55627f;   /* borders of controls (secondary buttons) */
+    --link: #a78bfa;
+    --link-hover: #c4b5fd;
+    --focus-ring: #a78bfa;
+}
+
+/* Light: opt-in. Must stay AFTER the dark block (same specificity). */
+[data-theme="light"] {
+    color-scheme: light;
+
+    --academy-bg: #f4f6fc;
+    --academy-panel: #eef2fc;
+    --academy-card: #fff;
+    --academy-line: #d5def1;
+    --academy-text: #0f172a;
+    --academy-secondary: #475569;
+    --academy-hero: radial-gradient(ellipse at top, #e9e1ff, var(--academy-panel) 70%);
+
+    --bg: var(--academy-bg);
+    --surface: var(--academy-card);
+    --text: var(--academy-text);
+    --text-muted: var(--academy-secondary);
+    --border: var(--academy-line);
+
+    --border-strong: #7c8aa8;
+    --link: #6d28d9;
+    --link-hover: #5b21b6;
+    --focus-ring: #6d28d9;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
 
 *,
 *::before,
@@ -30,7 +101,6 @@
 
 html {
     -webkit-text-size-adjust: 100%;
-
 }
 
 body {
@@ -45,13 +115,19 @@ body {
     text-align: start;
 }
 
+h1,
+h2,
+h3 {
+    font-family: var(--font-display);
+}
+
 a {
-    color: var(--violet-600);
+    color: var(--link);
     text-decoration: none;
 }
 
 a:hover {
-    color: var(--violet-700);
+    color: var(--link-hover);
 }
 
 .container {
@@ -83,7 +159,7 @@ a:hover {
     font-family: var(--font-display);
     font-size: 1.5rem;
     font-weight: 800;
-    color: var(--violet-600);
+    color: var(--link);
 }
 
 .site-nav {
@@ -104,8 +180,15 @@ a:hover {
 }
 
 .site-nav a:hover {
-    color: var(--violet-600);
-    border-block-end-color: var(--violet-600);
+    color: var(--link);
+    border-block-end-color: var(--link);
+}
+
+.site-logo:focus-visible,
+.site-nav a:focus-visible,
+.btn:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
 }
 
 .lang-switch {
@@ -135,29 +218,6 @@ a:hover {
 
 .site-footer p {
     margin: 0;
-}
-
-/* Shared content palette. Site chrome keeps its own contrast tokens. */
-:root {
-    --academy-bg: #080b14;
-    --academy-panel: #0d1120;
-    --academy-card: #131929;
-    --academy-line: #27314a;
-    --academy-text: #f1f5ff;
-    --academy-secondary: #a5b2cd;
-    --academy-accent: #8b5cf6;
-    --academy-action: #6d28d9;
-    --academy-action-hover: #5b21b6;
-    --academy-hero: radial-gradient(ellipse at top, #201a3d, var(--academy-panel) 70%);
-}
-[data-theme="light"] {
-    --academy-bg: #f4f6fc;
-    --academy-panel: #eef2fc;
-    --academy-card: #fff;
-    --academy-line: #d5def1;
-    --academy-text: #0f172a;
-    --academy-secondary: #475569;
-    --academy-hero: radial-gradient(ellipse at top, #e9e1ff, var(--academy-panel) 70%);
 }
 
 /* Shared footer must not depend on styles from a child template. */
@@ -210,58 +270,120 @@ a:hover {
     font-weight: 600;
     line-height: 1.4;
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+/* Primary: violet gradient. The dark stop is reached at 80% so the text
+   (which starts ~15% in) stays near or above 4.5:1 against white. */
 .btn--primary {
-    background: var(--violet-600);
+    background-color: var(--violet-700);
+    background-image: linear-gradient(var(--btn-angle, 135deg), var(--violet-500) 0%, var(--violet-700) 80%);
+    background-origin: border-box; /* no seam under the transparent border */
     color: #fff;
 }
 
 .btn--primary:hover {
-    background: var(--violet-700);
+    background-image: linear-gradient(var(--btn-angle, 135deg), var(--violet-500) 0%, var(--violet-600) 60%, var(--violet-700) 100%);
+    box-shadow: 0 6px 18px -6px rgba(139, 92, 246, 0.65);
 
     color: #fff;
 }
 
 .btn--success {
-    background: var(--emerald-500);
+    background: var(--emerald-700);
     color: #fff;
 }
 
 .btn--success:hover {
-    background: var(--emerald-600);
+    background: var(--emerald-800);
     color: #fff;
 }
 
 .btn--danger {
-    background: var(--rose-500);
-    color: #fff;
-}
-
-.btn--danger:hover {
     background: var(--rose-600);
     color: #fff;
 }
 
+.btn--danger:hover {
+    background: var(--rose-700);
+    color: #fff;
+}
+
 .btn--info {
-    background: var(--sky-500);
+    background: var(--sky-700);
     color: #fff;
 }
 
 .btn--info:hover {
-    background: var(--sky-600);
+    background: var(--sky-800);
     color: #fff;
 }
 
 
+/* Secondary: bordered, transparent */
 .btn--ghost {
     background: transparent;
-    border-color: var(--border);
+    border-color: var(--border-strong);
     color: var(--text);
 }
 
 .btn--ghost:hover {
+    background: rgba(139, 92, 246, 0.1);
     border-color: var(--violet-500);
-    color: var(--violet-600);
+    color: var(--link);
+}
+
+/* ==========================================================================
+   Theme toggle (lives in .site-header__inner, markup in base.html)
+   ========================================================================== */
+
+/* Hidden until theme.js has run (it sets data-theme on <html>), so
+   visitors without JavaScript never see a dead button. */
+.theme-toggle {
+    display: none;
+    position: relative;
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    padding-inline: 0.75rem;
+}
+
+:root[data-theme] .theme-toggle {
+    display: inline-flex;
+}
+
+/* Moon = dark is on. Sun = light is on. */
+.theme-toggle .theme-toggle__icon--light {
+    display: none;
+}
+
+:root[data-theme="light"] .theme-toggle .theme-toggle__icon--dark {
+    display: none;
+}
+
+:root[data-theme="light"] .theme-toggle .theme-toggle__icon--light {
+    display: inline-block;
+}
+
+/* Label is visually hidden on narrow screens (icon only), still the accessible name */
+.theme-toggle__label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (min-width: 48em) {
+    .theme-toggle__label {
+        position: static;
+        inline-size: auto;
+        block-size: auto;
+        margin: 0;
+        overflow: visible;
+        clip-path: none;
+    }
 }
