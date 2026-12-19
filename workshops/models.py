@@ -22,7 +22,14 @@ class LiveSession(models.Model):
     start_time = models.DateTimeField()
     end_time = models.DateTimeField()
     is_active = models.BooleanField(default=False)
-    # Part 13 — نظام جروبات المناهج: لو الجلسة دي تابعة لجروب مدرس معين
+    # أقصى عدد مقاعد للجلسة (فاضي = بلا حد)
+    capacity = models.PositiveIntegerField(null=True, blank=True, help_text='Max seats; empty means unlimited')
+    # سعر الجلسة (صفر = مجانية)
+    price = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    # عملة السعر
+    currency = models.CharField(max_length=8, default='EGP')
+    # الجلسة اتلغت من المدرّس
+    is_canceled = models.BooleanField(default=False)    # Part 13 — نظام جروبات المناهج: لو الجلسة دي تابعة لجروب مدرس معين
     # (groups.TeacherGroup)، بتبقى خاصة بأعضاء الجروب ده بس (مش عامة في
     # القايمة العادية). null=True/blank=True عشان الجلسات العادية (مش
     # تابعة لأي جروب) تفضل شغالة بالظبط زي ما هي من غير أي تأثير.
@@ -42,6 +49,67 @@ class LiveSession(models.Model):
 
     def __str__(self):
         return f"{self.title} - {self.start_time}"
+
+    @property
+    def duration_minutes(self):
+        if not self.start_time or not self.end_time:
+            return 0
+        return int((self.end_time - self.start_time).total_seconds() // 60)
+
+    @property
+    def is_free(self):
+        return self.price is None or self.price <= 0
+
+    @property
+    def seats_taken(self):
+        return self.seats.filter(status__in=LiveSeat.ACTIVE_STATUSES).count()
+
+    @property
+    def seats_left(self):
+        if self.capacity is None:
+            return None
+        return max(self.capacity - self.seats_taken, 0)
+
+    @property
+    def is_full(self):
+        left = self.seats_left
+        return left is not None and left <= 0
+
+    @property
+    def state(self):
+        from django.utils import timezone
+        if self.is_canceled:
+            return 'canceled'
+        if self.is_active:
+            return 'live'
+
+        if self.end_time and timezone.now() > self.end_time:
+            return 'ended'
+        return 'scheduled'
+
+
+# المقعد اللي الطالب بيحجزه في جلسة ورشة عامة؛ مقاعد جلسة الجروب هي عضويات الجروب نفسها، فالجدول ده للجلسات العامة بس
+class LiveSeat(models.Model):
+    STATUS_CHOICES = [
+        ('booked', 'booked'),
+        ('pending_payment', 'pending_payment'),
+        ('canceled', 'canceled'),
+    ]
+    ACTIVE_STATUSES = ('booked', 'pending_payment')
+
+    session = models.ForeignKey(LiveSession, on_delete=models.CASCADE, related_name='seats')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='live_seats')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='booked')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('session', 'user')
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f'{self.user} - {self.session} ({self.status})'
+
 
 class LiveRecording(models.Model):
     live_session = models.ForeignKey(LiveSession, on_delete=models.CASCADE, related_name='recordings')

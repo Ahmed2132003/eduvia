@@ -53,8 +53,14 @@ from groups.access import is_group_content_accessible, GROUP_FROZEN_MESSAGE
 from groups.constants import LIVE_SESSION_ATTENDANCE_XP
 from groups.models import GroupMembership
 
-from .models import LiveRecording, LiveSession
+from decimal import Decimal, InvalidOperation
 
+from django.db import transaction
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+
+from .models import LiveRecording, LiveSeat, LiveSession
+from .session_kit import summarize
 
 # ---------------------------------------------------------------------------
 # Helper
@@ -165,6 +171,119 @@ def _grant_group_attendance_xp(user, session):
 # ---------------------------------------------------------------------------
 
 @login_required
+def _seat_redirect(request):
+    """Redirect to the safe POST 'next' value, else to the session list."""
+    nxt = request.POST.get('next')
+    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
+        return redirect(nxt)
+    return redirect(reverse('workshops:live_session_list'))
+
+
+def _parse_commercial_inputs(request):
+    """Return (capacity, price, error_message) from POST."""
+    raw_capacity = (request.POST.get('capacity') or '').strip()
+    raw_price = (request.POST.get('price') or '').strip()
+    capacity = None
+    if raw_capacity:
+        try:
+            capacity = int(raw_capacity)
+        except ValueError:
+            return None, None, 'السعة لازم تكون رقم صحيح أكبر من صفر.'
+        if capacity < 1:
+            return None, None, 'السعة لازم تكون رقم صحيح أكبر من صفر.'
+    price = Decimal('0')
+    if raw_price:
+        try:
+            price = Decimal(raw_price)
+        except InvalidOperation:
+            return None, None, 'السعر لازم يكون رقم.'
+        if not price.is_finite() or price < 0:
+            return None, None, 'السعر لازم يكون رقم.'
+    return capacity, price, None
+
+
+def _page_sessions(*querysets):
+    seen = {}
+    for qs in querysets:
+        for s in (qs or []):
+            seen.setdefault(s.id, s)
+    return list(seen.values())
+
+
+def _my_seats(user, *querysets):
+    ids = [s.id for s in _page_sessions(*querysets)]
+    if not user.is_authenticated or not ids:
+        return {}
+    return dict(
+        LiveSeat.objects.filter(
+            user=user, session_id__in=ids, status__in=LiveSeat.ACTIVE_STATUSES
+        ).values_list('session_id', 'status')
+    )
+
+
+def _summaries(*querysets):
+    return {s.id: summarize(s) for s in _page_sessions(*querysets)}
+
+
+@login_required
+def book_seat(request, session_id):
+    if request.method != 'POST':
+        return redirect('workshops:live_session_list')
+    session = get_object_or_404(LiveSession, id=session_id)
+    if session.instructor_id == request.user.id:
+        messages.error(request, 'مش ممكن تحجز مقعد في جلسة إنت المدرّس بتاعها.')
+        return _seat_redirect(request)
+    if session.group_id:
+        if not _can_access_group_session(request.user, session):
+            return _group_access_denied(request)
+    elif not can_access_workshops(request.user):
+        return _access_denied(request)
+    if session.state in ('ended', 'canceled'):
+        messages.error(request, 'الجلسة دي مش متاحة للحجز.')
+        return _seat_redirect(request)
+
+    with transaction.atomic():
+        locked = LiveSession.objects.select_for_update().get(pk=session.pk)
+        seat = LiveSeat.objects.filter(session=locked, user=request.user).first()
+        if seat and seat.status in LiveSeat.ACTIVE_STATUSES:
+            messages.info(request, 'إنت حاجز مقعد في الجلسة دي خلاص.')
+        elif locked.is_full:
+            messages.error(request, 'الجلسة كاملة، مفيش مقاعد فاضية.')
+        else:
+            new_status = 'booked' if locked.is_free else 'pending_payment'
+            if seat:
+                seat.status = new_status
+                seat.save(update_fields=['status', 'updated_at'])
+            else:
+                LiveSeat.objects.create(session=locked, user=request.user, status=new_status)
+            if locked.is_free:
+                messages.success(request, 'تم حجز مقعدك في الجلسة.')
+
+            else:
+                from payments import xpay
+                if not xpay.is_configured():
+                    messages.success(request, 'حجزنا لك مقعد. الدفع أونلاين لسه مش متفعل، فكلّم المدرّس لتأكيد الدفع.')
+                else:
+                    messages.success(request, 'حجزنا لك مقعد. المقعد بيتأكد بعد ما الدفع يتم.')
+    return _seat_redirect(request)
+
+
+@login_required
+def cancel_seat(request, session_id):
+    if request.method != 'POST':
+        return redirect('workshops:live_session_list')
+    seat = LiveSeat.objects.filter(
+        session_id=session_id, user=request.user, status__in=LiveSeat.ACTIVE_STATUSES
+    ).first()
+    if seat is None:
+        messages.info(request, 'مفيش مقعد محجوز بإسمك في الجلسة دي.')
+    else:
+        seat.status = 'canceled'
+        seat.save(update_fields=['status', 'updated_at'])
+        messages.success(request, 'تم إلغاء حجز المقعد.')
+    return _seat_redirect(request)
+
+
 def live_session_list(request):
     """
     قائمة الجلسات الحية - يتطلب كورسًا نشطًا.
@@ -202,6 +321,8 @@ def live_session_list(request):
         'user_sessions': user_sessions,
         'current_time': current_time,
         'is_instructor': _is_instructor(request.user),
+        'my_seats': _my_seats(request.user, active_sessions, upcoming_sessions, user_sessions),
+        'summaries': _summaries(active_sessions, upcoming_sessions, user_sessions),
     })
 
 
@@ -365,7 +486,13 @@ def create_live_session(request):
             messages.error(request, 'يرجى ملء جميع الحقول المطلوبة.')
             return render(request, 'workshops/create_live_session.html')
 
+        capacity, price, commercial_error = _parse_commercial_inputs(request)
+        if commercial_error:
+            messages.error(request, commercial_error)
+            return redirect('workshops:create_live_session')
         session = LiveSession.objects.create(
+            capacity=capacity,
+            price=price,
             title=title,
             description=description,
             meet_link=meet_link,

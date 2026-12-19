@@ -705,6 +705,37 @@ def _get_owned_group_or_403(request, group_id):
     return group
 
 
+def _parse_live_commercial(request):
+    """Return (duration_minutes, capacity, price, error_message) from POST."""
+    from decimal import Decimal, InvalidOperation
+    raw_duration = (request.POST.get('duration_minutes') or '').strip() or '60'
+    try:
+        duration = int(raw_duration)
+    except ValueError:
+        return None, None, None, 'مدة اللايف لازم تكون بين 15 و480 دقيقة.'
+    if not 15 <= duration <= 480:
+        return None, None, None, 'مدة اللايف لازم تكون بين 15 و480 دقيقة.'
+    capacity = None
+    raw_capacity = (request.POST.get('capacity') or '').strip()
+    if raw_capacity:
+        try:
+            capacity = int(raw_capacity)
+        except ValueError:
+            capacity = 0
+        if capacity < 1:
+            return None, None, None, 'السعة لازم تكون رقم صحيح أكبر من صفر.'
+    price = Decimal('0')
+    raw_price = (request.POST.get('price') or '').strip()
+    if raw_price:
+        try:
+            price = Decimal(raw_price)
+        except InvalidOperation:
+            return None, None, None, 'السعر لازم يكون رقم.'
+        if not price.is_finite() or price < 0:
+            return None, None, None, 'السعر لازم يكون رقم.'
+    return duration, capacity, price, None
+
+
 @instructor_required
 def create_live_session(request, group_id):
     """
@@ -724,6 +755,11 @@ def create_live_session(request, group_id):
         من صفحة الجلسات المجدولة؛ ⚠️ ملحوظة مفتوحة تحت في PROGRESS).
     """
     group = _get_owned_group_or_403(request, group_id)
+
+    duration_minutes, capacity, price, commercial_error = _parse_live_commercial(request)
+    if commercial_error:
+        messages.error(request, commercial_error)
+        return redirect('groups:create_live_session', group_id=group.id)
 
     if request.method == 'POST':
         title = (request.POST.get('title') or '').strip()
@@ -752,6 +788,9 @@ def create_live_session(request, group_id):
                 parsed_scheduled_at = timezone.make_aware(parsed_scheduled_at)
 
             GroupLiveSession.objects.create(
+                duration_minutes=duration_minutes,
+                capacity=capacity,
+                price=price,
                 group=group,
                 host=request.user,
                 title=title,
@@ -777,6 +816,9 @@ def create_live_session(request, group_id):
 
         # start_choice == 'now'
         session = GroupLiveSession.objects.create(
+            duration_minutes=duration_minutes,
+            capacity=capacity,
+            price=price,
             group=group,
             host=request.user,
             title=title,

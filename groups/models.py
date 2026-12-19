@@ -365,6 +365,41 @@ class GroupLiveSession(models.Model):
     mode = models.CharField(max_length=20, choices=MODE_CHOICES, default='camera')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='scheduled')
     scheduled_at = models.DateTimeField(null=True, blank=True)
+    # مدة اللايف بالدقايق
+    duration_minutes = models.PositiveIntegerField(default=60)
+    # أقصى عدد مقاعد (فاضي = ياخد حد الجروب)
+    capacity = models.PositiveIntegerField(null=True, blank=True)
+    # سعر الجلسة (صفر = مجانية)
+    price = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    # عملة السعر
+    currency = models.CharField(max_length=8, default='EGP')
+
+    @property
+    def ends_at(self):
+        from datetime import timedelta
+        if not self.scheduled_at:
+            return None
+        return self.scheduled_at + timedelta(minutes=self.duration_minutes)
+
+    @property
+    def is_free(self):
+        return self.price is None or self.price <= 0
+
+    @property
+    def seats_taken(self):
+        return self.group.memberships.count() if self.group_id else 0
+
+    @property
+    def seats_left(self):
+        if self.capacity is None:
+            return None
+        return max(self.capacity - self.seats_taken, 0)
+
+    @property
+
+    def is_full(self):
+        left = self.seats_left
+        return left is not None and left <= 0
     started_at = models.DateTimeField(null=True, blank=True)
     ended_at = models.DateTimeField(null=True, blank=True)
     # اسم الروم عند مزود الـ WebRTC (LiveKit). blank=True لإنه بيتولد وقت
