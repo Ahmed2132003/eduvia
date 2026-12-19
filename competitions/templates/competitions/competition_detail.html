@@ -609,11 +609,11 @@
       <div class="hero-meta-row">
         <div class="hero-meta-item">
           <i class="fas fa-calendar-plus"></i>
-          <span data-i18n="starts">Starts:</span>&nbsp;{{ competition.start_time|localtime }}
+          <span data-i18n="starts">Starts:</span>&nbsp;{{ competition.start_time|ar_date }} <bdi dir="ltr">{{ competition.start_time|ar_time }}</bdi>
         </div>
         <div class="hero-meta-item">
           <i class="fas fa-calendar-check"></i>
-          <span data-i18n="ends">Ends:</span>&nbsp;{{ competition.end_time|localtime }}
+          <span data-i18n="ends">Ends:</span>&nbsp;{{ competition.end_time|ar_date }} <bdi dir="ltr">{{ competition.end_time|ar_time }}</bdi>
         </div>
         <div class="hero-meta-item">
           {% if competition.is_ongoing %}
@@ -826,11 +826,11 @@
       <div class="info-widget-body">
         <div class="info-row">
           <span class="info-row-label"><i class="fas fa-calendar-plus"></i> <span data-i18n="start_label">Start</span></span>
-          <span class="info-row-val">{{ competition.start_time|localtime }}</span>
+          <span class="info-row-val">{{ competition.start_time|ar_date }} <bdi dir="ltr">{{ competition.start_time|ar_time }}</bdi></span>
         </div>
         <div class="info-row">
           <span class="info-row-label"><i class="fas fa-calendar-check"></i> <span data-i18n="end_label">End</span></span>
-          <span class="info-row-val">{{ competition.end_time|localtime }}</span>
+          <span class="info-row-val">{{ competition.end_time|ar_date }} <bdi dir="ltr">{{ competition.end_time|ar_time }}</bdi></span>
         </div>
         <div class="info-row">
           <span class="info-row-label"><i class="fas fa-signal"></i> <span data-i18n="status_label">Status</span></span>
