@@ -445,6 +445,10 @@ html[lang="ar"] body:has(.grp),
                 <a href="{% url 'groups:upgrade_group' group.id %}" class="action-btn action-btn-outline">
                     <i class="fas fa-arrow-up-right-dots"></i> {% trans "Upgrade capacity" %}
                 </a>
+                {% elif subscription.status == 'expired' or subscription.status == 'rejected' %}
+                <a href="{% url 'groups:renew_group' group.id %}" class="action-btn action-btn-outline">
+                    <i class="fas fa-rotate-right"></i> {% trans "Renew subscription" %}
+                </a>
                 {% endif %}
             </div>
 

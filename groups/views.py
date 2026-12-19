@@ -371,7 +371,7 @@ def _remaining_days(subscription):
     return Decimal(seconds_remaining) / Decimal(86400)
 
 
-def _calculate_upgrade_price(current_plan, new_plan, upgrade_mode, active_subscription):
+def _calculate_upgrade_price(current_price, new_plan, upgrade_mode, active_subscription):
     """
     يحسب فرق السعر حسب upgrade_mode المختار:
 
@@ -384,6 +384,10 @@ def _calculate_upgrade_price(current_plan, new_plan, upgrade_mode, active_subscr
       هنا وفي PROGRESS.md.
     - reset_cycle: سعر الباقة الجديدة بالكامل (دورة شهرية جديدة من الصفر).
 
+    current_price هو السعر الفعلي للجروب (monthly_price_effective) — سعره
+    الخاص لو متسجّل، وإلا سعر الباقة الحالية. يعني الفرق بيتحسب من اللي
+    الجروب بيدفعه فعلاً، مش من سعر الباقة في القايمة.
+
     الناتج مقرّب دايمًا لأقرب رقمين عشريين، ومتضمنش يكون أقل من صفر.
     """
     if upgrade_mode == 'reset_cycle':
@@ -391,7 +395,7 @@ def _calculate_upgrade_price(current_plan, new_plan, upgrade_mode, active_subscr
     else:  # keep_end_date
         remaining_days = _remaining_days(active_subscription)
         price_difference = (
-            (new_plan.monthly_price - current_plan.monthly_price)
+            (new_plan.monthly_price - current_price)
             * (remaining_days / Decimal('30'))
         )
 
@@ -461,7 +465,7 @@ def upgrade_group(request, group_id):
         )
 
         price_difference = _calculate_upgrade_price(
-            current_plan, new_plan, upgrade_mode, active_subscription,
+            group.monthly_price_effective, new_plan, upgrade_mode, active_subscription,
         )
 
         new_subscription = GroupSubscription.objects.create(
@@ -1567,3 +1571,87 @@ def group_detail(request, group_id):
         )
 
     return render(request, 'groups/group_detail.html', context)
+
+
+# ---------------------------------------------------------------------------
+# Part R18 — تجديد الاشتراك بعد ما ينتهي
+# ---------------------------------------------------------------------------
+
+@instructor_required
+def renew_group_subscription(request, group_id):
+    """
+    GET: صفحة تأكيد التجديد (الباقة، السعر الفعلي للجروب، آخر اشتراك).
+    POST: ينشئ GroupSubscription جديدة بحالة pending_payment بنفس الباقة
+          الحالية وبسعر الجروب الفعلي، ويودّي المدرس لصفحة رفع إثبات الدفع
+          (Part 8) — نفس مسار create_group.
+
+    القيود:
+    - مفيش تجديد وفيه اشتراك نشط بالفعل.
+    - لو فيه اشتراك مستني الدفع (pending_payment) بنروحله بدل ما نعمل
+      واحد تاني — منع التكرار.
+    - التجديد متاح بس لو آخر اشتراك expired أو rejected.
+    """
+    group = get_object_or_404(
+        TeacherGroup.objects.select_related('current_plan', 'category'),
+        id=group_id,
+    )
+
+    # ownership صارم: الجروب لازم يكون بتاع المدرس الحالي.
+    if group.teacher_id != request.user.id:
+        raise PermissionDenied('مش مسموحلك تجدد الجروب ده.')
+
+    if group.subscriptions.filter(status='active').exists():
+        messages.error(
+            request,
+            'الجروب ده عنده اشتراك نشط بالفعل، مفيش حاجة تتجدد.',
+        )
+        return redirect('groups:teacher_dashboard')
+
+    # منع التكرار: فيه طلب دفع مستني أصلاً، يكمّله بدل ما نعمل واحد جديد.
+    pending = (
+        group.subscriptions.filter(status='pending_payment')
+        .order_by('-created_at')
+        .first()
+    )
+    if pending is not None:
+        messages.info(
+            request,
+            'فيه اشتراك مستني الدفع بالفعل، كمّل رفع إثبات الدفع بتاعه.',
+        )
+        return redirect('groups:submit_payment_proof', subscription_id=pending.id)
+
+    latest = group.subscriptions.order_by('-created_at').first()
+    if latest is None or latest.status not in ('expired', 'rejected'):
+        messages.error(
+            request,
+            'مفيش اشتراك منتهي في الجروب ده عشان يتجدد.',
+        )
+        return redirect('groups:teacher_dashboard')
+
+    plan = group.current_plan
+    if not plan:
+        messages.error(request, 'الجروب ده معندوش باقة، مش ممكن يتجدد.')
+        return redirect('groups:teacher_dashboard')
+
+    amount = group.monthly_price_effective
+
+    if request.method == 'POST':
+        subscription = GroupSubscription.objects.create(
+            group=group,
+            plan=plan,
+            status='pending_payment',
+            amount_paid=amount,
+        )
+        messages.success(
+            request,
+            'تم إنشاء طلب التجديد. الخطوة الجاية هي رفع إثبات دفع عشان '
+            'يتفعّل.',
+        )
+        return redirect('groups:submit_payment_proof', subscription_id=subscription.id)
+
+    return render(request, 'groups/renew_group.html', {
+        'group': group,
+        'plan': plan,
+        'amount': amount,
+        'latest': latest,
+    })

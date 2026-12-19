@@ -225,5 +225,8 @@ urlpatterns = [
         views.group_members,
         name='group_members',
     ),
+    # Part R18: تجديد الاشتراك بعد الانتهاء. مسار مركّب من أكتر من segment
+    # فمش هيتعارض مع الـ pattern العام تحت، لكن لازم يفضل فوقه للوضوح.
+    path('<int:group_id>/renew/', views.renew_group_subscription, name='renew_group'),
     path('<int:group_id>/', views.group_detail, name='group_detail'),
 ]

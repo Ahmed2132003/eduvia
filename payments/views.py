@@ -335,16 +335,20 @@ def _group_subscription_amount(subscription):
     group = subscription.group
     # The group's own monthly price wins; the plan price is only the fallback.
     price = group.monthly_price if group.monthly_price is not None else subscription.plan.monthly_price
-    current = getattr(subscription.group, 'current_plan', None)
+    current = getattr(group, 'current_plan', None)
     if (
         current is not None
         and current.pk != subscription.plan_id
-        and current.monthly_price < price
-        and subscription.group.subscriptions.filter(
+        and group.subscriptions.filter(
             status='active', end_date__gt=timezone.now()
         ).exists()
     ):
-        return price - current.monthly_price
+        # Part R18: فرق الترقية = سعر الباقة الجديدة (في القايمة) ناقص اللي
+        # الجروب بيدفعه فعلاً دلوقتي (سعره الخاص لو متسجّل، وإلا سعر باقته).
+        target_price = subscription.plan.monthly_price
+        current_price = group.monthly_price_effective
+        if current_price < target_price:
+            return target_price - current_price
     return price
 
 

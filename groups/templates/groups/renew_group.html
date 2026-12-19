@@ -1,0 +1,65 @@
+{# groups/templates/groups/renew_group.html #}
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Renew subscription" %}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .renew-wrap { max-width: 560px; margin: 0 auto; padding: 32px 16px; color: var(--text); }
+  .renew-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 24px; }
+  .renew-card h1 { margin: 0 0 4px; font-size: 1.5rem; color: var(--text); }
+  .renew-sub { margin: 0 0 20px; color: var(--text-muted); }
+  .renew-rows { margin: 0 0 20px; }
+  .renew-row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .renew-row dt { color: var(--text-muted); }
+  .renew-row dd { margin: 0; color: var(--text); text-align: end; }
+
+  .renew-row.renew-total dd { color: var(--violet-500); font-weight: 700; }
+  .renew-actions { display: flex; align-items: center; gap: 16px; }
+  .renew-btn { padding: 10px 20px; background: var(--violet-500); color: #fff; border: 0; border-radius: var(--radius-md); cursor: pointer; }
+  .renew-btn:hover { background: var(--violet-700); }
+  .renew-cancel { color: var(--text-muted); text-decoration: none; }
+  .renew-cancel:hover { color: var(--text); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="renew-wrap">
+  <div class="renew-card">
+    <h1>{% trans "Renew subscription" %}</h1>
+    <p class="renew-sub">{% trans "Your previous subscription has ended. Renew it to reopen the group." %}</p>
+
+    <dl class="renew-rows">
+
+      <div class="renew-row">
+        <dt>{% trans "Group" %}</dt>
+        <dd>{{ group.name|default:group.category }}</dd>
+      </div>
+      <div class="renew-row">
+        <dt>{% trans "Category" %}</dt>
+        <dd>{{ group.category }}</dd>
+      </div>
+      <div class="renew-row">
+        <dt>{% trans "Plan" %}</dt>
+        <dd>{{ plan.max_students }} {% trans "students" %} · {{ plan.monthly_price }}</dd>
+      </div>
+      <div class="renew-row">
+        <dt>{% trans "Last subscription" %}</dt>
+        <dd>{{ latest.status }}{% if latest.end_date %} · {{ latest.end_date|date:"Y-m-d" }}{% endif %}</dd>
+      </div>
+
+      <div class="renew-row renew-total">
+        <dt>{% trans "Amount to pay" %}</dt>
+        <dd>{{ amount }}</dd>
+      </div>
+    </dl>
+
+    <form method="post" class="renew-actions">
+      {% csrf_token %}
+      <button type="submit" class="renew-btn">{% trans "Renew subscription" %}</button>
+      <a class="renew-cancel" href="{% url 'groups:teacher_dashboard' %}">{% trans "Cancel" %}</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
