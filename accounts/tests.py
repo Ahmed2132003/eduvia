@@ -1373,3 +1373,18 @@ class InstructorApplicationTests(TestCase):
         self.assertFalse(teacher.is_staff)
         self.assertFalse(teacher.is_active)
         self.assertTrue(UserProfile.objects.filter(user=teacher).exists())
+
+
+class StaleProfileTests(TestCase):
+    """Saving a User must not write a cached Profile back over newer values."""
+
+    def test_saving_the_user_keeps_a_newer_xp_value(self):
+        from accounts.models import Profile
+        user = User.objects.create_user(username='stale-race', password='x')
+        Profile.objects.update_or_create(user=user, defaults={'xp': 150, 'coins': 40,
+                                                             'full_name': 'اسم محدّث'})
+        stale = user.profile                      # what a request holds after a read
+        self.assertEqual(stale.xp, 0)             # the cached copy really is stale
+        user.save()
+        fresh = Profile.objects.get(user=user)
+        self.assertEqual((fresh.xp, fresh.coins, fresh.full_name), (150, 40, 'اسم محدّث'))

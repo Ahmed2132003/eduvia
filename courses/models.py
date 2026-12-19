@@ -375,6 +375,8 @@ class VideoProgress(models.Model):
     completed = models.BooleanField(default=False)
     progress_percentage = models.FloatField(default=0.0)
     current_time = models.FloatField(default=0.0, help_text="Current time in seconds")
+    # E52: the field core/access.py has always filtered on. Null on old rows.
+    last_watched = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         unique_together = ('user', 'video')

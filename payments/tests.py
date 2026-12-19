@@ -633,3 +633,22 @@ class PaymentAmountAndRedirectTests(TestCase):
         self.assertEqual(self.payment.status, Payment.Status.REFUNDED)
         enrollment = Enrollment.objects.get(student=self.student, course=self.course)
         self.assertTrue(enrollment.is_active)
+
+
+class BillingPhoneTests(TestCase):
+    """The Paymob billing block asked the User for a phone_number field it does not have."""
+
+    def test_the_billing_phone_is_the_profile_number(self):
+        from accounts.models import Profile
+        from payments.views import _billing_phone
+        user = get_user_model().objects.create_user(username='bill-phone', password='x')
+        self.assertEqual(_billing_phone(user), '')
+        Profile.objects.update_or_create(user=user, defaults={'phone_number': '01099998888'})
+        self.assertEqual(_billing_phone(user), '01099998888')
+
+    def test_the_checkout_builds_billing_data_with_that_number(self):
+        import inspect
+        from payments import views
+        source = inspect.getsource(views.start_course_payment)
+        self.assertIn('_billing_phone(request.user)', source)
+        self.assertNotIn("getattr(request.user, 'phone_number'", source)

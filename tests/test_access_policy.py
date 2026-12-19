@@ -48,24 +48,30 @@ class AccessPolicyTests(TestCase):
         for s in LEGACY_SURFACES:
             self.assertFalse(a[s], s)
 
-    def test_an_enrolled_student_gets_everything_except_mentorship(self):
+    def test_an_enrolled_student_gets_every_surface(self):
+        # E52: mentorship used to refuse an enrolled student because its
+        # requirement read UserProfile.enrolled_courses, a field that does not
+        # exist. The owner asked for that to be fixed, so it now matches the
+        # other surfaces.
         a = self.answers(self.student)
-        for s in CORE_SURFACES + LEGACY_SURFACES:
+        for s in SURFACES:
             self.assertTrue(a[s], s)
-        self.assertFalse(a['mentorship'], 'mentorship today only reads the profile relation')
 
     def test_a_stale_enrollment_gets_nothing(self):
         self.assertEqual(set(self.answers(self.stale).values()), {False})
 
-    def test_the_video_progress_branch_grants_nothing_today(self):
-        """مهم: الفحص بيقرأ VideoProgress.last_watched، والحقل ده مش موجود في الموديل،
-        فالخطأ بيتاكل في except والمسار عمره ما بيدّي وصول. ده سلوك النهاردة ومثبّت هنا
-        بالحرف — تغييره قرار منتج، مش إصلاح صامت جوه بارت توحيد السياسة."""
+    def test_the_video_progress_branch_grants_access_now_that_the_field_exists(self):
+        """E52: VideoProgress gained last_watched, so this branch is live again."""
+        from courses.models import Video, VideoProgress
+        video = Video.objects.create(course=self.course, title="V", video_url="https://example.com/v",
+                                     description="d", order=1)
+        row = VideoProgress.objects.create(user=self.watcher, video=video)
+        VideoProgress.objects.filter(pk=row.pk).update(last_watched=timezone.now())
+        for s in CORE_SURFACES:
+            self.assertTrue(can_access(self.watcher, s), s)
+        VideoProgress.objects.filter(pk=row.pk).update(
+            last_watched=timezone.now() - timedelta(days=200))
         self.assertEqual(set(self.answers(self.watcher).values()), {False})
-        from courses.models import VideoProgress
-        self.assertFalse(any(f.name == 'last_watched' for f in VideoProgress._meta.get_fields()),
-                         'لو الحقل اتضاف، الاختبار ده لازم يتغيّر مع قرار منتج')
-
     def test_an_instructor_owner_gets_the_feature_surfaces(self):
         a = self.answers(self.owner)
         for s in CORE_SURFACES + LEGACY_SURFACES:

@@ -70,7 +70,7 @@ def chatbot_page(request, chat_id=None, course_id=None):
     chats = BotChat.objects.filter(user=request.user, **course_scope).order_by('-created_at')
 
     # ---- حساب عدد الرسائل اليومية (حد ثابت = 20 رسالة/يوم) ----
-    today = timezone.now().date()
+    today = timezone.localdate()   # Cairo, same clock as sent_at__date
     daily_message_count = BotMessage.objects.filter(
         chat__user=request.user,
         sent_at__date=today

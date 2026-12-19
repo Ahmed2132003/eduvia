@@ -41,9 +41,10 @@ class AccessMatrixTests(TestCase):
             'superuser': {s: True for s in SURFACES},
             'staff': {**{s: True for s in SURFACES[:4]}, 'mentorship': True,
                       'chatbot': False, 'competitions': False},
-            'enrolled': {**{s: True for s in SURFACES if s != 'mentorship'}, 'mentorship': False},
+            # E52: mentorship now answers like every other surface for an enrolled student
+            'enrolled': {s: True for s in SURFACES},
             'stale': {s: False for s in SURFACES},
-            'instructor_owner': {**{s: True for s in SURFACES if s != 'mentorship'}, 'mentorship': False},
+            'instructor_owner': {s: True for s in SURFACES},
             'nobody': {s: False for s in SURFACES},
         }
         users = {'superuser': self.superuser, 'staff': self.staff, 'enrolled': self.enrolled,

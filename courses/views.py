@@ -1098,6 +1098,7 @@ def update_progress(request, video_id, video_slug):
             defaults={'completed': False, 'progress_percentage': 0.0, 'current_time': 0.0},
         )
         video_progress.current_time = current_time
+        video_progress.last_watched = timezone.now()   # E52: the access filters read this
         duration = video.duration * 60
         if duration:
             video_progress.progress_percentage = (current_time / duration) * 100
