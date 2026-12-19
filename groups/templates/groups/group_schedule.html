@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/groups/group-tabs.css' %}">
@@ -98,7 +98,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <div class="grp">
 <div class="content-wrap">
     <a href="{% url 'groups:group_detail' group_id=group.id %}" class="breadcrumb-link">
-        <i class="fas fa-arrow-right"></i> رجوع لصفحة الجروب
+        <i class="fas fa-arrow-right"></i> {% trans "Back to the group page" %}
     </a>
 
     {% include 'groups/_group_tabs.html' %}
@@ -115,7 +115,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     {% endif %}
 
     <div class="page-head">
-        <div class="page-title"><i class="fas fa-calendar-days"></i> الجدول القادم</div>
+                <div class="page-title"><i class="fas fa-calendar-days"></i> {% trans "Upcoming schedule" %}</div>
         <div class="page-sub">{{ group.category }} — {{ group.teacher.get_full_name|default:group.teacher.username }}</div>
     </div>
 
@@ -130,20 +130,20 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                 <div class="sc-time">{{ item.when|date:"M d, Y — H:i" }}</div>
             </div>
             <span class="schedule-badge {{ item.kind }}">
-                {% if item.kind == 'live' %}<i class="fas fa-satellite-dish"></i> لايف{% else %}<i class="fas fa-book-open"></i> درس{% endif %}
+                                {% if item.kind == 'live' %}<i class="fas fa-satellite-dish"></i> {% trans "Live" %}{% else %}<i class="fas fa-book-open"></i> {% trans "Lesson" %}{% endif %}
             </span>
             {% if item.kind == 'live' and not is_owner %}
             <!-- Part 25: join_live_session محمية بـ student_required فقط،
                  فالرابط ده مش بيظهر للمدرس صاحب الجروب (زي "الميعاد" في
                  group_detail.html بالظبط). -->
             <a href="{% url 'groups:join_live_session' session_id=item.obj.id %}" class="sc-btn">
-                <i class="fas fa-info-circle"></i> الميعاد
+                                <i class="fas fa-info-circle"></i> {% trans "Schedule" %}
             </a>
             {% elif item.kind == 'lesson' and is_owner %}
             <!-- Part 28: watch_group_lesson بيمنع الطالب من فتح درس لسه
                  مش منشور، فالرابط ده مقصور على المدرس صاحب الجروب بس. -->
             <a href="{% url 'groups:watch_group_lesson' lesson_id=item.obj.id %}" class="sc-btn">
-                <i class="fas fa-eye"></i> معاينة
+                                <i class="fas fa-eye"></i> {% trans "Preview" %}
             </a>
             {% endif %}
         </div>
@@ -151,7 +151,8 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
     {% else %}
         <div class="empty-state">
             <i class="fas fa-calendar-check"></i>
-            <p>مفيش أي لايف مجدول أو درس هينزل قريب دلوقتي.</p>
+                        <p>{% trans "No live sessions or lessons are scheduled for the near future." %}</p>
+# FILE: groups/templates/groups/create_group_assignment.html
         </div>
     {% endif %}
 </div>

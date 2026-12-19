@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}إنشاء واجب جديد - {{ group.category }} - Eduvia{% endblock %}
+{% block title %}{% blocktranslate with category=group.category %}Create new assignment - {{ category }} - Eduvia{% endblocktranslate %}{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/groups/group-tabs.css' %}">
@@ -94,9 +94,9 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <div class="grp">
 <div class="tabs-band">
     <a href="{% url 'groups:group_assignments_list' group_id=group.id %}" class="breadcrumb-link">
-        <i class="fas fa-arrow-right"></i> رجوع لواجبات الجروب
+                <i class="fas fa-arrow-right"></i> {% trans "Back to group assignments" %}
     </a>
-    <div class="page-title">إنشاء واجب جديد</div>
+        <div class="page-title">{% trans "Create new assignment" %}</div>
     <div class="page-sub">{{ group.category }} — {{ group.teacher.get_full_name|default:group.teacher.username }}</div>
 
     {% include 'groups/_group_tabs.html' %}
@@ -120,36 +120,37 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
             {% csrf_token %}
 
             <div class="field-group">
-                <label class="field-label">عنوان الواجب <span class="req">*</span></label>
+                                <label class="field-label">{% trans "Assignment title" %} <span class="req">*</span></label>
                 <input type="text" name="title" class="field-input" required maxlength="300"
-                       value="{{ form_data.title|default:'' }}" placeholder="مثال: واجب الوحدة الثانية — تمارين">
+                                              value="{{ form_data.title|default:'' }}" placeholder="{% trans "e.g. Unit 2 assignment — exercises" as ph %}{{ ph|force_escape }}">
             </div>
 
             <div class="field-group">
-                <label class="field-label">وصف الواجب</label>
-                <textarea name="description" class="field-textarea" placeholder="تعليمات الواجب ومطلوب من الطالب (اختياري)">{{ form_data.description|default:'' }}</textarea>
+                                <label class="field-label">{% trans "Assignment description" %}</label>
+                                <textarea name="description" class="field-textarea" placeholder="{% trans "Assignment instructions and what the student needs to do (optional)" as ph %}{{ ph|force_escape }}">{{ form_data.description|default:'' }}</textarea>
             </div>
 
             <div class="field-group">
-                <label class="field-label">مرفق (اختياري)</label>
+                                <label class="field-label">{% trans "Attachment (optional)" %}</label>
                 <input type="file" name="attachment" class="field-file">
-                <div class="field-hint">ورقة أسئلة أو ملف تعليمات، لو محتاج ترفق حاجة مع الواجب.</div>
+                                <div class="field-hint">{% trans "A question sheet or instructions file, if you need to attach something with the assignment." %}</div>
             </div>
 
             <div class="field-row">
                 <div class="field-group">
-                    <label class="field-label">ميعاد التسليم</label>
+                                        <label class="field-label">{% trans "Due date" %}</label>
                     <input type="datetime-local" name="due_date" class="field-input"
                            value="{{ form_data.due_date|default:'' }}">
                 </div>
                 <div class="field-group">
-                    <label class="field-label">الدرجة القصوى</label>
+                                        <label class="field-label">{% trans "Maximum grade" %}</label>
                     <input type="number" name="max_grade" class="field-input" min="1" step="1"
                            value="{{ form_data.max_grade|default:'100' }}" placeholder="100">
                 </div>
             </div>
 
-            <button type="submit" class="submit-btn"><i class="fas fa-clipboard-check"></i> إنشاء الواجب</button>
+                        <button type="submit" class="submit-btn"><i class="fas fa-clipboard-check"></i> {% trans "Create assignment" %}</button>
+# FILE: groups/templates/groups/group_assignments_list.html
         </form>
     </div>
 </div>

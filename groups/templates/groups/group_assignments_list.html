@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}الواجبات - {{ group.category }} - Eduvia{% endblock %}
+{% block title %}{% blocktranslate with category=group.category %}Assignments - {{ category }} - Eduvia{% endblocktranslate %}{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/groups/group-tabs.css' %}">
@@ -104,9 +104,9 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
 <div class="grp">
 <div class="tabs-band">
     <a href="{% url 'groups:group_detail' group_id=group.id %}" class="breadcrumb-link">
-        <i class="fas fa-arrow-right"></i> رجوع لصفحة الجروب
+        <i class="fas fa-arrow-right"></i> {% trans "Back to the group page" %}
     </a>
-    <div class="page-title"><i class="fas fa-clipboard-list"></i> الواجبات</div>
+        <div class="page-title"><i class="fas fa-clipboard-list"></i> {% trans "Assignments" %}</div>
     <div class="page-sub">{{ group.category }} — {{ group.teacher.get_full_name|default:group.teacher.username }}</div>
 
     {% include 'groups/_group_tabs.html' %}
@@ -131,7 +131,7 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
         </div>
         {% if is_owner %}
         <a href="{% url 'groups:create_group_assignment' group_id=group.id %}" class="upload-btn">
-            <i class="fas fa-plus"></i> واجب جديد
+                        <i class="fas fa-plus"></i> {% trans "New assignment" %}
         </a>
         {% endif %}
     </div>
@@ -144,12 +144,12 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                 <div class="a-body">
                     <div class="a-title">{{ row.assignment.title }}</div>
                     <div class="a-meta">
-                        {% if row.assignment.due_date %}تسليم لحد {{ row.assignment.due_date|date:"M d, Y — H:i" }}{% else %}من غير ميعاد تسليم محدد{% endif %}
-                        — من {{ row.assignment.max_grade }} درجة
+                        {% if row.assignment.due_date %}{% blocktranslate with due=row.assignment.due_date|date:"M d, Y H:i" %}Due by {{ due }}{% endblocktranslate %}{% else %}{% trans "No due date" %}{% endif %}
+                        {% blocktranslate with max=row.assignment.max_grade %}- out of {{ max }} marks{% endblocktranslate %}
                     </div>
                 </div>
                 <span class="assignment-badge submitted-count">
-                    <i class="fas fa-users"></i> {{ row.submissions_count }} / {{ row.total_members }} سلّموا
+                                        <i class="fas fa-users"></i> {% blocktranslate with done=row.submissions_count total=row.total_members %}{{ done }} / {{ total }} submitted{% endblocktranslate %}
                 </span>
             </a>
             {% else %}
@@ -161,16 +161,16 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
                 <div class="a-body">
                     <div class="a-title">{{ row.assignment.title }}</div>
                     <div class="a-meta">
-                        {% if row.assignment.due_date %}تسليم لحد {{ row.assignment.due_date|date:"M d, Y — H:i" }}{% else %}من غير ميعاد تسليم محدد{% endif %}
-                        — من {{ row.assignment.max_grade }} درجة
+                        {% if row.assignment.due_date %}{% blocktranslate with due=row.assignment.due_date|date:"M d, Y H:i" %}Due by {{ due }}{% endblocktranslate %}{% else %}{% trans "No due date" %}{% endif %}
+                        {% blocktranslate with max=row.assignment.max_grade %}- out of {{ max }} marks{% endblocktranslate %}
                     </div>
                 </div>
                 {% if row.my_submission.is_graded %}
-                <span class="assignment-badge graded"><i class="fas fa-circle-check"></i> درجتك: {{ row.my_submission.grade }}/{{ row.assignment.max_grade }}</span>
+                                <span class="assignment-badge graded"><i class="fas fa-circle-check"></i> {% blocktranslate with grade=row.my_submission.grade max_grade=row.assignment.max_grade %}Your grade: {{ grade }}/{{ max_grade }}{% endblocktranslate %}</span>
                 {% elif row.my_submission %}
-                <span class="assignment-badge pending-review"><i class="fas fa-hourglass-half"></i> قيد المراجعة</span>
+                                <span class="assignment-badge pending-review"><i class="fas fa-hourglass-half"></i> {% trans "Under review" %}</span>
                 {% else %}
-                <span class="assignment-badge not-submitted"><i class="fas fa-circle-exclamation"></i> لسه ما سلمتش</span>
+                                <span class="assignment-badge not-submitted"><i class="fas fa-circle-exclamation"></i> {% trans "Not submitted yet" %}</span>
                 {% endif %}
             </a>
             {% endif %}
@@ -179,9 +179,9 @@ body:has(.grp) { background: #080b14; color: #94a3c4; }
         <div class="empty-state">
             <i class="fas fa-clipboard-list"></i>
             {% if is_owner %}
-            <p>لسه مفيش واجبات للجروب ده. ابدأ بإنشاء أول واجب.</p>
+                        <p>{% trans "No assignments for this group yet. Start by creating the first assignment." %}</p>
             {% else %}
-            <p>لسه مفيش واجبات متاحة في الجروب ده.</p>
+                        <p>{% trans "No assignments available in this group yet." %}</p>
             {% endif %}
         </div>
     {% endif %}
