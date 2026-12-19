@@ -1579,6 +1579,13 @@ def group_detail(request, group_id):
         .order_by('scheduled_at')
     )
 
+    # ملخص موحّد لكل جلسة بتتعرض في الصفحة (workshops/session_kit.py)
+    from workshops.session_kit import summarize
+    if current_live_session:
+        current_live_session.summary = summarize(current_live_session)
+    for _live in upcoming_group_live_sessions:
+        _live.summary = summarize(_live)
+
     context = {
         'group': group,
         'active_subscription': active_subscription,
@@ -1611,6 +1618,8 @@ def group_detail(request, group_id):
         context['recent_ended_live_sessions'] = list(
             group.group_live_sessions.filter(status='ended').order_by('-ended_at')[:5]
         )
+        for _live in context['recent_ended_live_sessions']:
+            _live.summary = summarize(_live)
 
     return render(request, 'groups/group_detail.html', context)
 

@@ -360,6 +360,13 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
             <div class="live-hero-info">
                 <div class="live-hero-title"><span class="live-dot"></span> {% blocktranslate with title=current_live_session.title %}The broadcast is on now — {{ title }}{% endblocktranslate %}</div>
                 <div class="live-hero-sub">{% blocktranslate with started_at=current_live_session.started_at|date:"H:i" %}Started at {{ started_at }}{% endblocktranslate %}</div>
+{% with s=current_live_session %}{% if s %}
+                <div class="sl-time" style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <span>{% trans "Duration:" %} <bdi dir="ltr">{{ s.duration_minutes }}</bdi> {% trans "min" %}</span>
+                    <span>{% trans "Seats:" %} {% if s.capacity %}<bdi dir="ltr">{{ s.seats_taken }} / {{ s.capacity }}</bdi>{% else %}<bdi dir="ltr">{{ s.seats_taken }}</bdi>{% endif %}</span>
+                    <span>{% trans "Price:" %} {% if s.is_free %}{% trans "Free" %}{% else %}<bdi dir="ltr">{{ s.price|floatformat:"-2" }} {{ s.currency }}</bdi>{% endif %}</span>
+                </div>
+                {% endif %}{% endwith %}
             </div>
             <a href="{% url 'groups:live_broadcast' group_id=group.id session_id=current_live_session.id %}" class="live-hero-btn is-live">
                 <i class="fas fa-satellite-dish"></i> {% trans "Enter the broadcast" %}
@@ -383,6 +390,13 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
             <div class="live-hero-info">
                 <div class="live-hero-title"><span class="live-dot"></span> {% blocktranslate with title=current_live_session.title %}A live broadcast is on now — {{ title }}{% endblocktranslate %}</div>
                 <div class="live-hero-sub">{% trans "Join now and watch the teacher's broadcast live." %}</div>
+{% with s=current_live_session %}{% if s %}
+                <div class="sl-time" style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <span>{% trans "Duration:" %} <bdi dir="ltr">{{ s.duration_minutes }}</bdi> {% trans "min" %}</span>
+                    <span>{% trans "Seats:" %} {% if s.capacity %}<bdi dir="ltr">{{ s.seats_taken }} / {{ s.capacity }}</bdi>{% else %}<bdi dir="ltr">{{ s.seats_taken }}</bdi>{% endif %}</span>
+                    <span>{% trans "Price:" %} {% if s.is_free %}{% trans "Free" %}{% else %}<bdi dir="ltr">{{ s.price|floatformat:"-2" }} {{ s.currency }}</bdi>{% endif %}</span>
+                </div>
+                {% endif %}{% endwith %}
             </div>
             <a href="{% url 'groups:join_live_session' session_id=current_live_session.id %}" class="live-hero-btn is-live">
                 <i class="fas fa-play-circle"></i> {% trans "Join the live" %}
@@ -402,6 +416,13 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
             <div class="sl-body">
                 <div class="sl-title">{{ sched.title }}</div>
                 <div class="sl-time">{{ sched.scheduled_at|date:"M d, Y — H:i" }}</div>
+{% with s=sched %}{% if s %}
+                <div class="sl-time" style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <span>{% trans "Duration:" %} <bdi dir="ltr">{{ s.duration_minutes }}</bdi> {% trans "min" %}</span>
+                    <span>{% trans "Seats:" %} {% if s.capacity %}<bdi dir="ltr">{{ s.seats_taken }} / {{ s.capacity }}</bdi>{% else %}<bdi dir="ltr">{{ s.seats_taken }}</bdi>{% endif %}</span>
+                    <span>{% trans "Price:" %} {% if s.is_free %}{% trans "Free" %}{% else %}<bdi dir="ltr">{{ s.price|floatformat:"-2" }} {{ s.currency }}</bdi>{% endif %}</span>
+                </div>
+                {% endif %}{% endwith %}
             </div>
             {% if not is_owner %}
             <!-- Part 25: زرار بسيط يودّي لشاشة الانتظار (join_live_session
@@ -451,6 +472,13 @@ body:has(.gd) { background: #080b14; color: #94a3c4; }
                style="color:{% if ended_session.recording_file %}var(--emerald-400){% else %}var(--rose-400){% endif %}"></i>
             <div class="sl-body">
                 <div class="sl-title">{{ ended_session.title }}</div>
+{% with s=ended_session %}{% if s %}
+                <div class="sl-time" style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <span>{% trans "Duration:" %} <bdi dir="ltr">{{ s.duration_minutes }}</bdi> {% trans "min" %}</span>
+                    <span>{% trans "Seats:" %} {% if s.capacity %}<bdi dir="ltr">{{ s.seats_taken }} / {{ s.capacity }}</bdi>{% else %}<bdi dir="ltr">{{ s.seats_taken }}</bdi>{% endif %}</span>
+                    
+                </div>
+                {% endif %}{% endwith %}
                 <div class="sl-time">
                     {% blocktranslate with ended_at=ended_session.ended_at|date:"M d, Y — H:i" %}Ended {{ ended_at }}{% endblocktranslate %}
                     {% if ended_session.recording_file %} — {% trans "Recording available" %}{% else %} — {% trans "Still needs upload" %}{% endif %}
