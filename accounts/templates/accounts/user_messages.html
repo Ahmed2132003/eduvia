@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block title %}My Messages - Eduvia{% endblock %}
 
@@ -202,21 +202,21 @@ const translations = {
         "footer-text": "© 2025 Eduvia. All rights reserved."
     },
     ar: {
-        "theme-toggle": "تبديل المظهر",
-        "messages-title":    "رسائلي",
-        "messages-subtitle": "كل محادثاتك في مكان واحد.",
-        "messages-direct":   "محادثات مباشرة",
-        "messages-service":  "محادثات الخدمات",
-        "messages-no-direct":  "لا توجد محادثات مباشرة بعد.",
-        "messages-no-service": "لا توجد محادثات خدمات بعد.",
-        "messages-as-buyer":    "كمشتري",
-        "messages-as-provider": "كمقدم خدمة",
-        "nav-home": "الرئيسية", "nav-courses": "الدورات", "nav-chatbot": "الدردشة الآلية",
-        "nav-competitions": "المسابقات", "nav-performance": "الأداء",
-        "nav-about": "معلومات عنا", "nav-contact": "تواصل معنا",
-        "nav-dashboard": "لوحة التحكم", "nav-profile": "الملف الشخصي",
-        "nav-logout": "تسجيل الخروج", "nav-coins": "النقاط:", "nav-login": "تسجيل الدخول",
-        "footer-text": "© 2025 إدوفيا. جميع الحقوق محفوظة."
+        "theme-toggle": "{% filter escapejs %}{% trans 'Toggle theme' %}{% endfilter %}",
+        "messages-title":    "{% filter escapejs %}{% trans 'My messages' %}{% endfilter %}",
+        "messages-subtitle": "{% filter escapejs %}{% trans 'All your conversations in one place.' %}{% endfilter %}",
+        "messages-direct":   "{% filter escapejs %}{% trans 'Direct chats' %}{% endfilter %}",
+        "messages-service":  "{% filter escapejs %}{% trans 'Service chats' %}{% endfilter %}",
+        "messages-no-direct":  "{% filter escapejs %}{% trans 'No direct chats yet.' %}{% endfilter %}",
+        "messages-no-service": "{% filter escapejs %}{% trans 'No service chats yet.' %}{% endfilter %}",
+        "messages-as-buyer":    "{% filter escapejs %}{% trans 'As buyer' %}{% endfilter %}",
+        "messages-as-provider": "{% filter escapejs %}{% trans 'As service provider' %}{% endfilter %}",
+        "nav-home": "{% filter escapejs %}{% trans 'Home' %}{% endfilter %}", "nav-courses": "{% filter escapejs %}{% trans 'Courses' %}{% endfilter %}", "nav-chatbot": "{% filter escapejs %}{% trans 'Chatbot' %}{% endfilter %}",
+        "nav-competitions": "{% filter escapejs %}{% trans 'Competitions' %}{% endfilter %}", "nav-performance": "{% filter escapejs %}{% trans 'Performance' %}{% endfilter %}",
+        "nav-about": "{% filter escapejs %}{% trans 'About us' %}{% endfilter %}", "nav-contact": "{% filter escapejs %}{% trans 'Contact us' %}{% endfilter %}",
+        "nav-dashboard": "{% filter escapejs %}{% trans 'Dashboard' %}{% endfilter %}", "nav-profile": "{% filter escapejs %}{% trans 'Profile' %}{% endfilter %}",
+        "nav-logout": "{% filter escapejs %}{% trans 'Log out' %}{% endfilter %}", "nav-coins": "{% filter escapejs %}{% trans 'Points:' %}{% endfilter %}", "nav-login": "{% filter escapejs %}{% trans 'Log in' %}{% endfilter %}",
+        "footer-text": "{% filter escapejs %}{% trans '© 2025 Eduvia. All rights reserved.' %}{% endfilter %}"
     }
 };
 
