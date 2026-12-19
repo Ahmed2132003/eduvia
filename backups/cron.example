@@ -1,0 +1,14 @@
+# Install on the server as /etc/cron.d/eduvia-backup  (root-owned, mode 0644).
+# No dot in the file name: Debian/Ubuntu cron ignores /etc/cron.d names containing dots.
+# Edit MAILTO, the user, and the two paths below to match the server.
+# Times follow the server clock; set the server timezone to Africa/Cairo or shift the hours.
+# Cron mails any output/non-zero exit to MAILTO, which is the second alert channel
+# (needs a working local mail agent).
+SHELL=/bin/bash
+MAILTO=ops@example.com
+
+# Nightly backup at 02:30
+30 2 * * * eduvia cd /srv/eduvia/app && DJANGO_SETTINGS_MODULE=Eduvia.settings /srv/eduvia/venv/bin/python manage.py backup_site --output-dir /var/backups/eduvia --keep 7
+
+# Backup health check at 09:00 (fails and notifies staff if no success in 36 hours)
+0 9 * * * eduvia cd /srv/eduvia/app && DJANGO_SETTINGS_MODULE=Eduvia.settings /srv/eduvia/venv/bin/python manage.py check_backup

@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'backups',
     'django.contrib.sitemaps',
     'django_extensions',
     'accounts.apps.AccountsConfig',
