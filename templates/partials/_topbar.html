@@ -48,6 +48,13 @@
                 <span class="site-nav__text" data-i18n="nav_competitions">{% trans 'Competitions' %}
 </span>
             </a>
+            {# i18n: add msgid "More" to the Arabic .po #}
+<div class="site-nav__more" data-nav-more>
+                <button class="btn btn--ghost site-nav__more-toggle" type="button" data-nav-more-toggle aria-expanded="false" aria-controls="site-nav-more-panel">
+                    <span>{% trans 'More' %}</span>
+                    <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </button>
+                <div class="site-nav__more-panel" id="site-nav-more-panel">
             <a href="{{ performance_url|default:'/performance/dashboard/' }}">
                 <i class="fa-solid fa-chart-line fa-fw" aria-hidden="true"></i>
                 <span class="site-nav__text" data-i18n="nav_performance">{% trans 'Performance' %}
@@ -79,6 +86,7 @@
 
                     </a>
                 {% endif %}
+                </div></div>
                 <a class="site-nav__link--minor site-nav__link--end" href="{{ account_url|default:'/accounts/profile/' }}" title="{% trans 'Account' %}"
 >
                     <i class="fa-solid fa-user fa-fw" aria-hidden="true"></i>
@@ -92,6 +100,7 @@
 </span>
                 </a>
             {% else %}
+                </div></div>
                 <a class="site-nav__link--end" href="/accounts/login/">
                     <i class="fa-solid fa-right-to-bracket fa-fw icon-flip" aria-hidden="true"></i>
                     <span class="site-nav__text" data-i18n="nav_login">{% trans 'Log in' %}
