@@ -49,12 +49,13 @@ class Competition(models.Model):
         self.full_clean()
         now = timezone.now()
         logger.info(f"Saving competition '{self.title}': now={now}, start_time={self.start_time}, end_time={self.end_time}")
-        if self.end_time < now:
-            self.is_active = False
-            logger.info(f"Competition '{self.title}' set to inactive because end_time ({self.end_time}) is before now ({now})")
-        else:
-            self.is_active = True
-            logger.info(f"Competition '{self.title}' set to active because end_time ({self.end_time}) is after now ({now})")
+        if self._state.adding:
+            if self.end_time < now:
+                self.is_active = False
+                logger.info(f"Competition '{self.title}' set to inactive because end_time ({self.end_time}) is before now ({now})")
+            else:
+                self.is_active = True
+                logger.info(f"Competition '{self.title}' set to active because end_time ({self.end_time}) is after now ({now})")
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -148,8 +149,8 @@ class Answer(models.Model):
                 self.is_correct = answer_text.lower() == correct_answer.lower()
                 logger.info(f"TEXT Answer check: answer_text='{answer_text}', correct_answer='{correct_answer}', is_correct={self.is_correct}")
             if self.is_correct:
-                points = self.question.points or 10
-                coins = self.question.coins or 10
+                points = (self.question.points if self.question.points is not None else 10)
+                coins = (self.question.coins if self.question.coins is not None else 10)
                 logger.info(f"Correct answer for question '{self.question.text}': adding {points} XP and {coins} Coins to participant {self.participant.user.username}")
                 self.participant.total_xp += points
                 self.participant.total_coins += coins

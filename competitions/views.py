@@ -340,18 +340,32 @@ def answer_question(request, competition_id, competition_title, question_id):
 
     question = get_object_or_404(Question, id=question_id, competition=competition)
 
+    import time as _time
+    served_key = 'competition_{}_question_{}_served_at'.format(competition_id, question.id)
+
+    if request.method != 'POST':
+        # The serving time is recorded when the question is rendered to this user.
+        request.session[served_key] = _time.time()
+
     if request.method == 'POST':
         answer_text = request.POST.get('answer', '').strip()
+
+        served_at = request.session.get(served_key)
+        if served_at is None or (_time.time() - served_at) > competition.question_time_limit:
+            messages.error(request, "Time is up for this question.")
+            return redirect(
+                'competitions:competition_detail',
+                competition_id=competition_id,
+                competition_title=cleaned_title
+            )
+
         try:
-            Answer.objects.create(
+            saved_answer = Answer.objects.create(
                 participant=participant,
                 question=question,
                 answer_text=answer_text
             )
-            if question.question_type == 'MCQ':
-                is_correct = answer_text == question.correct_answer.strip()
-            else:
-                is_correct = answer_text.lower() == question.correct_answer.lower().strip()
+            is_correct = saved_answer.is_correct
 
             # E47: XP is awarded once, inside Answer.save, through the gamification
             # service with a per-question key. Awarding here too doubled it.
