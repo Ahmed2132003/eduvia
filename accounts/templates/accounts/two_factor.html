@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}التحقق بخطوتين{% endblock %}
+{% block title %}{% trans "Two-factor authentication" %}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -18,17 +19,17 @@
 {% block content %}
 <section class="tf-wrap" aria-labelledby="tf-title">
   <div class="tf-card">
-    <h1 id="tf-title">التحقق بخطوتين</h1>
-    <p class="tf-note">أدخل الرمز المكوّن من ستة أرقام الظاهر الآن في تطبيق المصادقة على هاتفك. وإذا لم تستطع الوصول إليه، أدخل أحد رموز الاسترداد (مثل XXXXX-XXXXX). كل رمز استرداد يعمل مرة واحدة فقط.</p>
+    <h1 id="tf-title">{% trans "Two-factor authentication" %}</h1>
+    <p class="tf-note">{% trans "Enter the six-digit code currently shown in the authenticator app on your phone. If you can't access it, enter one of your recovery codes (like XXXXX-XXXXX). Each recovery code works only once." %}</p>
     {% for message in messages %}<p class="tf-msg" role="alert">{{ message }}</p>{% endfor %}
     <form method="post" action="{% url 'accounts:2fa_code' %}">
       {% csrf_token %}
-      <label for="tf-code">رمز التحقق أو رمز الاسترداد</label>
+      <label for="tf-code">{% trans "Verification code or recovery code" %}</label>
       <input id="tf-code" class="tf-input" type="text" name="code" dir="ltr" inputmode="text"
              autocomplete="one-time-code" spellcheck="false" maxlength="24" required autofocus>
-      <button type="submit" class="tf-btn">تأكيد</button>
+      <button type="submit" class="tf-btn">{% trans "Confirm" %}</button>
     </form>
-    <p class="tf-note"><a href="{% url 'accounts:login' %}">العودة إلى تسجيل الدخول</a></p>
+    <p class="tf-note"><a href="{% url 'accounts:login' %}">{% trans "Back to sign in" %}</a></p>
   </div>
 </section>
 {% endblock %}

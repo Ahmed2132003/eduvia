@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}رموز الاسترداد{% endblock %}
+{% block title %}{% trans "Recovery codes" %}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -28,33 +29,33 @@
 
 {% block content %}
 <section class="ts-wrap" aria-labelledby="rc-title">
-  <h1 id="rc-title">رموز الاسترداد</h1>
+  <h1 id="rc-title">{% trans "Recovery codes" %}</h1>
   {% for message in messages %}<p class="ts-msg" role="alert">{{ message }}</p>{% endfor %}
 
   {% if codes %}
   <div class="ts-card rc-warn">
-    <p class="ts-status">احفظ هذه الرموز الآن. لن تظهر مرة أخرى.</p>
-    <p class="ts-note">كل رمز يعمل مرة واحدة فقط. استخدم أحدها عند تسجيل الدخول إذا فقدت هاتفك أو لم تستطع فتح تطبيق المصادقة. احتفظ بها في مكان آمن بعيدًا عن حاسوبك، ولا تشاركها مع أحد.</p>
+    <p class="ts-status">{% trans "Save these codes now. They won't be shown again." %}</p>
+    <p class="ts-note">{% trans "Each code works only once. Use one of them when you sign in if you lose your phone or can't open the authenticator app. Keep them somewhere safe, away from your computer, and don't share them with anyone." %}</p>
   </div>
-  <ol class="rc-grid" aria-label="رموز الاسترداد">
+  <ol class="rc-grid" aria-label="{% filter force_escape %}{% trans 'Recovery codes' %}{% endfilter %}">
     {% for code in codes %}
     <li class="rc-code" data-testid="recovery-code"><bdi dir="ltr">{{ code }}</bdi></li>
     {% endfor %}
   </ol>
-  <p class="no-print"><button type="button" class="ts-btn" onclick="window.print()">طباعة الرموز</button></p>
+  <p class="no-print"><button type="button" class="ts-btn" onclick="window.print()">{% trans "Print codes" %}</button></p>
   {% else %}
   <div class="ts-card">
-    <p class="ts-note">رموز الاسترداد تُعرض مرة واحدة فقط عند إنشائها، ولا يمكن عرضها مرة أخرى.</p>
-    <p class="ts-note">لديك {{ remaining }} رمز غير مستخدم. لإنشاء رموز جديدة وإبطال القديمة كلها، أدخل رمزًا صالحًا حاليًا من تطبيق المصادقة (لا يُقبل رمز الاسترداد هنا).</p>
+    <p class="ts-note">{% trans "Recovery codes are shown only once, when they are created, and can't be shown again." %}</p>
+    <p class="ts-note">{% blocktranslate %}You have {{ remaining }} unused codes. To generate new codes and invalidate all the old ones, enter a code that is currently valid from the authenticator app (a recovery code isn't accepted here).{% endblocktranslate %}</p>
     <form method="post" action="{% url 'accounts:2fa_setup' %}">
       {% csrf_token %}
       <input type="hidden" name="action" value="regenerate">
-      <label for="rc-regen-code">رمز التحقق</label>
+      <label for="rc-regen-code">{% trans "Verification code" %}</label>
       <input id="rc-regen-code" class="ts-input" type="text" name="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required>
-      <button type="submit" class="ts-btn">إنشاء رموز جديدة</button>
+      <button type="submit" class="ts-btn">{% trans "Generate new codes" %}</button>
     </form>
   </div>
   {% endif %}
-  <p class="ts-note no-print"><a href="{% url 'accounts:2fa_setup' %}">العودة إلى التحقق بخطوتين</a></p>
+  <p class="ts-note no-print"><a href="{% url 'accounts:2fa_setup' %}">{% trans "Back to two-factor authentication" %}</a></p>
 </section>
 {% endblock %}
