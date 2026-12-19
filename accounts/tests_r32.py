@@ -159,6 +159,36 @@ class PayoutPageTests(R32Base):
         self.client.post(url, data)
         self.assertEqual(PayoutRequest.objects.count(), 1)
 
+    def test_overlapping_window_inside_an_earlier_request_is_refused(self):
+        self.paid_invoice(self.course, '100.00')
+        self.client.force_login(self.inst)
+        PayoutRequest.objects.create(
+            instructor=self.inst, amount=Decimal('80.00'),
+            period_start=START, period_end=END, status=PayoutRequest.Status.APPROVED)
+        self.client.post(reverse('accounts:request_payout'),
+                         {'start': '2026-12-10', 'end': '2026-12-20'})
+        self.assertEqual(PayoutRequest.objects.count(), 1)
+
+    def test_partly_overlapping_window_is_refused(self):
+        self.paid_invoice(self.course, '100.00')
+        self.client.force_login(self.inst)
+        PayoutRequest.objects.create(
+            instructor=self.inst, amount=Decimal('80.00'),
+            period_start=START, period_end=END, status=PayoutRequest.Status.PAID)
+        self.client.post(reverse('accounts:request_payout'),
+                         {'start': '2026-12-20', 'end': '2027-01-10'})
+        self.assertEqual(PayoutRequest.objects.count(), 1)
+
+    def test_a_rejected_request_does_not_block_the_window(self):
+        self.paid_invoice(self.course, '100.00')
+        self.client.force_login(self.inst)
+        PayoutRequest.objects.create(
+            instructor=self.inst, amount=Decimal('80.00'),
+            period_start=START, period_end=END, status=PayoutRequest.Status.REJECTED)
+        self.client.post(reverse('accounts:request_payout'),
+                         {'start': '2026-12-01', 'end': '2026-12-31'})
+        self.assertEqual(PayoutRequest.objects.count(), 2)
+
     def test_request_refused_when_nothing_is_owed(self):
         self.client.force_login(self.inst2)
         self.client.post(reverse('accounts:request_payout'),

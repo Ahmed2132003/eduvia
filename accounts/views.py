@@ -746,6 +746,15 @@ def request_payout(request):
                 instructor=request.user, status=PayoutRequest.Status.PENDING).exists():
             messages.error(request, 'لديك طلب تحويل قيد المراجعة بالفعل.')
             return redirect('accounts:instructor_payouts')
+        # a second request over the same days would pay the same revenue twice
+        overlapping = PayoutRequest.objects.filter(
+            instructor=request.user,
+            period_start__lte=end,
+            period_end__gte=start,
+        ).exclude(status=PayoutRequest.Status.REJECTED)
+        if overlapping.exists():
+            messages.error(request, 'الفترة دي متداخلة مع طلب تحويل تاني، اختار فترة مختلفة.')
+            return redirect('accounts:instructor_payouts')
         amount = instructor_summary(request.user, start, end)['instructor_share']
         if amount <= 0:
             messages.error(request, 'لا يوجد مبلغ مستحق في هذه الفترة.')
